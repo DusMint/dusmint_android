@@ -315,9 +315,10 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           onSelectType={setSelectedStoreType}
         />
 
-        {/* 1. What's On Your Mind (Popular Vegetables, Fruits, Chicken, Mutton & Fish) */}
+        {/* 1. What's On Your Mind (Dynamic Subcategories per Main Category) */}
         <CategoryChips
           selectedCategoryId={selectedCategory}
+          selectedStoreType={selectedStoreType}
           isVegOnly={isVegOnly}
           showViewAllTile
           onSelectProduceItem={(item) =>
