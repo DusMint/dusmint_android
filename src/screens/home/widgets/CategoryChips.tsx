@@ -109,16 +109,6 @@ export const CategoryChips: React.FC<Props> = ({
     <View style={styles.container}>
       <View style={styles.headerRow}>
         <Text style={styles.sectionTitle}>{title}</Text>
-        {showViewAllTile && onViewAllPress ? (
-          <TouchableOpacity
-            onPress={onViewAllPress}
-            activeOpacity={0.7}
-            style={styles.headerAction}
-          >
-            <Text style={styles.headerActionText}>View All</Text>
-            <Ionicons name="chevron-forward" size={14} color="#15803D" />
-          </TouchableOpacity>
-        ) : null}
       </View>
 
       <FlatList
@@ -164,32 +154,32 @@ const styles = StyleSheet.create({
     marginRight: 2,
   },
   listContent: {
-    paddingHorizontal: 16,
-    gap: 12,
+    paddingHorizontal: 14,
+    gap: 6,
     paddingVertical: 2,
   },
   itemContainer: {
-    width: 76,
+    width: 68,
     alignItems: 'center',
   },
   cutoutBox: {
-    width: 68,
-    height: 68,
+    width: 62,
+    height: 62,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   foodImage: {
-    width: 66,
-    height: 66,
+    width: 60,
+    height: 60,
     backgroundColor: '#FFFFFF',
   },
   viewAllCircle: {
-    width: 64,
-    height: 64,
+    width: 58,
+    height: 58,
     marginTop: 2,
     marginBottom: 2,
-    borderRadius: 32,
+    borderRadius: 29,
     backgroundColor: '#F0FDF4',
     borderWidth: 1,
     borderColor: '#BBF7D0',

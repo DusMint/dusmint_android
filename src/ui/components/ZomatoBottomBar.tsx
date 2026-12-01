@@ -39,7 +39,7 @@ export const CustomVendorTabBar: React.FC<BottomTabBarProps> = ({
         style={[styles.voicePill, { bottom: bottomOffset }]}
       >
         <View style={styles.micCircle}>
-          <Ionicons name="mic" size={16} color="#047A36" />
+          <Ionicons name="mic" size={18} color="#047A36" />
         </View>
         <Text style={styles.voicePillText}>Speak Here</Text>
       </TouchableOpacity>
@@ -66,10 +66,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#047A36',
-    height: 40,
-    borderRadius: 20,
-    paddingLeft: 8,
-    paddingRight: 14,
+    height: 46,
+    borderRadius: 23,
+    paddingLeft: 9,
+    paddingRight: 16,
     shadowColor: '#047A36',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.3,
@@ -79,17 +79,17 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.25)',
   },
   micCircle: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 7,
+    marginRight: 8,
   },
   voicePillText: {
     fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 12.5,
+    fontSize: 13.5,
     color: '#FFFFFF',
     letterSpacing: 0.2,
     includeFontPadding: false,
