@@ -541,6 +541,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
       <AllCategoriesSheet
         visible={showAllCategoriesSheet}
         isVegOnly={isVegOnly}
+        selectedStoreType={selectedStoreType}
         onClose={() => setShowAllCategoriesSheet(false)}
         onSelectCategory={(item) =>
           navigation.navigate('CategoryShops', {

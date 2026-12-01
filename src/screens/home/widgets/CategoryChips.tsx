@@ -19,38 +19,51 @@ type ChipEntry =
   | { kind: 'produce'; item: ProduceCategoryItem }
   | { kind: 'view-all'; id: 'view-all' };
 
-const EXTRA_CATEGORY_SUBCATEGORIES: Record<string, ProduceCategoryItem[]> = {
+const makeSubItem = (id: string, label: string, uri: string): ProduceCategoryItem => ({
+  id,
+  label,
+  group: 'vegetables',
+  shopCategory: 'vegetables',
+  image: { uri },
+  isHeroDashboard: true,
+  isVeg: true,
+  basePriceRupees: 40,
+  matchKeywords: [label.toLowerCase()],
+  subVariants: [],
+});
+
+export const EXTRA_CATEGORY_SUBCATEGORIES: Record<string, ProduceCategoryItem[]> = {
   dairy: [
-    { id: 'dairy-milk', label: 'Fresh Milk', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=200&q=80' } },
-    { id: 'dairy-paneer', label: 'Paneer', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=200&q=80' } },
-    { id: 'dairy-curd', label: 'Curd & Dahi', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=200&q=80' } },
-    { id: 'dairy-butter', label: 'Butter', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d?w=200&q=80' } },
-    { id: 'dairy-cheese', label: 'Cheese', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?w=200&q=80' } },
-    { id: 'dairy-ghee', label: 'Desi Ghee', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?w=200&q=80' } },
+    makeSubItem('dairy-milk', 'Fresh Milk', 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=200&q=80'),
+    makeSubItem('dairy-paneer', 'Paneer', 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=200&q=80'),
+    makeSubItem('dairy-curd', 'Curd & Dahi', 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=200&q=80'),
+    makeSubItem('dairy-butter', 'Butter', 'https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d?w=200&q=80'),
+    makeSubItem('dairy-cheese', 'Cheese', 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?w=200&q=80'),
+    makeSubItem('dairy-ghee', 'Desi Ghee', 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?w=200&q=80'),
   ],
   general_store: [
-    { id: 'gen-atta', label: 'Atta & Flour', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=200&q=80' } },
-    { id: 'gen-rice', label: 'Rice & Dal', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=200&q=80' } },
-    { id: 'gen-oil', label: 'Cooking Oil', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=200&q=80' } },
-    { id: 'gen-snacks', label: 'Snacks', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?w=200&q=80' } },
-    { id: 'gen-drinks', label: 'Cold Drinks', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=200&q=80' } },
-    { id: 'gen-tea', label: 'Tea & Coffee', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=200&q=80' } },
+    makeSubItem('gen-atta', 'Atta & Flour', 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=200&q=80'),
+    makeSubItem('gen-rice', 'Rice & Dal', 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=200&q=80'),
+    makeSubItem('gen-oil', 'Cooking Oil', 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=200&q=80'),
+    makeSubItem('gen-snacks', 'Snacks', 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?w=200&q=80'),
+    makeSubItem('gen-drinks', 'Cold Drinks', 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=200&q=80'),
+    makeSubItem('gen-tea', 'Tea & Coffee', 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=200&q=80'),
   ],
   restaurant: [
-    { id: 'rest-biryani', label: 'Biryani', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=200&q=80' } },
-    { id: 'rest-thali', label: 'Thali & Meals', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=200&q=80' } },
-    { id: 'rest-pizza', label: 'Pizza & Burgers', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=200&q=80' } },
-    { id: 'rest-rolls', label: 'Rolls & Wraps', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=200&q=80' } },
-    { id: 'rest-momos', label: 'Momos', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=200&q=80' } },
-    { id: 'rest-sweets', label: 'Sweets', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?w=200&q=80' } },
+    makeSubItem('rest-biryani', 'Biryani', 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=200&q=80'),
+    makeSubItem('rest-thali', 'Thali & Meals', 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=200&q=80'),
+    makeSubItem('rest-pizza', 'Pizza & Burgers', 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=200&q=80'),
+    makeSubItem('rest-rolls', 'Rolls & Wraps', 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=200&q=80'),
+    makeSubItem('rest-momos', 'Momos', 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=200&q=80'),
+    makeSubItem('rest-sweets', 'Sweets', 'https://images.unsplash.com/photo-1551024601-bec78aea704b?w=200&q=80'),
   ],
   medicine: [
-    { id: 'med-pain', label: 'Pain Relief', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=200&q=80' } },
-    { id: 'med-fever', label: 'Fever & Cold', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?w=200&q=80' } },
-    { id: 'med-firstaid', label: 'First Aid', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1603398938378-e54eab446dde?w=200&q=80' } },
-    { id: 'med-vitamins', label: 'Vitamins', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1550572017-edd951aa8f72?w=200&q=80' } },
-    { id: 'med-baby', label: 'Baby Care', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=200&q=80' } },
-    { id: 'med-wellness', label: 'Wellness', group: 'vegetables', shopCategory: 'vegetables', image: { uri: 'https://images.unsplash.com/photo-1512069772995-ec65ed45afd6?w=200&q=80' } },
+    makeSubItem('med-pain', 'Pain Relief', 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=200&q=80'),
+    makeSubItem('med-fever', 'Fever & Cold', 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?w=200&q=80'),
+    makeSubItem('med-firstaid', 'First Aid', 'https://images.unsplash.com/photo-1603398938378-e54eab446dde?w=200&q=80'),
+    makeSubItem('med-vitamins', 'Vitamins', 'https://images.unsplash.com/photo-1550572017-edd951aa8f72?w=200&q=80'),
+    makeSubItem('med-baby', 'Baby Care', 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=200&q=80'),
+    makeSubItem('med-wellness', 'Wellness', 'https://images.unsplash.com/photo-1512069772995-ec65ed45afd6?w=200&q=80'),
   ],
 };
 
@@ -166,7 +179,7 @@ export const CategoryChips: React.FC<Props> = ({
           <Image
             source={item.image}
             style={styles.foodImage}
-            resizeMode="contain"
+            resizeMode={typeof item.image === 'number' ? 'contain' : 'cover'}
           />
         </View>
 
@@ -248,16 +261,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cutoutBox: {
-    width: 62,
-    height: 62,
-    backgroundColor: '#FFFFFF',
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    overflow: 'hidden',
+    backgroundColor: '#F8FAFC',
     alignItems: 'center',
     justifyContent: 'center',
   },
   foodImage: {
     width: 60,
     height: 60,
-    backgroundColor: '#FFFFFF',
   },
   viewAllCircle: {
     width: 58,

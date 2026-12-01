@@ -14,11 +14,13 @@ import {
   PRODUCE_CATEGORIES,
   ProduceCategoryItem,
 } from '../data/produceCategories';
+import { EXTRA_CATEGORY_SUBCATEGORIES } from './CategoryChips';
 import { AppTypography, AppTextColors } from '../../../ui/theme/appTypography';
 
 interface Props {
   visible: boolean;
   isVegOnly?: boolean;
+  selectedStoreType?: string;
   onClose: () => void;
   onSelectCategory: (item: ProduceCategoryItem) => void;
 }
@@ -26,16 +28,22 @@ interface Props {
 export const AllCategoriesSheet: React.FC<Props> = ({
   visible,
   isVegOnly = false,
+  selectedStoreType = 'vegetables_fruits',
   onClose,
   onSelectCategory,
 }) => {
-  const categories = useMemo(
-    () =>
-      isVegOnly
-        ? PRODUCE_CATEGORIES.filter((c) => c.isVeg)
-        : PRODUCE_CATEGORIES,
-    [isVegOnly]
-  );
+  const categories = useMemo(() => {
+    if (selectedStoreType === 'vegetables_fruits') {
+      return PRODUCE_CATEGORIES.filter((c) => c.isVeg);
+    }
+    if (selectedStoreType === 'meat') {
+      return PRODUCE_CATEGORIES.filter((c) => c.shopCategory === 'meat');
+    }
+    return (
+      EXTRA_CATEGORY_SUBCATEGORIES[selectedStoreType] ||
+      (isVegOnly ? PRODUCE_CATEGORIES.filter((c) => c.isVeg) : PRODUCE_CATEGORIES)
+    );
+  }, [selectedStoreType, isVegOnly]);
 
   const renderItem = ({ item }: { item: ProduceCategoryItem }) => (
     <TouchableOpacity
@@ -52,7 +60,7 @@ export const AllCategoriesSheet: React.FC<Props> = ({
         <Image
           source={item.image}
           style={styles.itemImage}
-          resizeMode="contain"
+          resizeMode={typeof item.image === 'number' ? 'contain' : 'cover'}
         />
       </View>
       <Text style={styles.itemLabel} numberOfLines={2}>
@@ -65,7 +73,7 @@ export const AllCategoriesSheet: React.FC<Props> = ({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="fade"
       statusBarTranslucent
       onRequestClose={onClose}
     >
