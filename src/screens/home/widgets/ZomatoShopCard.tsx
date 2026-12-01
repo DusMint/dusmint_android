@@ -126,7 +126,7 @@ export const ZomatoShopCard: React.FC<Props> = ({
 
       {/* 2. Shop Details Body (Tier-1 Clean Typography) */}
       <View style={styles.contentBody}>
-        {/* Row 1: Shop Name (Left) & Distance + Locality (Right) */}
+        {/* Row 1: Shop Name (Left) & Rating with Count (Right) */}
         <View style={styles.headerRow}>
           <Text
             style={[styles.shopName, muted && styles.mutedText]}
@@ -134,18 +134,6 @@ export const ZomatoShopCard: React.FC<Props> = ({
           >
             {shop.shopName}
           </Text>
-          <View style={styles.locationContainer}>
-            <Text style={styles.distanceText}>
-              {shop.distanceKm ? `${shop.distanceKm.toFixed(2)} km` : '0.40 km'}
-            </Text>
-            <Text style={styles.areaText} numberOfLines={1}>
-              {shop.areaName || 'Indore'}
-            </Text>
-          </View>
-        </View>
-
-        {/* Row 2: Rating with Count & Delivery Time with Flash Icon */}
-        <View style={styles.ratingAndSpeedRow}>
           <View style={styles.ratingInline}>
             <Ionicons
               name="star"
@@ -160,20 +148,37 @@ export const ZomatoShopCard: React.FC<Props> = ({
               ({shop.ratingCount || 250}+)
             </Text>
           </View>
+        </View>
 
+        {/* Row 2: Distance + Time to Reach (below Shop Name) */}
+        <View style={styles.ratingAndSpeedRow}>
+          <Ionicons
+            name="location-outline"
+            size={13}
+            color="#64748B"
+            style={{ marginRight: 3 }}
+          />
+          <Text style={styles.distanceText}>
+            {shop.distanceKm ? `${shop.distanceKm.toFixed(2)} km` : '0.40 km'}
+          </Text>
           <Text style={styles.bulletSeparator}>•</Text>
-
-          <View style={styles.speedInline}>
-            <Ionicons
-              name="flash"
-              size={12}
-              color={muted ? '#64748B' : '#0F172A'}
-              style={{ marginRight: 3 }}
-            />
-            <Text style={styles.deliveryTimeText}>
-              {shop.deliveryTimeMins || 12} mins
-            </Text>
-          </View>
+          <Ionicons
+            name="time-outline"
+            size={13}
+            color={muted ? '#64748B' : '#047A36'}
+            style={{ marginRight: 3 }}
+          />
+          <Text style={styles.deliveryTimeText}>
+            {shop.deliveryTimeMins || 12} mins
+          </Text>
+          {shop.areaName ? (
+            <>
+              <Text style={styles.bulletSeparator}>•</Text>
+              <Text style={styles.areaText} numberOfLines={1}>
+                {shop.areaName}
+              </Text>
+            </>
+          ) : null}
         </View>
 
         {/* Row 3 (Optional): Starting Price Row for Item-Filtered Shop Feeds */}

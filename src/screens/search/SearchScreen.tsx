@@ -30,20 +30,59 @@ import { dusmintApi } from '@dusmint/api-client';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Search'>;
 
-const POPULAR_SEARCHES = [
-  'Desi Tomato',
-  'Toned Milk',
-  'Fresh Paneer',
-  'Nashik Onion',
-  'Farm Eggs',
-  'Chakki Atta',
-  'Desi Ghee',
-  'Curd & Dahi',
-  'Potato & Ginger',
-  'Green Chillies',
-];
+const POPULAR_SEARCHES_BY_TYPE: Record<string, string[]> = {
+  vegetables_fruits: [
+    'Desi Tomato',
+    'Nashik Onion',
+    'Jyoti Potato',
+    'Shimla Apple',
+    'Fresh Spinach',
+    'Alphonso Mango',
+  ],
+  general_store: [
+    'Atta & Flour',
+    'Basmati Rice',
+    'Mustard Oil',
+    'Biscuits',
+    'Cold Drinks',
+    'Tea & Coffee',
+  ],
+  dairy: [
+    'Full Cream Milk',
+    'Fresh Paneer',
+    'Curd & Dahi',
+    'Amul Butter',
+    'Cheese',
+    'Desi Ghee',
+  ],
+  meat: [
+    'Chicken Curry Cut',
+    'Boneless Chicken',
+    'Mutton Curry Cut',
+    'Rohu Fish',
+    'Farm Eggs',
+  ],
+  restaurant: [
+    'Veg Biryani',
+    'Special Thali',
+    'Margherita Pizza',
+    'Paneer Roll',
+    'Steamed Momos',
+  ],
+  medicine: [
+    'Paracetamol',
+    'Cough Syrup',
+    'First Aid',
+    'Vitamin C',
+    'Baby Diapers',
+  ],
+};
 
-export const SearchScreen: React.FC<Props> = ({ navigation }) => {
+export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
+  const selectedStoreType: string = (route?.params as any)?.selectedStoreType || 'vegetables_fruits';
+  const popularSearches =
+    POPULAR_SEARCHES_BY_TYPE[selectedStoreType] ||
+    POPULAR_SEARCHES_BY_TYPE.vegetables_fruits;
   const insets = useSafeAreaInsets();
   const isVegOnly = useAuthStore((s) => s.isVegOnly);
   const [query, setQuery] = useState('');
@@ -185,7 +224,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
             <View style={styles.popularSection}>
               <Text style={styles.sectionTitle}>Popular Searches</Text>
               <View style={styles.pillsRow}>
-                {POPULAR_SEARCHES.map((tag) => (
+                {popularSearches.map((tag) => (
                   <TouchableOpacity
                     key={tag}
                     style={styles.pill}
@@ -208,6 +247,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
             <View style={styles.categoriesSection}>
               <CategoryChips
                 title="What's On Your Mind?"
+                selectedStoreType={selectedStoreType}
                 isVegOnly={isVegOnly}
                 showViewAllTile
                 onSelectProduceItem={(item) =>

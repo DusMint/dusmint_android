@@ -133,6 +133,18 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   // Filter & sort shops by category & active quick filter pill (Zomato/Swiggy Style)
   const filteredShops = useMemo(() => {
     let list = shops;
+
+    // Filter by active main Store Type tab (default legacy/empty category to 'vegetables_fruits')
+    if (selectedStoreType) {
+      list = list.filter((shop) => {
+        const rawCat = (!shop.category || shop.category === 'groceries')
+          ? 'vegetables_fruits'
+          : shop.category;
+        const cats = rawCat.split(',').map((c) => c.trim().toLowerCase());
+        return cats.includes(selectedStoreType.toLowerCase());
+      });
+    }
+
     if (isVegOnly) {
       list = list.filter((shop) => shop.category !== 'meat');
     }
@@ -177,7 +189,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     }
 
     return list;
-  }, [shops, selectedCategory, activeFilter, sortBy, isVegOnly]);
+  }, [shops, selectedStoreType, selectedCategory, activeFilter, sortBy, isVegOnly]);
 
   const loadShops = useCallback(async () => {
     try {
@@ -253,7 +265,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           onProfilePress={handleProfilePress}
           onBookmarkPress={() => navigation.navigate('Wishlist')}
         onCartPress={() => navigation.navigate('Cart')}
-          onSearchPress={() => navigation.navigate('Search')}
+          onSearchPress={() => navigation.navigate('Search' as any, { selectedStoreType })}
           onVoicePress={() => navigation.navigate('SmartFeed', { autoStartVoice: true })}
         />
         <OfflineFullScreenView
@@ -505,13 +517,20 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           {/* Empty filter state */}
           {filteredShops.length === 0 && (
             <View style={styles.emptyFilterContainer}>
-              <Text style={styles.emptyFilterTitle}>No stores match this filter</Text>
+              <Ionicons
+                name="heart-dislike-outline"
+                size={38}
+                color="#94A3B8"
+                style={{ marginBottom: 10 }}
+              />
+              <Text style={styles.emptyFilterTitle}>No stores in this category 😔</Text>
               <Text style={styles.emptyFilterSubtitle}>
-                Tap below to reset filters and view all stores delivering to you
+                New local partners are joining soon.
               </Text>
               <TouchableOpacity
-                style={styles.resetFilterButton}
+                style={[styles.resetFilterButton, { backgroundColor: '#047A36' }]}
                 onPress={() => {
+                  setSelectedStoreType('vegetables_fruits');
                   setSelectedCategory('all');
                   setActiveFilter('none');
                   setSortBy('default');
