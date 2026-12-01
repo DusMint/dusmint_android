@@ -36,12 +36,12 @@ const SEARCH_TERMS = [
 ];
 
 const CATEGORY_GRADIENTS: Record<string, [string, string, string]> = {
-  vegetables_fruits: ['#A8E8D5', '#C8F1E4', '#EDF9F5'],
-  general_store: ['#FDE68A', '#FEF3C7', '#FFFBEB'],
-  dairy: ['#BAE6FD', '#E0F2FE', '#F0F9FF'],
-  meat: ['#FECACA', '#FEE2E2', '#FEF2F2'],
-  restaurant: ['#FED7AA', '#FFEDD5', '#FFF7ED'],
-  medicine: ['#99F6E4', '#CCFBF1', '#F0FDFA'],
+  vegetables_fruits: ['#6EE7B7', '#A7F3D0', '#E6FBF3'],
+  general_store: ['#FBBF24', '#FDE68A', '#FEF9E7'],
+  dairy: ['#7DD3FC', '#BAE6FD', '#EFF8FF'],
+  meat: ['#FCA5A5', '#FECACA', '#FEF2F2'],
+  restaurant: ['#FDBA74', '#FED7AA', '#FFF5EB'],
+  medicine: ['#5EEAD4', '#99F6E4', '#EAFCFA'],
 };
 
 export const HomeHeader: React.FC<Props> = ({
@@ -153,14 +153,14 @@ export const HomeHeader: React.FC<Props> = ({
         { paddingTop: topInset + 8 },
       ]}
     >
-      {/* Background Gradient - Rich mint green at top blending seamlessly into white at bottom without any dividing line */}
-      <View style={StyleSheet.absoluteFill}>
+      {/* Background Gradient - Starts rich at top and blends seamlessly like a cloud into white */}
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <Svg width="100%" height="100%">
           <Defs>
             <SvgGradient id="headerGrad" x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0%" stopColor={gradColors[0]} />
-              <Stop offset="38%" stopColor={gradColors[1]} />
-              <Stop offset="72%" stopColor={gradColors[2]} />
+              <Stop offset="32%" stopColor={gradColors[1]} />
+              <Stop offset="68%" stopColor={gradColors[2]} />
               <Stop offset="100%" stopColor="#FFFFFF" />
             </SvgGradient>
           </Defs>

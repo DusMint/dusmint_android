@@ -329,12 +329,14 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           onViewAllPress={() => setShowAllCategoriesSheet(true)}
         />
 
-        {/* 1.5 Slim Full-Width Zero Fee Banner */}
-        <Image
-          source={require('../../../assets/images/zero_fee_banner.jpg')}
-          style={{ width: '100%', height: 64, marginTop: 2, marginBottom: 4 }}
-          resizeMode="contain"
-        />
+        {/* 1.5 Slim Zero Fee Banner with left/right breathing space */}
+        <View style={{ paddingHorizontal: 16, marginTop: 2, marginBottom: 4 }}>
+          <Image
+            source={require('../../../assets/images/zero_fee_banner.jpg')}
+            style={{ width: '100%', height: 54 }}
+            resizeMode="contain"
+          />
+        </View>
 
         {/* 2. Top Offers & Promo Banners Carousel */}
         <BrandBannerCarousel onBannerPress={handleBannerPress} />
