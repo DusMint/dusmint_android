@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   Animated,
+  Dimensions,
 } from 'react-native';
 
 export interface StoreTypeOption {
@@ -51,13 +52,15 @@ export const StoreTypeStrip: React.FC<StoreTypeStripProps> = ({
     const target = layouts[selectedType];
     if (!target) return;
 
-    if (scrollViewWidthRef.current > 0) {
-      const centerX = Math.max(
-        0,
-        target.x + target.width / 2 - scrollViewWidthRef.current / 2
-      );
-      scrollRef.current?.scrollTo({ x: centerX, animated: hasInitialized.current });
-    }
+    const containerWidth =
+      scrollViewWidthRef.current > 0
+        ? scrollViewWidthRef.current
+        : Dimensions.get('window').width;
+    const centerX = Math.max(
+      0,
+      target.x + target.width / 2 - containerWidth / 2
+    );
+    scrollRef.current?.scrollTo({ x: centerX, animated: true });
 
     if (!hasInitialized.current) {
       slideX.setValue(target.x);
