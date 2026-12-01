@@ -351,7 +351,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         onProfilePress={handleProfilePress}
         onBookmarkPress={() => navigation.navigate('Wishlist')}
         onCartPress={() => navigation.navigate('Cart')}
-        onSearchPress={() => navigation.navigate('Search')}
+        onSearchPress={() => navigation.navigate('Search' as any, { selectedStoreType })}
         onVoicePress={() => navigation.navigate('SmartFeed', { autoStartVoice: true })}
       />
 

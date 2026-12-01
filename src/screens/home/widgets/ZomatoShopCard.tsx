@@ -171,14 +171,6 @@ export const ZomatoShopCard: React.FC<Props> = ({
           <Text style={styles.deliveryTimeText}>
             {typeof shop.deliveryTimeMins === 'number' ? `${shop.deliveryTimeMins} mins` : '-- mins'}
           </Text>
-          {shop.areaName ? (
-            <>
-              <Text style={styles.bulletSeparator}>•</Text>
-              <Text style={styles.areaText} numberOfLines={1}>
-                {shop.areaName}
-              </Text>
-            </>
-          ) : null}
         </View>
 
         {/* Row 3 (Optional): Starting Price Row for Item-Filtered Shop Feeds */}

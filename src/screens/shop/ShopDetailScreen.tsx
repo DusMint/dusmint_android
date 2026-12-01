@@ -305,22 +305,31 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
               <Text style={styles.storeTitle} numberOfLines={1}>
                 {shop.shopName}
               </Text>
-              <View style={styles.metaRow}>
-                <View style={styles.etaBadgePill}>
-                  <Ionicons name="flash" size={11} color="#047A36" style={{ marginRight: 3 }} />
-                  <Text style={styles.etaBadgeText}>
-                    {shop.deliveryTimeMins || 12} mins
+              <View style={styles.metaStack}>
+                <View style={styles.metaLine}>
+                  <Ionicons name="time-outline" size={14} color="#0F172A" style={{ marginRight: 5 }} />
+                  <Text style={styles.metaCleanText}>
+                    {typeof shop.deliveryTimeMins === 'number' ? `${shop.deliveryTimeMins} mins` : '-- mins'}
                   </Text>
                 </View>
-                <Text style={styles.bulletSeparator}>•</Text>
-                <Ionicons name="location-outline" size={13} color="#64748B" />
-                <Text style={styles.metaText}>
-                  {shop.distanceKm ? `${shop.distanceKm} km` : '0.4 km'}
-                </Text>
-                <Text style={styles.bulletSeparator}>•</Text>
-                <Text style={styles.areaText}>
-                  {shop.areaName || 'Main Market'}
-                </Text>
+                <View style={styles.metaLine}>
+                  <Ionicons name="location-outline" size={14} color="#0F172A" style={{ marginRight: 5 }} />
+                  <Text style={styles.metaCleanText} numberOfLines={1}>
+                    {typeof shop.distanceKm === 'number' ? `${shop.distanceKm} km` : '-- km'}
+                    {(() => {
+                      const raw = shop.addressText || shop.areaName || '';
+                      const parts = raw
+                        .split(',')
+                        .map((p) => p.trim())
+                        .filter((p) => p && p.toLowerCase() !== 'india' && !/^\d{6}$/.test(p));
+                      const district =
+                        parts.length >= 2
+                          ? parts[parts.length - 2]
+                          : parts[parts.length - 1] || shop.areaName || '';
+                      return district ? `  •  ${district}` : '';
+                    })()}
+                  </Text>
+                </View>
               </View>
             </View>
 
@@ -671,6 +680,20 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'PlusJakartaSans-SemiBold',
     color: '#047A36',
+  },
+  metaStack: {
+    marginTop: 6,
+    gap: 5,
+  },
+  metaLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  metaCleanText: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 13,
+    color: '#0F172A',
+    flexShrink: 1,
   },
   metaRow: {
     flexDirection: 'row',
