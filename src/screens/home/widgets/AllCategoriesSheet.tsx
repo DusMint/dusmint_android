@@ -36,18 +36,44 @@ export const AllCategoriesSheet: React.FC<Props> = ({
 }) => {
   const sheetHeight = Dimensions.get('window').height * 0.6;
   const sheetTranslateY = useRef(new Animated.Value(sheetHeight)).current;
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (visible) {
       sheetTranslateY.setValue(sheetHeight);
-      Animated.spring(sheetTranslateY, {
-        toValue: 0,
-        useNativeDriver: true,
-        tension: 65,
-        friction: 11,
-      }).start();
+      backdropOpacity.setValue(0);
+      Animated.parallel([
+        Animated.timing(backdropOpacity, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.spring(sheetTranslateY, {
+          toValue: 0,
+          useNativeDriver: true,
+          tension: 65,
+          friction: 11,
+        }),
+      ]).start();
     }
-  }, [visible, sheetHeight, sheetTranslateY]);
+  }, [visible, sheetHeight, sheetTranslateY, backdropOpacity]);
+
+  const handleClose = () => {
+    Animated.parallel([
+      Animated.timing(backdropOpacity, {
+        toValue: 0,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+      Animated.timing(sheetTranslateY, {
+        toValue: sheetHeight,
+        duration: 220,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      onClose();
+    });
+  };
 
   const categories = useMemo(() => {
     if (selectedStoreType === 'vegetables_fruits') {
@@ -67,7 +93,7 @@ export const AllCategoriesSheet: React.FC<Props> = ({
       style={styles.gridItem}
       activeOpacity={0.78}
       onPress={() => {
-        onClose();
+        handleClose();
         onSelectCategory(item);
       }}
       accessibilityRole="button"
@@ -90,12 +116,14 @@ export const AllCategoriesSheet: React.FC<Props> = ({
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType="none"
       statusBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
     >
       <View style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
+        <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+        </Animated.View>
 
         <Animated.View
           style={[
@@ -108,7 +136,7 @@ export const AllCategoriesSheet: React.FC<Props> = ({
           <View style={styles.header}>
             <Text style={styles.title}>What's On Your Mind?</Text>
             <TouchableOpacity
-              onPress={onClose}
+              onPress={handleClose}
               style={styles.closeBtn}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"

@@ -344,7 +344,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
         {/* 3. "Shop by Store" Quick Arch Tiles */}
         <StoreArchCards
-          shops={shops}
+          shops={filteredShops}
           onStorePress={(store) => {
             navigation.navigate('VendorShop', {
               vendorId: store.id,
