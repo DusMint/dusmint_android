@@ -41,6 +41,8 @@ export const StoreTypeStrip: React.FC<StoreTypeStripProps> = ({
   onSelectType,
 }) => {
   const [layouts, setLayouts] = useState<Record<string, { x: number; width: number }>>({});
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollViewWidthRef = useRef(0);
   const slideX = useRef(new Animated.Value(0)).current;
   const slideW = useRef(new Animated.Value(96)).current;
   const hasInitialized = useRef(false);
@@ -48,6 +50,14 @@ export const StoreTypeStrip: React.FC<StoreTypeStripProps> = ({
   useEffect(() => {
     const target = layouts[selectedType];
     if (!target) return;
+
+    if (scrollViewWidthRef.current > 0) {
+      const centerX = Math.max(
+        0,
+        target.x + target.width / 2 - scrollViewWidthRef.current / 2
+      );
+      scrollRef.current?.scrollTo({ x: centerX, animated: hasInitialized.current });
+    }
 
     if (!hasInitialized.current) {
       slideX.setValue(target.x);
@@ -77,8 +87,12 @@ export const StoreTypeStrip: React.FC<StoreTypeStripProps> = ({
   return (
     <View style={styles.wrapper}>
       <ScrollView
+        ref={scrollRef}
         horizontal
         showsHorizontalScrollIndicator={false}
+        onLayout={(e) => {
+          scrollViewWidthRef.current = e.nativeEvent.layout.width;
+        }}
         contentContainerStyle={styles.scrollContent}
       >
         {layouts[selectedType] && (
@@ -134,8 +148,8 @@ const styles = StyleSheet.create({
   wrapper: {
     position: 'relative',
     backgroundColor: 'transparent',
-    paddingTop: 2,
-    marginBottom: 6,
+    paddingTop: 0,
+    marginBottom: 2,
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
   },
@@ -155,7 +169,7 @@ const styles = StyleSheet.create({
   },
   tabItem: {
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 6,
     zIndex: 2,
   },
   tabText: {

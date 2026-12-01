@@ -331,7 +331,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         />
 
         {/* 1.5 Slim Zero Fee Banner with left/right breathing space */}
-        <View style={{ paddingHorizontal: 16, marginTop: 2, marginBottom: 4 }}>
+        <View style={{ paddingHorizontal: 16, marginTop: -4, marginBottom: -2 }}>
           <Image
             source={require('../../../assets/images/zero_fee_banner.jpg')}
             style={{ width: '100%', height: 54 }}

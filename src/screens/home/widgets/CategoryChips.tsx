@@ -225,8 +225,8 @@ export const CategoryChips: React.FC<Props> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 10,
-    marginBottom: 8,
+    marginTop: 18,
+    marginBottom: 2,
     backgroundColor: '#FFFFFF',
   },
   headerRow: {
