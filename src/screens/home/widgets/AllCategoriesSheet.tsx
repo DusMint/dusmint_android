@@ -172,15 +172,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   imageBox: {
-    width: 58,
-    height: 58,
-    backgroundColor: '#FFFFFF',
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    overflow: 'hidden',
+    backgroundColor: '#F8FAFC',
     alignItems: 'center',
     justifyContent: 'center',
   },
   itemImage: {
-    width: 56,
-    height: 56,
+    width: 60,
+    height: 60,
   },
   itemLabel: {
     ...AppTypography.categoryLabel,
