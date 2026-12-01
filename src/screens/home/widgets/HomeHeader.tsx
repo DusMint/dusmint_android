@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   },
   profilePromptText: {
     ...AppTypography.badgeText,
-    color: '#0C4E43',
+    color: '#0F172A',
     textAlign: 'right',
     lineHeight: 14,
   },

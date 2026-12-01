@@ -332,8 +332,8 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         {/* 1.5 Slim Full-Width Zero Fee Banner */}
         <Image
           source={require('../../../assets/images/zero_fee_banner.jpg')}
-          style={{ width: '100%', height: 58, marginTop: 2, marginBottom: 4 }}
-          resizeMode="stretch"
+          style={{ width: '100%', height: 64, marginTop: 2, marginBottom: 4 }}
+          resizeMode="contain"
         />
 
         {/* 2. Top Offers & Promo Banners Carousel */}
