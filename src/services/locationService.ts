@@ -380,3 +380,45 @@ export async function searchPlacesAutocomplete(query: string): Promise<Autocompl
 
   return [];
 }
+
+
+/**
+ * Fetch real road distance (km) and travel duration (mins) from Ola Maps Distance Matrix API
+ */
+export async function getOlaDistanceMatrix(
+  originLat: number,
+  originLng: number,
+  destinations: Array<{ id: string; lat: number; lng: number }>
+): Promise<Record<string, { distanceKm: number; durationMins: number }>> {
+  const resultMap: Record<string, { distanceKm: number; durationMins: number }> = {};
+  if (!OLA_KEY || !originLat || !originLng || destinations.length === 0) {
+    return resultMap;
+  }
+
+  try {
+    const origins = `${originLat},${originLng}`;
+    const destStr = destinations.map((d) => `${d.lat},${d.lng}`).join('|');
+    const url = `https://api.olamaps.io/routing/v1/distanceMatrix/basic?origins=${encodeURIComponent(
+      origins
+    )}&destinations=${encodeURIComponent(destStr)}&api_key=${OLA_KEY}`;
+
+    const res = await fetch(url);
+    const data = await res.json();
+    const elements = data?.rows?.[0]?.elements;
+
+    if (Array.isArray(elements)) {
+      destinations.forEach((dest, idx) => {
+        const el = elements[idx];
+        if (el && el.status === 'OK' && typeof el.distance === 'number' && typeof el.duration === 'number') {
+          const distanceKm = Math.max(0.1, Number((el.distance / 1000).toFixed(2)));
+          const durationMins = Math.max(1, Math.round(el.duration / 60));
+          resultMap[dest.id] = { distanceKm, durationMins };
+        }
+      });
+    }
+  } catch (err) {
+    console.warn('[LocationService] Ola Distance Matrix error:', err);
+  }
+
+  return resultMap;
+}

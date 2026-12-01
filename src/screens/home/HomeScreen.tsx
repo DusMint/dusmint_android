@@ -116,6 +116,8 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const locality = useLocationStore((s) => s.locality);
   const city = useLocationStore((s) => s.city);
   const userAddress = useLocationStore((s) => s.userAddress);
+  const userLatitude = useLocationStore((s) => s.userLatitude);
+  const userLongitude = useLocationStore((s) => s.userLongitude);
   const hasPermission = useLocationStore((s) => s.hasPermission);
   const currentAddress = useLocationStore((s) => s.currentAddress);
 
