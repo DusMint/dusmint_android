@@ -14,9 +14,11 @@ import { InstamartRadii } from '../../../ui/theme/instamartTheme';
 import { PROMO_BANNERS, PromoBanner } from '../data/homeData';
 
 const { width } = Dimensions.get('window');
-const BANNER_SPACING = 12;
-const BANNER_WIDTH = width - 32; // 16px horizontal margins
+const BANNER_SPACING = 10;
+const BANNER_WIDTH = Math.round(width * 0.72);
 const BANNER_HEIGHT = Math.round(BANNER_WIDTH * (9 / 16));
+const LOOP_DATA = [...PROMO_BANNERS, ...PROMO_BANNERS, ...PROMO_BANNERS];
+const MIDDLE_OFFSET = PROMO_BANNERS.length;
 
 interface Props {
   onBannerPress?: (banner: PromoBanner) => void;
@@ -139,6 +141,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: 16,
+    paddingVertical: 8,
   },
   banner: {
     width: BANNER_WIDTH,

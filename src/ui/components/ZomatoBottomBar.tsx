@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   Vibration,
   Image,
   Linking,
+  Animated,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,10 +16,39 @@ import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useCartStore } from '../../state/useCartStore';
 
 export const CustomVendorTabBar: React.FC<BottomTabBarProps> = ({
+  state,
   navigation,
 }) => {
   const insets = useSafeAreaInsets();
   const totalItemsCount = useCartStore((state) => state.getTotalItemsCount());
+
+  const currentTabRoute = state.routes[state.index];
+  const currentTabName = currentTabRoute?.name || 'HomeTab';
+  const nestedIndex = currentTabRoute?.state?.index ?? 0;
+  const nestedRouteName =
+    currentTabRoute?.state?.routes?.[nestedIndex]?.name || '';
+
+  const isOnProfile = currentTabName === 'AccountTab';
+  const isOnDashboard = !isOnProfile && nestedIndex === 0;
+
+  // Hide completely on Search, Cart, Wishlist, or any sub-page inside Profile/Tabs
+  const hiddenRoutes = ['Search', 'Cart', 'Wishlist', 'SmartFeed'];
+  const shouldHideBar =
+    totalItemsCount > 0 ||
+    nestedIndex > 0 ||
+    hiddenRoutes.includes(currentTabName) ||
+    hiddenRoutes.includes(nestedRouteName);
+
+  // Smooth animation: 0 = Dashboard (Riksho visible, label "Profile"), 1 = Profile (Riksho slid out right, label "Dashboard")
+  const transitionAnim = useRef(new Animated.Value(isOnProfile ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.timing(transitionAnim, {
+      toValue: isOnProfile ? 1 : 0,
+      duration: 320,
+      useNativeDriver: true,
+    }).start();
+  }, [isOnProfile, transitionAnim]);
 
   const handleRikshoPress = useCallback(async () => {
     Vibration.vibrate(25);
@@ -27,25 +57,27 @@ export const CustomVendorTabBar: React.FC<BottomTabBarProps> = ({
     const playStoreWebUrl =
       'https://play.google.com/store/apps/details?id=com.riksho.customer';
 
+    // Try opening Riksho app directly first (bypasses Android 11+ canOpenURL visibility restriction)
     try {
-      const canOpenApp = await Linking.canOpenURL(deepLink);
-      if (canOpenApp) {
-        await Linking.openURL(deepLink);
-        return;
+      await Linking.openURL(deepLink);
+      return;
+    } catch {
+      // Riksho app not installed or scheme not handled; fall back to Play Store
+    }
+
+    try {
+      await Linking.openURL(playStoreMarketUrl);
+    } catch {
+      try {
+        await Linking.openURL(playStoreWebUrl);
+      } catch (err) {
+        console.warn('Failed to open Riksho app/store link', err);
       }
-      const canOpenMarket = await Linking.canOpenURL(playStoreMarketUrl);
-      if (canOpenMarket) {
-        await Linking.openURL(playStoreMarketUrl);
-        return;
-      }
-      await Linking.openURL(playStoreWebUrl);
-    } catch (err) {
-      console.warn('Failed to open Riksho app/store link', err);
     }
   }, []);
 
-  // If cart sticky bar is active, hide the floating bar to avoid overlap
-  if (totalItemsCount > 0) {
+  // If cart sticky bar is active or on sub-pages (Search, Cart, Wishlist, Profile sub-pages), hide the floating bar
+  if (shouldHideBar) {
     return null;
   }
 
@@ -76,31 +108,77 @@ export const CustomVendorTabBar: React.FC<BottomTabBarProps> = ({
           activeOpacity={0.8}
           onPress={() => {
             Vibration.vibrate(15);
-            navigation.navigate('AccountTab' as any);
+            if (isOnProfile) {
+              navigation.navigate('HomeTab' as any);
+            } else {
+              navigation.navigate('AccountTab' as any);
+            }
           }}
           accessibilityRole="button"
-          accessibilityLabel="Profile"
+          accessibilityLabel={isOnProfile ? 'Dashboard' : 'Profile'}
           style={styles.profilePill}
         >
-          <Ionicons name="person-outline" size={18} color="#1E293B" />
-          <Text style={styles.profilePillText}>Profile</Text>
+          <Ionicons
+            name={isOnProfile ? 'home-outline' : 'person-outline'}
+            size={18}
+            color="#1E293B"
+          />
+          <Animated.Text
+            style={[
+              styles.profilePillText,
+              {
+                opacity: transitionAnim.interpolate({
+                  inputRange: [0, 0.5, 1],
+                  outputRange: [1, 0.4, 1],
+                }),
+                transform: [
+                  {
+                    translateY: transitionAnim.interpolate({
+                      inputRange: [0, 0.5, 1],
+                      outputRange: [0, -3, 0],
+                    }),
+                  },
+                ],
+              },
+            ]}
+          >
+            {isOnProfile ? 'Dashboard' : 'Profile'}
+          </Animated.Text>
         </TouchableOpacity>
       </View>
 
-      {/* Right Half-Cut Pill: Riksho */}
-      <TouchableOpacity
-        activeOpacity={0.88}
-        onPress={handleRikshoPress}
-        accessibilityRole="button"
-        accessibilityLabel="Open Riksho"
-        style={styles.rikshoHalfPill}
+      {/* Right Half-Cut Pill: Riksho (smoothly slides out to the right on non-dashboard pages) */}
+      <Animated.View
+        pointerEvents={isOnDashboard ? 'auto' : 'none'}
+        style={{
+          opacity: transitionAnim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [1, 0],
+          }),
+          transform: [
+            {
+              translateX: transitionAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0, 110],
+              }),
+            },
+          ],
+        }}
       >
-        <Image
-          source={require('../../../assets/images/riksho_wordmark.png')}
-          style={styles.rikshoImage}
-          resizeMode="contain"
-        />
-      </TouchableOpacity>
+        <TouchableOpacity
+          activeOpacity={0.88}
+          onPress={handleRikshoPress}
+          accessibilityRole="button"
+          accessibilityLabel="Open Riksho"
+          style={styles.rikshoHalfPill}
+        >
+          <Image
+            source={require('../../../assets/images/riksho_wordmark.png')}
+            style={styles.rikshoImage}
+            resizeMode="contain"
+          />
+        </TouchableOpacity>
+      </Animated.View>
     </View>
   );
 };
@@ -168,12 +246,12 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   rikshoHalfPill: {
-    backgroundColor: '#3532C8',
-    height: 52,
-    paddingLeft: 16,
-    paddingRight: 14,
-    borderTopLeftRadius: 26,
-    borderBottomLeftRadius: 26,
+    backgroundColor: '#463DBE',
+    height: 42,
+    paddingLeft: 12,
+    paddingRight: 8,
+    borderTopLeftRadius: 21,
+    borderBottomLeftRadius: 21,
     borderTopRightRadius: 0,
     borderBottomRightRadius: 0,
     alignItems: 'center',
@@ -185,7 +263,7 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   rikshoImage: {
-    width: 64,
-    height: 20,
+    width: 68,
+    height: 21,
   },
 });

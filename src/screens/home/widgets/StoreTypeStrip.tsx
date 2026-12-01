@@ -1,0 +1,154 @@
+import React, { useRef, useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  StyleSheet,
+  Animated,
+} from 'react-native';
+
+export interface StoreTypeOption {
+  id: string;
+  label: string;
+}
+
+export const STORE_TYPE_OPTIONS: StoreTypeOption[] = [
+  { id: 'vegetables_fruits', label: 'VEG & FRUITS' },
+  { id: 'general_store', label: 'GENERAL' },
+  { id: 'dairy', label: 'DAIRY' },
+  { id: 'meat', label: 'MEAT' },
+  { id: 'restaurant', label: 'RESTAURANT' },
+  { id: 'medicine', label: 'MEDICAL' },
+];
+
+interface StoreTypeStripProps {
+  selectedType: string;
+  onSelectType: (typeId: string) => void;
+}
+
+export const StoreTypeStrip: React.FC<StoreTypeStripProps> = ({
+  selectedType,
+  onSelectType,
+}) => {
+  const [layouts, setLayouts] = useState<Record<string, { x: number; width: number }>>({});
+  const slideX = useRef(new Animated.Value(0)).current;
+  const slideW = useRef(new Animated.Value(96)).current;
+  const hasInitialized = useRef(false);
+
+  useEffect(() => {
+    const target = layouts[selectedType];
+    if (!target) return;
+
+    if (!hasInitialized.current) {
+      slideX.setValue(target.x);
+      slideW.setValue(target.width);
+      hasInitialized.current = true;
+      return;
+    }
+
+    Animated.parallel([
+      Animated.spring(slideX, {
+        toValue: target.x,
+        useNativeDriver: false,
+        tension: 75,
+        friction: 11,
+      }),
+      Animated.spring(slideW, {
+        toValue: target.width,
+        useNativeDriver: false,
+        tension: 75,
+        friction: 11,
+      }),
+    ]).start();
+  }, [selectedType, layouts, slideX, slideW]);
+
+  return (
+    <View style={styles.wrapper}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        {layouts[selectedType] && (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.activeUnderline,
+              {
+                left: Animated.add(slideX, 12),
+                width: Animated.subtract(slideW, 24),
+              },
+            ]}
+          />
+        )}
+
+        {STORE_TYPE_OPTIONS.map((item) => {
+          const isActive = selectedType === item.id;
+          return (
+            <TouchableOpacity
+              key={item.id}
+              activeOpacity={0.75}
+              onPress={() => onSelectType(item.id)}
+              onLayout={(e) => {
+                const { x, width } = e.nativeEvent.layout;
+                setLayouts((prev) => {
+                  const existing = prev[item.id];
+                  if (existing && existing.x === x && existing.width === width) {
+                    return prev;
+                  }
+                  return { ...prev, [item.id]: { x, width } };
+                });
+              }}
+              style={styles.tabItem}
+            >
+              <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
+                {item.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  wrapper: {
+    position: 'relative',
+    backgroundColor: 'transparent',
+    paddingTop: 2,
+    marginBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  scrollContent: {
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    gap: 2,
+    position: 'relative',
+  },
+  activeUnderline: {
+    position: 'absolute',
+    bottom: 0,
+    height: 2.5,
+    borderRadius: 2,
+    backgroundColor: '#047A36',
+    zIndex: 2,
+  },
+  tabItem: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    zIndex: 2,
+  },
+  tabText: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 11.5,
+    letterSpacing: 0.45,
+    color: '#475569',
+  },
+  tabTextActive: {
+    color: '#047A36',
+    fontFamily: 'PlusJakartaSans-SemiBold',
+  },
+});

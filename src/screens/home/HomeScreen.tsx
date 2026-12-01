@@ -33,6 +33,7 @@ import { Ionicons } from '@expo/vector-icons';
 // Zomato Marketplace Widgets
 import { HomeHeader } from './widgets/HomeHeader';
 import { CategoryChips } from './widgets/CategoryChips';
+import { StoreTypeStrip } from './widgets/StoreTypeStrip';
 import { AllCategoriesSheet } from './widgets/AllCategoriesSheet';
 import { StoreArchCards } from './widgets/StoreArchCards';
 import { ZomatoShopCard } from './widgets/ZomatoShopCard';
@@ -101,6 +102,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [shops, setShops] = useState<VendorShop[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedStoreType, setSelectedStoreType] = useState<string>('vegetables_fruits');
   const [activeFilter, setActiveFilter] = useState<'none' | 'fast' | 'rating' | 'offers' | 'veg'>('none');
   const [sortBy, setSortBy] = useState<'default' | 'speed' | 'rating' | 'distance'>('default');
 
@@ -306,6 +308,12 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           { paddingTop: HEADER_MAX_HEIGHT },
         ]}
       >
+        {/* 0. Myntra-style Main Store Category Strip */}
+        <StoreTypeStrip
+          selectedType={selectedStoreType}
+          onSelectType={setSelectedStoreType}
+        />
+
         {/* 1. What's On Your Mind (Popular Vegetables, Fruits, Chicken, Mutton & Fish) */}
         <CategoryChips
           selectedCategoryId={selectedCategory}
@@ -318,6 +326,13 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             })
           }
           onViewAllPress={() => setShowAllCategoriesSheet(true)}
+        />
+
+        {/* 1.5 Slim Full-Width Zero Fee Banner */}
+        <Image
+          source={require('../../../assets/images/zero_fee_banner.jpg')}
+          style={{ width: '100%', height: 58, marginTop: 2, marginBottom: 4 }}
+          resizeMode="stretch"
         />
 
         {/* 2. Top Offers & Promo Banners Carousel */}
