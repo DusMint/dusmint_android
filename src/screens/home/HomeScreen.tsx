@@ -33,6 +33,7 @@ import { Ionicons } from '@expo/vector-icons';
 // Zomato Marketplace Widgets
 import { HomeHeader } from './widgets/HomeHeader';
 import { CategoryChips } from './widgets/CategoryChips';
+import { AllCategoriesSheet } from './widgets/AllCategoriesSheet';
 import { StoreArchCards } from './widgets/StoreArchCards';
 import { ZomatoShopCard } from './widgets/ZomatoShopCard';
 import { BrandBannerCarousel } from './widgets/BrandBannerCarousel';
@@ -51,6 +52,7 @@ type Props = CompositeScreenProps<
 
 export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
+  const [showAllCategoriesSheet, setShowAllCategoriesSheet] = useState(false);
   const handleRikshoPress = useCallback(async () => {
     Vibration.vibrate(25);
     const deepLink = 'riksho://';
@@ -315,7 +317,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
               title: item.label,
             })
           }
-          onViewAllPress={() => navigation.navigate('WhatsOnYourMind')}
+          onViewAllPress={() => setShowAllCategoriesSheet(true)}
         />
 
         {/* 2. Top Offers & Promo Banners Carousel */}
@@ -517,21 +519,17 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           />
         </View>
       )}
-      {/* Riksho Ribbon Badge attached to bottom-right edge of screen */}
-      <TouchableOpacity
-        activeOpacity={0.88}
-        onPress={handleRikshoPress}
-        style={[
-          styles.rikshoRibbon,
-          { bottom: Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 12) + 30 },
-        ]}
-      >
-        <Image
-          source={require('../../../assets/images/riksho_wordmark.png')}
-          style={styles.rikshoRibbonImage}
-          resizeMode="contain"
-        />
-      </TouchableOpacity>
+      <AllCategoriesSheet
+        visible={showAllCategoriesSheet}
+        isVegOnly={isVegOnly}
+        onClose={() => setShowAllCategoriesSheet(false)}
+        onSelectCategory={(item) =>
+          navigation.navigate('CategoryShops', {
+            categoryId: item.id,
+            title: item.label,
+          })
+        }
+      />
     </View>
   );
 };
