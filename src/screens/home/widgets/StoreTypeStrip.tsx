@@ -154,7 +154,8 @@ const styles = StyleSheet.create({
     borderBottomColor: '#F1F5F9',
   },
   scrollContent: {
-    paddingHorizontal: 14,
+    paddingLeft: 4,
+    paddingRight: 16,
     alignItems: 'center',
     gap: 2,
     position: 'relative',
