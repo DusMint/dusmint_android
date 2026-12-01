@@ -15,9 +15,9 @@ import { PROMO_BANNERS, PromoBanner } from '../data/homeData';
 
 const { width } = Dimensions.get('window');
 const BANNER_SPACING = 12;
-const BANNER_WIDTH = Math.round(width * 0.72);
+const BANNER_WIDTH = width - 32;
 const BANNER_HEIGHT = Math.round(BANNER_WIDTH * (9 / 16));
-const SIDE_PADDING = Math.round((width - BANNER_WIDTH) / 2);
+const SIDE_PADDING = 16;
 const LOOP_DATA = [...PROMO_BANNERS, ...PROMO_BANNERS, ...PROMO_BANNERS];
 const MIDDLE_OFFSET = PROMO_BANNERS.length;
 

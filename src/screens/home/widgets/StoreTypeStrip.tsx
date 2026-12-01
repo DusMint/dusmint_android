@@ -22,6 +22,15 @@ export const STORE_TYPE_OPTIONS: StoreTypeOption[] = [
   { id: 'medicine', label: 'MEDICAL' },
 ];
 
+const CATEGORY_ACCENT_COLORS: Record<string, string> = {
+  vegetables_fruits: '#047A36',
+  general_store: '#B45309',
+  dairy: '#0369A1',
+  meat: '#B91C1C',
+  restaurant: '#C2410C',
+  medicine: '#0F766E',
+};
+
 interface StoreTypeStripProps {
   selectedType: string;
   onSelectType: (typeId: string) => void;
@@ -63,6 +72,8 @@ export const StoreTypeStrip: React.FC<StoreTypeStripProps> = ({
     ]).start();
   }, [selectedType, layouts, slideX, slideW]);
 
+  const activeAccentColor = CATEGORY_ACCENT_COLORS[selectedType] || '#047A36';
+
   return (
     <View style={styles.wrapper}>
       <ScrollView
@@ -76,6 +87,7 @@ export const StoreTypeStrip: React.FC<StoreTypeStripProps> = ({
             style={[
               styles.activeUnderline,
               {
+                backgroundColor: activeAccentColor,
                 left: Animated.add(slideX, 12),
                 width: Animated.subtract(slideW, 24),
               },
@@ -102,7 +114,12 @@ export const StoreTypeStrip: React.FC<StoreTypeStripProps> = ({
               }}
               style={styles.tabItem}
             >
-              <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
+              <Text
+                style={[
+                  styles.tabText,
+                  isActive && [styles.tabTextActive, { color: activeAccentColor }],
+                ]}
+              >
                 {item.label}
               </Text>
             </TouchableOpacity>

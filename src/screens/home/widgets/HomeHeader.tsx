@@ -11,6 +11,7 @@ interface Props {
   isGuest?: boolean;
   hasLocationPermission?: boolean;
   locationLabel?: string;
+  selectedStoreType?: string;
   deliveryMins?: string;
   addressText?: string;
   scrollY?: Animated.Value;
@@ -34,10 +35,20 @@ const SEARCH_TERMS = [
   'Fresh Fruits',
 ];
 
+const CATEGORY_GRADIENTS: Record<string, [string, string, string]> = {
+  vegetables_fruits: ['#A8E8D5', '#C8F1E4', '#EDF9F5'],
+  general_store: ['#FDE68A', '#FEF3C7', '#FFFBEB'],
+  dairy: ['#BAE6FD', '#E0F2FE', '#F0F9FF'],
+  meat: ['#FECACA', '#FEE2E2', '#FEF2F2'],
+  restaurant: ['#FED7AA', '#FFEDD5', '#FFF7ED'],
+  medicine: ['#99F6E4', '#CCFBF1', '#F0FDFA'],
+};
+
 export const HomeHeader: React.FC<Props> = ({
   isGuest = false,
   hasLocationPermission = false,
   locationLabel = 'Home',
+  selectedStoreType = 'vegetables_fruits',
   deliveryMins = '9 mins',
   addressText = 'Vijay Nagar, Indore',
   scrollY,
@@ -51,6 +62,7 @@ export const HomeHeader: React.FC<Props> = ({
   const insets = useSafeAreaInsets();
   const wishlistCount = useWishlistStore((s) => s.items.length);
   const totalItemsCount = useCartStore((s) => s.getTotalItemsCount());
+  const gradColors = CATEGORY_GRADIENTS[selectedStoreType] || CATEGORY_GRADIENTS.vegetables_fruits;
 
   // Up-down animated ticker state
   const [hintIndex, setHintIndex] = useState(0);
