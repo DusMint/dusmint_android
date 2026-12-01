@@ -93,6 +93,18 @@ export const CategoryChips: React.FC<Props> = ({
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const prevStoreType = useRef(selectedStoreType);
 
+  const accentColor =
+    (
+      {
+        vegetables_fruits: '#047A36',
+        general_store: '#B45309',
+        dairy: '#0369A1',
+        meat: '#B91C1C',
+        restaurant: '#C2410C',
+        medicine: '#0F766E',
+      } as Record<string, string>
+    )[selectedStoreType] || '#15803D';
+
   useEffect(() => {
     if (prevStoreType.current !== selectedStoreType) {
       prevStoreType.current = selectedStoreType;
@@ -152,10 +164,18 @@ export const CategoryChips: React.FC<Props> = ({
           accessibilityRole="button"
           accessibilityLabel="View all categories"
         >
-          <View style={styles.viewAllCircle}>
-            <Ionicons name="grid-outline" size={24} color="#15803D" />
+          <View
+            style={[
+              styles.viewAllCircle,
+              {
+                backgroundColor: `${accentColor}14`,
+                borderColor: `${accentColor}40`,
+              },
+            ]}
+          >
+            <Ionicons name="arrow-forward" size={24} color={accentColor} />
           </View>
-          <Text style={styles.viewAllLabel} numberOfLines={2}>
+          <Text style={[styles.viewAllLabel, { color: accentColor }]} numberOfLines={2}>
             View All
           </Text>
         </TouchableOpacity>

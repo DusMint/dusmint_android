@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useEffect } from 'react';
 import {
   Modal,
   View,
@@ -8,6 +8,8 @@ import {
   FlatList,
   Image,
   Pressable,
+  Animated,
+  Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -32,6 +34,21 @@ export const AllCategoriesSheet: React.FC<Props> = ({
   onClose,
   onSelectCategory,
 }) => {
+  const sheetHeight = Dimensions.get('window').height * 0.6;
+  const sheetTranslateY = useRef(new Animated.Value(sheetHeight)).current;
+
+  useEffect(() => {
+    if (visible) {
+      sheetTranslateY.setValue(sheetHeight);
+      Animated.spring(sheetTranslateY, {
+        toValue: 0,
+        useNativeDriver: true,
+        tension: 65,
+        friction: 11,
+      }).start();
+    }
+  }, [visible, sheetHeight, sheetTranslateY]);
+
   const categories = useMemo(() => {
     if (selectedStoreType === 'vegetables_fruits') {
       return PRODUCE_CATEGORIES.filter((c) => c.isVeg);
@@ -80,7 +97,12 @@ export const AllCategoriesSheet: React.FC<Props> = ({
       <View style={styles.overlay}>
         <Pressable style={styles.backdrop} onPress={onClose} />
 
-        <View style={styles.sheet}>
+        <Animated.View
+          style={[
+            styles.sheet,
+            { transform: [{ translateY: sheetTranslateY }] },
+          ]}
+        >
           <View style={styles.handleBar} />
 
           <View style={styles.header}>
@@ -104,7 +126,7 @@ export const AllCategoriesSheet: React.FC<Props> = ({
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.gridContent}
           />
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
