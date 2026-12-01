@@ -14,9 +14,10 @@ import { InstamartRadii } from '../../../ui/theme/instamartTheme';
 import { PROMO_BANNERS, PromoBanner } from '../data/homeData';
 
 const { width } = Dimensions.get('window');
-const BANNER_SPACING = 10;
+const BANNER_SPACING = 12;
 const BANNER_WIDTH = Math.round(width * 0.72);
 const BANNER_HEIGHT = Math.round(BANNER_WIDTH * (9 / 16));
+const SIDE_PADDING = Math.round((width - BANNER_WIDTH) / 2);
 const LOOP_DATA = [...PROMO_BANNERS, ...PROMO_BANNERS, ...PROMO_BANNERS];
 const MIDDLE_OFFSET = PROMO_BANNERS.length;
 
@@ -26,39 +27,60 @@ interface Props {
 
 export const BrandBannerCarousel: React.FC<Props> = ({ onBannerPress }) => {
   const [activePage, setActivePage] = useState(0);
+  const currentLoopIdx = useRef(MIDDLE_OFFSET);
   const flatListRef = useRef<FlatList>(null);
   const isInteracting = useRef(false);
 
-  // Auto-slide every 3.5 seconds
+  // Auto-slide every 3.5 seconds in one continuous forward direction
   useEffect(() => {
     const timer = setInterval(() => {
-      if (!isInteracting.current && flatListRef.current) {
-        const nextPage = (activePage + 1) % PROMO_BANNERS.length;
+      if (!isInteracting.current && flatListRef.current && PROMO_BANNERS.length > 1) {
+        let nextLoopIdx = currentLoopIdx.current + 1;
+        if (nextLoopIdx >= PROMO_BANNERS.length * 2) {
+          const resetIdx = MIDDLE_OFFSET + (nextLoopIdx % PROMO_BANNERS.length);
+          flatListRef.current.scrollToOffset({
+            offset: (resetIdx - 1) * (BANNER_WIDTH + BANNER_SPACING),
+            animated: false,
+          });
+          nextLoopIdx = resetIdx;
+        }
+        currentLoopIdx.current = nextLoopIdx;
+        setActivePage(nextLoopIdx % PROMO_BANNERS.length);
         flatListRef.current.scrollToOffset({
-          offset: nextPage * (BANNER_WIDTH + BANNER_SPACING),
+          offset: nextLoopIdx * (BANNER_WIDTH + BANNER_SPACING),
           animated: true,
         });
-        setActivePage(nextPage);
       }
     }, 3500);
 
     return () => clearInterval(timer);
-  }, [activePage]);
+  }, []);
 
-  const handleScroll = useCallback(
+  const handleMomentumScrollEnd = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const offsetX = event.nativeEvent.contentOffset.x;
-      const page = Math.round(offsetX / (BANNER_WIDTH + BANNER_SPACING));
-      if (page >= 0 && page < PROMO_BANNERS.length && page !== activePage) {
-        setActivePage(page);
+      const rawIdx = Math.round(offsetX / (BANNER_WIDTH + BANNER_SPACING));
+      if (rawIdx >= 0 && rawIdx < LOOP_DATA.length) {
+        let settledIdx = rawIdx;
+        if (rawIdx < PROMO_BANNERS.length || rawIdx >= PROMO_BANNERS.length * 2) {
+          settledIdx = MIDDLE_OFFSET + (rawIdx % PROMO_BANNERS.length);
+          flatListRef.current?.scrollToOffset({
+            offset: settledIdx * (BANNER_WIDTH + BANNER_SPACING),
+            animated: false,
+          });
+        }
+        currentLoopIdx.current = settledIdx;
+        setActivePage(settledIdx % PROMO_BANNERS.length);
       }
     },
-    [activePage]
+    []
   );
 
   const scrollToIndex = (index: number) => {
+    const targetIdx = MIDDLE_OFFSET + index;
+    currentLoopIdx.current = targetIdx;
     flatListRef.current?.scrollToOffset({
-      offset: index * (BANNER_WIDTH + BANNER_SPACING),
+      offset: targetIdx * (BANNER_WIDTH + BANNER_SPACING),
       animated: true,
     });
     setActivePage(index);
@@ -69,7 +91,14 @@ export const BrandBannerCarousel: React.FC<Props> = ({ onBannerPress }) => {
       {/* 1. Swipeable Paged Banners */}
       <FlatList
         ref={flatListRef}
-        data={PROMO_BANNERS}
+        data={LOOP_DATA}
+        keyExtractor={(item, idx) => `${item.id}-${idx}`}
+        initialScrollIndex={MIDDLE_OFFSET}
+        getItemLayout={(_, index) => ({
+          length: BANNER_WIDTH + BANNER_SPACING,
+          offset: (BANNER_WIDTH + BANNER_SPACING) * index,
+          index,
+        })}
         horizontal
         showsHorizontalScrollIndicator={false}
         snapToInterval={BANNER_WIDTH + BANNER_SPACING}
@@ -77,8 +106,7 @@ export const BrandBannerCarousel: React.FC<Props> = ({ onBannerPress }) => {
         snapToAlignment="start"
         contentContainerStyle={styles.listContent}
         ItemSeparatorComponent={() => <View style={{ width: BANNER_SPACING }} />}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
+        onMomentumScrollEnd={handleMomentumScrollEnd}
         onTouchStart={() => {
           isInteracting.current = true;
         }}
@@ -87,8 +115,7 @@ export const BrandBannerCarousel: React.FC<Props> = ({ onBannerPress }) => {
             isInteracting.current = false;
           }, 2000);
         }}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item, index }) => (
+        renderItem={({ item }) => (
           <TouchableOpacity
             style={styles.banner}
             activeOpacity={0.92}
@@ -102,13 +129,6 @@ export const BrandBannerCarousel: React.FC<Props> = ({ onBannerPress }) => {
                 resizeMode="cover"
               />
             )}
-
-            {/* Subtle Counter Chip */}
-            <View style={styles.counterChip}>
-              <Text style={styles.counterText}>
-                {index + 1}/{PROMO_BANNERS.length}
-              </Text>
-            </View>
           </TouchableOpacity>
         )}
       />
@@ -140,7 +160,7 @@ const styles = StyleSheet.create({
     marginVertical: 12,
   },
   listContent: {
-    paddingHorizontal: 16,
+    paddingHorizontal: SIDE_PADDING,
     paddingVertical: 8,
   },
   banner: {

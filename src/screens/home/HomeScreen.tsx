@@ -274,6 +274,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         isGuest={!isAuthenticated}
         hasLocationPermission={hasPermission}
         locationLabel={locationLabel}
+        selectedStoreType={selectedStoreType}
         deliveryMins="9 mins"
         addressText={displayAddress}
         scrollY={scrollY}

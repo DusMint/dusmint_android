@@ -146,9 +146,9 @@ export const HomeHeader: React.FC<Props> = ({
         <Svg width="100%" height="100%">
           <Defs>
             <SvgGradient id="headerGrad" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0%" stopColor="#A8E8D5" />
-              <Stop offset="38%" stopColor="#C8F1E4" />
-              <Stop offset="72%" stopColor="#EDF9F5" />
+              <Stop offset="0%" stopColor={gradColors[0]} />
+              <Stop offset="38%" stopColor={gradColors[1]} />
+              <Stop offset="72%" stopColor={gradColors[2]} />
               <Stop offset="100%" stopColor="#FFFFFF" />
             </SvgGradient>
           </Defs>
