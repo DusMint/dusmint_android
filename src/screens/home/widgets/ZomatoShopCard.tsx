@@ -159,7 +159,7 @@ export const ZomatoShopCard: React.FC<Props> = ({
             style={{ marginRight: 3 }}
           />
           <Text style={styles.distanceText}>
-            {shop.distanceKm ? `${shop.distanceKm.toFixed(2)} km` : '0.40 km'}
+            {typeof shop.distanceKm === 'number' ? `${shop.distanceKm.toFixed(2)} km` : '-- km'}
           </Text>
           <Text style={styles.bulletSeparator}>•</Text>
           <Ionicons
@@ -169,7 +169,7 @@ export const ZomatoShopCard: React.FC<Props> = ({
             style={{ marginRight: 3 }}
           />
           <Text style={styles.deliveryTimeText}>
-            {shop.deliveryTimeMins || 12} mins
+            {typeof shop.deliveryTimeMins === 'number' ? `${shop.deliveryTimeMins} mins` : '-- mins'}
           </Text>
           {shop.areaName ? (
             <>

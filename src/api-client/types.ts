@@ -63,6 +63,8 @@ export interface VendorShop {
   fssaiLicenseNo?: string;
   score: number;
   isOpen: boolean;
+  lat?: number | null;
+  lng?: number | null;
   bannerPhotoUrl?: string;
   totalDeliveredOrders: number;
   distanceKm?: number;

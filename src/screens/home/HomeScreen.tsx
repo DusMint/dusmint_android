@@ -20,6 +20,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MainTabParamList, RootStackParamList } from '../../navigation/types';
 import { useCartStore } from '../../state/useCartStore';
 import { useLocationStore } from '../../state/useLocationStore';
+import { getOlaDistanceMatrix } from '../../services/locationService';
 import { useAuthStore } from '../../state/useAuthStore';
 import { dusmintApi } from '@dusmint/api-client';
 import { VendorShop } from '../../api-client/types';
@@ -194,11 +195,64 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const loadShops = useCallback(async () => {
     try {
       const liveShops = await dusmintApi.getAllVendors();
+      const { userLatitude: uLat, userLongitude: uLng } = useLocationStore.getState();
+
+      if (uLat && uLng && liveShops.length > 0) {
+        const dests = liveShops
+          .filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number')
+          .map((s) => ({ id: s.id, lat: s.lat as number, lng: s.lng as number }));
+
+        if (dests.length > 0) {
+          const olaMatrix = await getOlaDistanceMatrix(uLat, uLng, dests);
+          const enriched = liveShops.map((s) => {
+            const match = olaMatrix[s.id];
+            if (match) {
+              return {
+                ...s,
+                distanceKm: match.distanceKm,
+                deliveryTimeMins: match.durationMins,
+              };
+            }
+            return s;
+          });
+          setShops(enriched);
+          return;
+        }
+      }
+
       setShops(liveShops);
     } catch {
       // Keep current list on transient network error
     }
   }, []);
+
+  // Re-compute Ola Maps distance & ETA whenever user location updates
+  useEffect(() => {
+    if (!userLatitude || !userLongitude || shops.length === 0) return;
+    const dests = shops
+      .filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number')
+      .map((s) => ({ id: s.id, lat: s.lat as number, lng: s.lng as number }));
+    if (dests.length === 0) return;
+
+    let cancelled = false;
+    getOlaDistanceMatrix(userLatitude, userLongitude, dests).then((olaMatrix) => {
+      if (cancelled || Object.keys(olaMatrix).length === 0) return;
+      setShops((prev) =>
+        prev.map((s) => {
+          const match = olaMatrix[s.id];
+          if (!match) return s;
+          return {
+            ...s,
+            distanceKm: match.distanceKm,
+            deliveryTimeMins: match.durationMins,
+          };
+        })
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userLatitude, userLongitude]);
 
   useEffect(() => {
     // Auto-detect accurate street-level location via GPS + Ola Maps on launch
