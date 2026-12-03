@@ -318,14 +318,27 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
                     {typeof shop.distanceKm === 'number' ? `${shop.distanceKm} km` : '-- km'}
                     {(() => {
                       const raw = shop.addressText || shop.areaName || '';
+                      const INDIAN_STATES = new Set([
+                        'delhi', 'west bengal', 'madhya pradesh', 'maharashtra',
+                        'uttar pradesh', 'karnataka', 'tamil nadu', 'gujarat', 'rajasthan',
+                        'bihar', 'telangana', 'andhra pradesh', 'kerala', 'punjab', 'haryana',
+                        'odisha', 'assam', 'jharkhand', 'chhattisgarh', 'uttarakhand',
+                        'himachal pradesh', 'goa', 'tripura', 'meghalaya', 'manipur',
+                        'nagaland', 'arunachal pradesh', 'mizoram', 'sikkim', 'chandigarh',
+                        'puducherry', 'jammu and kashmir', 'ladakh',
+                      ]);
                       const parts = raw
                         .split(',')
                         .map((p) => p.trim())
                         .filter((p) => p && p.toLowerCase() !== 'india' && !/^\d{6}$/.test(p));
+                      // Strip trailing state name (e.g. "Delhi", "West Bengal") so city is last
+                      while (parts.length > 2 && INDIAN_STATES.has(parts[parts.length - 1].toLowerCase())) {
+                        parts.pop();
+                      }
                       const district =
                         parts.length >= 2
                           ? parts[parts.length - 2]
-                          : parts[parts.length - 1] || shop.areaName || '';
+                          : parts[parts.length - 1] || '';
                       return district ? `  •  ${district}` : '';
                     })()}
                   </Text>

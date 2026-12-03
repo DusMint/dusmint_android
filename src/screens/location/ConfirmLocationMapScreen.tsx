@@ -93,7 +93,7 @@ function generateLeafletHtml(lat: number, lng: number) {
   <script>
     var map = L.map('map', {
       center: [${lat}, ${lng}],
-      zoom: 16,
+      zoom: 17.5,
       zoomControl: false,
       attributionControl: false
     });
@@ -407,16 +407,6 @@ export const ConfirmLocationMapScreen: React.FC<Props> = ({ navigation, route })
         </View>
       </View>
 
-      {/* Floating "Current location" Target Pill Button */}
-      <TouchableOpacity
-        style={styles.floatingCurrentLocBtn}
-        onPress={handleCurrentLocation}
-        activeOpacity={0.85}
-      >
-        <Ionicons name="locate" size={18} color="#047A36" style={{ marginRight: 6 }} />
-        <Text style={styles.currentLocText}>Use my current location</Text>
-      </TouchableOpacity>
-
       {/* 2. Top Header with Back Button & Search Field */}
       <View style={[styles.topHeader, { top: statusBarHeight + 6 }]}>
         <TouchableOpacity
@@ -490,13 +480,23 @@ export const ConfirmLocationMapScreen: React.FC<Props> = ({ navigation, route })
         </View>
       )}
 
-      {/* 3. Bottom Pinned Confirmation Sheet */}
-      <View
-        style={[
-          styles.bottomSheet,
-          { paddingBottom: Math.max(insets.bottom, 16) + 8 },
-        ]}
-      >
+      {/* 3. Bottom Pinned Confirmation Sheet + Floating Current Location Pill */}
+      <View style={styles.bottomOverlay} pointerEvents="box-none">
+        <TouchableOpacity
+          style={styles.floatingCurrentLocBtn}
+          onPress={handleCurrentLocation}
+          activeOpacity={0.85}
+        >
+          <Ionicons name="locate" size={18} color="#047A36" style={{ marginRight: 6 }} />
+          <Text style={styles.currentLocText}>Use my current location</Text>
+        </TouchableOpacity>
+
+        <View
+          style={[
+            styles.bottomSheet,
+            { paddingBottom: Math.max(insets.bottom, 16) + 8 },
+          ]}
+        >
         {/* Locality Header with Blue Location Pin & Change Option */}
         <View style={styles.addressHeaderRow}>
           <View style={styles.pinIconBox}>
@@ -528,6 +528,7 @@ export const ConfirmLocationMapScreen: React.FC<Props> = ({ navigation, route })
         >
           <Text style={styles.confirmBtnText}>Add address details</Text>
         </TouchableOpacity>
+        </View>
       </View>
     </View>
   );
@@ -618,9 +619,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#1E293B',
   },
   floatingCurrentLocBtn: {
-    position: 'absolute',
-    bottom: 195,
     alignSelf: 'center',
+    marginBottom: 12,
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     flexDirection: 'row',
@@ -729,11 +729,13 @@ const styles = StyleSheet.create({
     color: '#777777',
     marginTop: 2,
   },
-  bottomSheet: {
+  bottomOverlay: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
+  },
+  bottomSheet: {
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
