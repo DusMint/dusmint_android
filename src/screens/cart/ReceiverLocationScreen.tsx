@@ -46,8 +46,8 @@ export const ReceiverLocationScreen: React.FC<Props> = ({ route }) => {
     let active = true;
     reverseGeocodeCoordinates(coords.latitude, coords.longitude)
       .then((res) => {
-        if (active && res?.formattedAddress) {
-          setAreaLocality(res.formattedAddress);
+        if (active && res?.fullAddress) {
+          setAreaLocality(res.fullAddress);
         }
       })
       .catch(() => {

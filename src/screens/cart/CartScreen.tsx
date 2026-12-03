@@ -278,6 +278,11 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
               onSaveReceiver={(newRec) => {
                 setReceiver(newRec);
               }}
+              onAddDetailsPress={() =>
+                navigation.navigate('ReceiverLocation', {
+                  onSelectReceiver: (newRec: any) => setReceiver(newRec),
+                })
+              }
             />
 
             {/* Cancellation Policy */}
@@ -372,7 +377,7 @@ const styles = StyleSheet.create({
   policyText: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
-    color: '#0F172A',
+    color: '#64748B',
     lineHeight: 19,
   },
   pickedBannerWrap: {

@@ -16,11 +16,13 @@ import { ReceiverDetails } from '../data/cartData';
 interface Props {
   receiver: ReceiverDetails | null;
   onSaveReceiver: (details: ReceiverDetails | null) => void;
+  onAddDetailsPress?: () => void;
 }
 
 export const OrderForSomeoneCard: React.FC<Props> = ({
   receiver,
   onSaveReceiver,
+  onAddDetailsPress,
 }) => {
   const [modalVisible, setModalVisible] = useState(false);
   const [name, setName] = useState(receiver?.name || '');
@@ -61,7 +63,13 @@ export const OrderForSomeoneCard: React.FC<Props> = ({
         </View>
 
         <TouchableOpacity
-          onPress={() => setModalVisible(true)}
+          onPress={() => {
+            if (onAddDetailsPress) {
+              onAddDetailsPress();
+            } else {
+              setModalVisible(true);
+            }
+          }}
           activeOpacity={0.7}
         >
           <Text style={[styles.actionText, { color: '#047A36', fontFamily: 'PlusJakartaSans-SemiBold', fontSize: 12.5 }]}>
