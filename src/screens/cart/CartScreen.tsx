@@ -53,21 +53,18 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   const activeSavedAddress = savedAddresses.find((a) => a.isSelected) || savedAddresses[0] || null;
 
   // Cart Local States
-  const [receiver, setReceiver] = useState<ReceiverDetails | null>(
-    (route?.params as any)?.selectedReceiver || null
-  );
-  const [savedReceivers, setSavedReceivers] = useState<ReceiverDetails[]>([]);
+  const receiver = useCartStore((s) => s.selectedReceiver);
+  const setReceiver = useCartStore((s) => s.setSelectedReceiver);
+  const savedReceivers = useCartStore((s) => s.savedReceivers);
+  const setSavedReceivers = useCartStore((s) => s.setSavedReceivers);
+  const upsertSavedReceiver = useCartStore((s) => s.upsertSavedReceiver);
 
   React.useEffect(() => {
     const incoming = (route?.params as any)?.selectedReceiver as ReceiverDetails | undefined;
     if (incoming) {
-      setReceiver(incoming);
-      setSavedReceivers((prev) => {
-        const filtered = prev.filter((r) => r.phone !== incoming.phone);
-        return [incoming, ...filtered];
-      });
+      upsertSavedReceiver(incoming);
     }
-  }, [(route?.params as any)?.selectedReceiver]);
+  }, [(route?.params as any)?.selectedReceiver, upsertSavedReceiver]);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
   // Sync saved addresses on screen focus
@@ -131,12 +128,12 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
               rows.map((r: any) => ({
                 name: r.name,
                 phone: r.phone,
-                houseNo: r.house_no,
-                floorNo: r.floor_no,
-                buildingStreet: r.building_street,
-                areaLocality: r.area_locality,
-                latitude: r.lat,
-                longitude: r.lng,
+                houseNo: r.house_no ?? r.houseNo,
+                floorNo: r.floor_no ?? r.floorNo,
+                buildingStreet: r.building_street ?? r.buildingStreet,
+                areaLocality: r.area_locality ?? r.areaLocality,
+                latitude: r.lat ?? r.latitude,
+                longitude: r.lng ?? r.longitude,
               }))
             );
           }

@@ -112,7 +112,7 @@ export const OrderForSomeoneCard: React.FC<Props> = ({
 
         <TouchableOpacity onPress={handleActionPress} activeOpacity={0.7}>
           <Text style={styles.actionText}>
-            {receiver ? 'CHANGE' : 'ADD DETAILS'}
+            {receiver || savedReceivers.length > 0 ? 'CHANGE' : 'ADD DETAILS'}
           </Text>
         </TouchableOpacity>
       </View>

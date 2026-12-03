@@ -294,6 +294,22 @@ export class DusmintApiClient {
     longitude?: number;
   }): Promise<boolean> {
     try {
+      await this.supabase.post('/rpc/save_user_receiver', {
+        p_user_id: this.currentUserId,
+        p_name: receiver.name,
+        p_phone: receiver.phone,
+        p_house_no: receiver.houseNo || '',
+        p_floor_no: receiver.floorNo || '',
+        p_building_street: receiver.buildingStreet || '',
+        p_area_locality: receiver.areaLocality || '',
+        p_lat: receiver.latitude ?? null,
+        p_lng: receiver.longitude ?? null,
+      });
+      return true;
+    } catch {
+      // Fallback to direct REST if RPC not yet created
+    }
+    try {
       await this.supabase.post(
         '/saved_receivers?on_conflict=user_id,phone',
         {
@@ -320,6 +336,16 @@ export class DusmintApiClient {
   }
 
   async getSavedReceivers(): Promise<any[]> {
+    try {
+      const rpcRes = await this.supabase.post('/rpc/get_user_receivers', {
+        p_user_id: this.currentUserId,
+      });
+      if (Array.isArray(rpcRes.data)) {
+        return rpcRes.data;
+      }
+    } catch {
+      // Fallback to direct REST
+    }
     try {
       const res = await this.supabase.get(
         `/saved_receivers?user_id=eq.${this.currentUserId}&order=updated_at.desc`

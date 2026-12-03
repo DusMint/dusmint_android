@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert } from 'react-native';
 import { CatalogueItem } from '@dusmint/api-client';
 import { useNetworkStore } from './useNetworkStore';
+import { ReceiverDetails } from '../screens/cart/data/cartData';
 
 export interface CartItem {
   item: CatalogueItem;
@@ -15,6 +16,8 @@ interface CartState {
   substitutionPreference: 'replace_with_similar' | 'remove_if_unavailable';
   currentVendorId: string | null;
   currentVendorName: string | null;
+  savedReceivers: ReceiverDetails[];
+  selectedReceiver: ReceiverDetails | null;
   
   // Computed helpers
   getTotalItemsCount: () => number;
@@ -29,6 +32,9 @@ interface CartState {
   decrementItem: (itemId: string) => void;
   removeItem: (itemId: string) => void;
   setSubstitutionPreference: (pref: 'replace_with_similar' | 'remove_if_unavailable') => void;
+  setSavedReceivers: (receivers: ReceiverDetails[]) => void;
+  upsertSavedReceiver: (receiver: ReceiverDetails) => void;
+  setSelectedReceiver: (receiver: ReceiverDetails | null) => void;
   clearCart: () => void;
 }
 
@@ -157,11 +163,30 @@ export const useCartStore = create<CartState>()(
     set({ substitutionPreference: pref });
   },
 
+  setSavedReceivers: (receivers) => {
+    set({ savedReceivers: receivers });
+  },
+
+  upsertSavedReceiver: (receiver) => {
+    const prev = get().savedReceivers || [];
+    const filtered = prev.filter((r) => r.phone !== receiver.phone);
+    set({
+      savedReceivers: [receiver, ...filtered],
+      selectedReceiver: receiver,
+    });
+  },
+
+  setSelectedReceiver: (receiver) => {
+    set({ selectedReceiver: receiver });
+  },
+
   clearCart: () => {
     set({
       items: [],
       currentVendorId: null,
       currentVendorName: null,
+      savedReceivers: [],
+      selectedReceiver: null,
     });
   },
     }),
@@ -173,6 +198,8 @@ export const useCartStore = create<CartState>()(
         substitutionPreference: state.substitutionPreference,
         currentVendorId: state.currentVendorId,
         currentVendorName: state.currentVendorName,
+        savedReceivers: state.savedReceivers,
+        selectedReceiver: state.selectedReceiver,
       }),
     }
   )
