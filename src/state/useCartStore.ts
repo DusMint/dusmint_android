@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert } from 'react-native';
 import { CatalogueItem } from '@dusmint/api-client';
 import { useNetworkStore } from './useNetworkStore';
@@ -30,7 +32,9 @@ interface CartState {
   clearCart: () => void;
 }
 
-export const useCartStore = create<CartState>((set, get) => ({
+export const useCartStore = create<CartState>()(
+  persist(
+    (set, get) => ({
   items: [],
   substitutionPreference: 'replace_with_similar',
   currentVendorId: null,
@@ -160,4 +164,16 @@ export const useCartStore = create<CartState>((set, get) => ({
       currentVendorName: null,
     });
   },
-}));
+    }),
+    {
+      name: 'dusmint-cart-storage',
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => ({
+        items: state.items,
+        substitutionPreference: state.substitutionPreference,
+        currentVendorId: state.currentVendorId,
+        currentVendorName: state.currentVendorName,
+      }),
+    }
+  )
+);
