@@ -24,6 +24,7 @@ import {
 } from '../../services/locationService';
 import { dusmintApi } from '@dusmint/api-client';
 import { useLocationStore } from '../../state/useLocationStore';
+import { useCartStore } from '../../state/useCartStore';
 import { ReceiverDetails } from './data/cartData';
 import { IndiaFlag } from '../auth/widgets/IndiaFlag';
 
@@ -263,6 +264,7 @@ export const ReceiverLocationScreen: React.FC<Props> = ({ route }) => {
       longitude: coords.longitude,
     };
 
+    useCartStore.getState().upsertSavedReceiver(receiver);
     dusmintApi.saveReceiver(receiver).catch(() => {});
 
     navigation.navigate({
