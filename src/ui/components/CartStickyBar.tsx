@@ -99,7 +99,6 @@ export const CartStickyBar: React.FC<CartStickyBarProps> = ({
           accessibilityRole="button"
           accessibilityLabel="Remove all items from cart"
         >
-          <Ionicons name="trash-outline" size={16} color="#DC2626" />
           <Text style={styles.removeRevealText}>Remove</Text>
         </TouchableOpacity>
 
@@ -189,7 +188,7 @@ const styles = StyleSheet.create({
     height: 54,
     borderRadius: 27,
     overflow: 'hidden',
-    backgroundColor: '#FEF2F2',
+    backgroundColor: '#FFFFFF',
     shadowColor: '#047A36',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.22,
@@ -204,8 +203,7 @@ const styles = StyleSheet.create({
     width: 86,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FEE2E2',
-    gap: 2,
+    backgroundColor: '#FFFFFF',
   },
   removeRevealText: {
     fontFamily: 'PlusJakartaSans-Bold',

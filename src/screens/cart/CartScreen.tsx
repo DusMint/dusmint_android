@@ -16,6 +16,7 @@ import { useCartStore } from '../../state/useCartStore';
 import { useWishlistStore } from '../../state/useWishlistStore';
 import { useLocationStore } from '../../state/useLocationStore';
 import { dusmintApi } from '@dusmint/api-client';
+import { getDistrictFromPincode } from '../../services/pincodeLookup';
 import { SavedAddressItem } from '../location/data/locationData';
 
 // Data & Widgets
@@ -92,8 +93,20 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
         .then((vendors) => {
           const map: Record<string, { name: string; district?: string }> = {};
           for (const v of vendors) {
-            const addrParts = ((v as any).address || v.addressText || '').split(',').map((p: string) => p.trim()).filter(Boolean);
-            const district = addrParts.length >= 3 ? addrParts[addrParts.length - 3] : ((v as any).city || undefined);
+            const rawAddr = (v as any).address || v.addressText || '';
+            const pinMatch = rawAddr.match(/\b[1-9][0-9]{5}\b/);
+            const pinDistrict =
+              getDistrictFromPincode((v as any).pincode) ||
+              (pinMatch ? getDistrictFromPincode(pinMatch[0]) : null);
+            const addrParts = rawAddr
+              .split(',')
+              .map((p: string) => p.trim())
+              .filter((p: string) => p && p.toLowerCase() !== 'india' && !/^\d{6}$/.test(p));
+            const district =
+              pinDistrict ||
+              (addrParts.length >= 2
+                ? addrParts[addrParts.length - 2]
+                : (v as any).city || undefined);
             map[v.id] = { name: v.shopName, district };
           }
           setVendorInfoMap(map);

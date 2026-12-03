@@ -668,7 +668,7 @@ const styles = StyleSheet.create({
   },
   floatingCartContainer: {
     position: 'absolute',
-    bottom: 84,
+    bottom: 94,
     left: 0,
     right: 0,
     alignItems: 'center',
