@@ -71,12 +71,17 @@ export const useCartStore = create<CartState>((set, get) => ({
     const currentItems = get().items;
     const currentVendorId = get().currentVendorId;
 
-    // Check single-vendor rule (Zomato model)
-    if (currentItems.length > 0 && currentVendorId && currentVendorId !== item.vendorId) {
+    // Allow up to 3 different stores in one cart
+    const distinctVendors = new Set(currentItems.map((i) => i.item.vendorId));
+    if (!distinctVendors.has(item.vendorId) && distinctVendors.size >= 3) {
+      Alert.alert(
+        'Store limit reached',
+        'You can order from up to 3 stores in a single cart.',
+        [{ text: 'OK' }]
+      );
       return {
         success: false,
-        conflict: true,
-        error: `Cart contains items from ${get().currentVendorName || 'another store'}.`,
+        error: 'You can order from up to 3 stores in a single cart.',
       };
     }
 

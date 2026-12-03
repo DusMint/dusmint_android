@@ -506,9 +506,9 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
                           onPress={() => decrementItem(item.id)}
                           activeOpacity={0.7}
                         >
-                          <Ionicons name="remove" size={14} color="#FFFFFF" />
+                          <Ionicons name="remove" size={16} color="#EC4899" />
                         </TouchableOpacity>
-                        <Text style={styles.floatingCounterText}>{quantity}</Text>
+                        <Text style={[styles.floatingCounterText, { color: '#0F172A', fontFamily: 'PlusJakartaSans-Bold' }]}>{quantity}</Text>
                         <TouchableOpacity
                           style={styles.counterActionBtn}
                           onPress={(e) => {
@@ -523,7 +523,7 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
                           }}
                           activeOpacity={0.7}
                         >
-                          <Ionicons name="add" size={14} color="#FFFFFF" />
+                          <Ionicons name="add" size={16} color="#EC4899" />
                         </TouchableOpacity>
                       </View>
                     )}
@@ -868,27 +868,32 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rowAddButton: {
-    paddingHorizontal: 18,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: '#F0FDF4',
-    borderWidth: 1,
-    borderColor: '#047A36',
+    paddingHorizontal: 24,
+    height: 40,
+    minWidth: 96,
+    borderRadius: 11,
+    backgroundColor: '#FDF2F8',
+    borderWidth: 1.5,
+    borderColor: '#EC4899',
     justifyContent: 'center',
     alignItems: 'center',
   },
   rowAddText: {
-    fontSize: 13.5,
-    fontFamily: 'PlusJakartaSans-SemiBold',
-    color: '#047A36',
+    fontSize: 14.5,
+    fontFamily: 'PlusJakartaSans-Bold',
+    color: '#EC4899',
   },
   rowCounterPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: '#047A36',
-    paddingHorizontal: 6,
+    justifyContent: 'space-between',
+    height: 40,
+    minWidth: 96,
+    borderRadius: 11,
+    backgroundColor: '#FDF2F8',
+    borderWidth: 1.5,
+    borderColor: '#EC4899',
+    paddingHorizontal: 8,
     gap: 8,
   },
   categoryPillText: {

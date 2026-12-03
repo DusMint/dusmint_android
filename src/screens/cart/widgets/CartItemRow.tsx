@@ -60,7 +60,7 @@ export const CartItemRow: React.FC<Props> = ({
             activeOpacity={0.7}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 4 }}
           >
-            <Ionicons name="remove" size={17} color="#047A36" />
+            <Ionicons name="remove" size={17} color="#EC4899" />
           </TouchableOpacity>
 
           <Text style={styles.stepperCount}>{quantity}</Text>
@@ -71,7 +71,7 @@ export const CartItemRow: React.FC<Props> = ({
             activeOpacity={0.7}
             hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
           >
-            <Ionicons name="add" size={17} color="#047A36" />
+            <Ionicons name="add" size={17} color="#EC4899" />
           </TouchableOpacity>
         </View>
 
@@ -139,12 +139,13 @@ const styles = StyleSheet.create({
     width: 84,
     borderRadius: 9,
     borderWidth: 1.5,
-    borderColor: '#047A36',
-    backgroundColor: '#FFFFFF',
+    borderColor: '#EC4899',
+    backgroundColor: '#FDF2F8',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 4,
+    height: 34,
   },
   stepperAction: {
     width: 26,
@@ -154,7 +155,7 @@ const styles = StyleSheet.create({
   },
   stepperCount: {
     fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 13,
+    fontSize: 13.5,
     color: '#0F172A',
     textAlign: 'center',
     minWidth: 16,
