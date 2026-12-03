@@ -195,10 +195,11 @@ const styles = StyleSheet.create({
   skipButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    height: 34,
     paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 18,
+    borderRadius: 17,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.12,
@@ -210,6 +211,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: 'PlusJakartaSans-Medium',
     color: '#0F172A',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   sheetWrapper: {
     flex: 1,
