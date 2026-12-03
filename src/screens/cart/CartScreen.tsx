@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
+  Image,
   StatusBar,
   Alert,
   Animated,
@@ -278,6 +279,15 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
               </Text>
             </View>
 
+            {/* Picked with Love Banner */}
+            <View style={styles.pickedBannerWrap}>
+              <Image
+                source={require('../../../assets/images/picked_with_love_banner.png')}
+                style={styles.pickedBannerImg}
+                resizeMode="cover"
+              />
+            </View>
+
             {/* Bottom Padding for Pinned Bar */}
             <View style={{ height: activeSavedAddress ? 140 : 100 }} />
           </ScrollView>
@@ -354,5 +364,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#475569',
     lineHeight: 18,
+  },
+  pickedBannerWrap: {
+    marginHorizontal: 14,
+    marginTop: 14,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: '#FAFAFA',
+  },
+  pickedBannerImg: {
+    width: '100%',
+    height: 170,
   },
 });

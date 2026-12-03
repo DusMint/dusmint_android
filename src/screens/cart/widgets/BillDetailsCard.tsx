@@ -129,6 +129,17 @@ export const BillDetailsCard: React.FC<Props> = ({ bill, onAddTipPress }) => {
         )}
       </View>
 
+      {/* 6.5 Zero-Fee Promise Rows */}
+      <View style={styles.row}>
+        <Text style={[styles.label, styles.strikethrough]}>Platform fees</Text>
+        <Text style={styles.label}>Not on Dusmint</Text>
+      </View>
+
+      <View style={styles.row}>
+        <Text style={[styles.label, styles.strikethrough]}>Packaging Fees</Text>
+        <Text style={styles.label}>Zero. Always</Text>
+      </View>
+
       <View style={styles.divider} />
 
       {/* 6. Grand Total (To Pay) */}
