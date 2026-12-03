@@ -423,7 +423,7 @@ export const ConfirmLocationMapScreen: React.FC<Props> = ({ navigation, route })
             ref={searchInputRef}
             style={styles.searchInput}
             placeholder="Search for area, street name"
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="#475569"
             value={searchQuery}
             onChangeText={setSearchQuery}
             onFocus={() => {
@@ -667,15 +667,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#CBD5E1',
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 6,
   },
   searchInput: {
     flex: 1,

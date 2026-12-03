@@ -199,7 +199,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
           <TextInput
             style={styles.input}
             placeholder="Search groceries, sabzi, dairy..."
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="#475569"
             value={query}
             onChangeText={setQuery}
             autoFocus={true}
@@ -379,20 +379,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#CBD5E1',
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
   },
   input: {
     flex: 1,
     fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 13.5,
+    fontSize: 14.5,
     color: '#0F172A',
     paddingVertical: 0,
     marginLeft: 8,
