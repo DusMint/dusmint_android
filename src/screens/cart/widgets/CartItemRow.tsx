@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   stepper: {
-    height: 32,
+    height: 34,
     width: 84,
     borderRadius: 9,
     borderWidth: 1.5,
@@ -145,7 +145,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 2,
-    height: 34,
   },
   stepperAction: {
     flex: 1,
@@ -155,12 +154,10 @@ const styles = StyleSheet.create({
   },
   stepperCount: {
     fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 12.5,
+    fontSize: 13.5,
     color: '#0F172A',
     minWidth: 22,
     textAlign: 'center',
-    textAlign: 'center',
-    minWidth: 16,
   },
   priceRow: {
     flexDirection: 'row',

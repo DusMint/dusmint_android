@@ -22,6 +22,7 @@ import { RootStackParamList } from '../../navigation/types';
 import { VendorShop, CatalogueItem } from '../../api-client/types';
 import { dusmintApi } from '@dusmint/api-client';
 import { CartStickyBar } from '../../ui/components/CartStickyBar';
+import { ProductRowSkeleton } from '../../ui/components/SkeletonLoader';
 import { useDropAnimationStore } from '../../state/useDropAnimationStore';
 import { useCartStore } from '../../state/useCartStore';
 import { getDistrictFromPincode } from '../../services/pincodeLookup';
@@ -437,11 +438,13 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
           </Text>
         </View>
 
-        {/* Loading Spinner */}
+        {/* Loading Skeleton */}
         {loading && (
-          <View style={styles.loadingBox}>
-            <ActivityIndicator size="large" color="#16A34A" />
-            <Text style={styles.loadingText}>Loading store items...</Text>
+          <View style={{ paddingTop: 12 }}>
+            <ProductRowSkeleton />
+            <ProductRowSkeleton />
+            <ProductRowSkeleton />
+            <ProductRowSkeleton />
           </View>
         )}
 
