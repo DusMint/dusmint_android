@@ -24,6 +24,7 @@ import { dusmintApi } from '@dusmint/api-client';
 import { CartStickyBar } from '../../ui/components/CartStickyBar';
 import { useDropAnimationStore } from '../../state/useDropAnimationStore';
 import { useCartStore } from '../../state/useCartStore';
+import { getDistrictFromPincode } from '../../services/pincodeLookup';
 import { useWishlistStore } from '../../state/useWishlistStore';
 import { LOCAL_SHOPS } from '../home/data/homeData';
 import { AppTypography, AppTextColors } from '../../ui/theme/appTypography';
@@ -318,6 +319,12 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
                     {typeof shop.distanceKm === 'number' ? `${shop.distanceKm} km` : '-- km'}
                     {(() => {
                       const raw = shop.addressText || shop.areaName || '';
+                      const pinDistrict =
+                        getDistrictFromPincode((shop as any).pincode) ||
+                        getDistrictFromPincode(raw);
+                      if (pinDistrict) {
+                        return `  •  ${pinDistrict}`;
+                      }
                       const INDIAN_STATES = new Set([
                         'delhi', 'west bengal', 'madhya pradesh', 'maharashtra',
                         'uttar pradesh', 'karnataka', 'tamil nadu', 'gujarat', 'rajasthan',

@@ -231,8 +231,17 @@ export async function reverseGeocodeCoordinates(
   }
 
   fullAddress = deduplicateAddress(fullAddress);
-    shortAddress = deduplicateAddress(shortAddress);
-    locality = deduplicateAddress(locality);
+  shortAddress = deduplicateAddress(shortAddress);
+  locality = deduplicateAddress(locality);
+
+  if (!pincode && fullAddress) {
+    const pinMatch = fullAddress.match(/\b(\d{6})\b/);
+    if (pinMatch) pincode = pinMatch[1];
+  }
+
+  if (pincode && shortAddress && !shortAddress.includes(pincode)) {
+    shortAddress = `${shortAddress}, ${pincode}`;
+  }
 
     return {
       fullAddress,
