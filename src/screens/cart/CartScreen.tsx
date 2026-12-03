@@ -15,6 +15,7 @@ import { RootStackParamList } from '../../navigation/types';
 import { useCartStore } from '../../state/useCartStore';
 import { useWishlistStore } from '../../state/useWishlistStore';
 import { useLocationStore } from '../../state/useLocationStore';
+import { calculateDistanceKm } from '../../services/locationService';
 import { dusmintApi } from '@dusmint/api-client';
 import { getDistrictFromPincode } from '../../services/pincodeLookup';
 import { SavedAddressItem } from '../location/data/locationData';
@@ -54,6 +55,17 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // Cart Local States
   const receiver = useCartStore((s) => s.selectedReceiver);
+
+  const userLat = useLocationStore((s) => s.userLatitude) || activeSavedAddress?.latitude;
+  const userLng = useLocationStore((s) => s.userLongitude) || activeSavedAddress?.longitude;
+  const receiverDistanceKm =
+    receiver &&
+    typeof receiver.latitude === 'number' &&
+    typeof receiver.longitude === 'number' &&
+    typeof userLat === 'number' &&
+    typeof userLng === 'number'
+      ? calculateDistanceKm(userLat, userLng, receiver.latitude, receiver.longitude)
+      : null;
   const setReceiver = useCartStore((s) => s.setSelectedReceiver);
   const savedReceivers = useCartStore((s) => s.savedReceivers);
   const setSavedReceivers = useCartStore((s) => s.setSavedReceivers);
@@ -344,6 +356,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             grandTotalPaise={bill.grandTotalPaise}
             hasOutOfStock={hasOutOfStock}
             isLoading={isProcessing}
+            receiverDistanceKm={receiverDistanceKm}
             savedAddress={
               receiver
                 ? {

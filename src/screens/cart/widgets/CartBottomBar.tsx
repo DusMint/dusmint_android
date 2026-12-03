@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Platform,
+  Animated,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +17,7 @@ interface Props {
   hasOutOfStock: boolean;
   isLoading?: boolean;
   savedAddress?: SavedAddressItem | null;
+  receiverDistanceKm?: number | null;
   onChangeAddress?: () => void;
   onAddAddress?: () => void;
   onViewDetailedBill?: () => void;
@@ -27,6 +29,7 @@ export const CartBottomBar: React.FC<Props> = ({
   hasOutOfStock,
   isLoading = false,
   savedAddress,
+  receiverDistanceKm,
   onChangeAddress,
   onAddAddress,
   onViewDetailedBill,
@@ -36,12 +39,51 @@ export const CartBottomBar: React.FC<Props> = ({
   const bottomInset = Platform.OS === 'ios' ? insets.bottom : Math.max(insets.bottom, 12);
   const totalRupees = (grandTotalPaise / 100).toFixed(0);
 
+  const popAnim = useRef(
+    new Animated.Value(typeof receiverDistanceKm === 'number' ? 1 : 0)
+  ).current;
+
+  useEffect(() => {
+    Animated.timing(popAnim, {
+      toValue: typeof receiverDistanceKm === 'number' ? 1 : 0,
+      duration: 280,
+      useNativeDriver: false,
+    }).start();
+  }, [receiverDistanceKm, popAnim]);
+
   const addressLine = savedAddress
     ? [savedAddress.houseNo, savedAddress.streetArea, savedAddress.landmark].filter(Boolean).join(', ')
     : '';
 
   return (
     <View style={[styles.container, { paddingBottom: bottomInset }]}>
+      {/* Smooth Pop-Out Distance Strip when ordering for someone else */}
+      <Animated.View
+        style={[
+          styles.distanceStrip,
+          {
+            maxHeight: popAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0, 40],
+            }),
+            opacity: popAnim,
+            paddingVertical: popAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0, 7],
+            }),
+          },
+        ]}
+      >
+        {typeof receiverDistanceKm === 'number' && (
+          <Text style={styles.distanceText} numberOfLines={1}>
+            Delivering{' '}
+            <Text style={styles.distanceBold}>
+              {receiverDistanceKm.toFixed(1)} km
+            </Text>{' '}
+            away from your current address
+          </Text>
+        )}
+      </Animated.View>
       {/* Warning strip if out of stock */}
       {hasOutOfStock && (
         <View style={styles.warningStrip}>
@@ -172,6 +214,22 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
     color: '#D32F2F',
+  },
+  distanceStrip: {
+    backgroundColor: '#BBF7D0',
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  distanceText: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 12,
+    color: '#0F172A',
+  },
+  distanceBold: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    color: '#0F172A',
   },
   addressSection: {
     flexDirection: 'row',
