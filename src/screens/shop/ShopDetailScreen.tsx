@@ -149,7 +149,15 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
 
   // 5. Partner-aligned Categories: Strictly All, Vegetables, Fruits, Meat, Dairy
   const categoriesList = useMemo(
-    () => ['All', 'Vegetables', 'Fruits', 'Meat', 'Dairy'],
+    () => [
+      'All',
+      'Veg & Fruits',
+      'General',
+      'Dairy',
+      'Meat',
+      'Restaurant',
+      'Medical',
+    ],
     []
   );
 
@@ -162,8 +170,14 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
         selectedCategory === 'All' ||
         catName === targetCat ||
         catName.includes(targetCat) ||
-        (targetCat === 'vegetables' && (catName === 'fresh' || catName === 'produce')) ||
-        (targetCat === 'dairy' && catName === 'groceries');
+        (targetCat === 'veg & fruits' &&
+          (catName.includes('veg') || catName.includes('fruit') || catName === 'fresh' || catName === 'produce')) ||
+        (targetCat === 'general' &&
+          (catName.includes('general') || catName.includes('grocer') || catName.includes('atta') || catName.includes('masala') || catName.includes('snack'))) ||
+        (targetCat === 'dairy' && (catName.includes('dairy') || catName.includes('milk'))) ||
+        (targetCat === 'meat' && (catName.includes('meat') || catName.includes('chicken') || catName.includes('mutton') || catName.includes('fish'))) ||
+        (targetCat === 'restaurant' && (catName.includes('restaurant') || catName.includes('food'))) ||
+        (targetCat === 'medical' && (catName.includes('medical') || catName.includes('medicine') || catName.includes('pharmacy')));
       const q = searchQuery.trim().toLowerCase();
       const matchesSearch =
         !q ||
@@ -868,9 +882,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rowAddButton: {
-    paddingHorizontal: 24,
-    height: 40,
-    minWidth: 96,
+    paddingHorizontal: 18,
+    height: 38,
+    minWidth: 82,
     borderRadius: 11,
     backgroundColor: '#FDF2F8',
     borderWidth: 1.5,
@@ -887,14 +901,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    height: 40,
-    minWidth: 96,
+    height: 38,
+    minWidth: 82,
     borderRadius: 11,
     backgroundColor: '#FDF2F8',
     borderWidth: 1.5,
     borderColor: '#EC4899',
-    paddingHorizontal: 8,
-    gap: 8,
+    paddingHorizontal: 4,
+    gap: 2,
   },
   categoryPillText: {
     ...AppTypography.chipText,
@@ -1010,15 +1024,15 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   counterActionBtn: {
-    width: 34,
-    height: 38,
+    width: 28,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
   },
   floatingCounterText: {
     color: '#FFFFFF',
     fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 12,
+    fontSize: 15.5,
   },
   cardInfoBody: {
     paddingHorizontal: 10,

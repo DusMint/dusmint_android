@@ -206,24 +206,26 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
         <View style={{ height: 24 }} />
       </ScrollView>
 
-      {/* Sticky Bottom Add a New Address Button */}
-      <View
-        style={[
-          styles.bottomBar,
-          { paddingBottom: Math.max(insets.bottom, 16) },
-        ]}
-      >
-        <TouchableOpacity
-          activeOpacity={0.88}
-          onPress={() => navigation.navigate('ConfirmLocationMap')}
-          style={styles.addBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Add a New Address"
+      {/* Sticky Bottom Add a New Address Button (only when addresses exist) */}
+      {storeSavedAddresses.length > 0 && (
+        <View
+          style={[
+            styles.bottomBar,
+            { paddingBottom: Math.max(insets.bottom, 16) },
+          ]}
         >
-          <Ionicons name="add" size={20} color="#FFFFFF" />
-          <Text style={styles.addBtnText}>Add a New Address</Text>
-        </TouchableOpacity>
-      </View>
+          <TouchableOpacity
+            activeOpacity={0.88}
+            onPress={() => navigation.navigate('ConfirmLocationMap')}
+            style={styles.addBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Add a New Address"
+          >
+            <Ionicons name="add" size={20} color="#FFFFFF" />
+            <Text style={styles.addBtnText}>Add a New Address</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* Add New Address Modal */}
       <AddNewAddressModal
