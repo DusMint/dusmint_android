@@ -45,6 +45,8 @@ export const useCartStore = create<CartState>()(
   substitutionPreference: 'replace_with_similar',
   currentVendorId: null,
   currentVendorName: null,
+  savedReceivers: [],
+  selectedReceiver: null,
 
   getTotalItemsCount: () => {
     return get().items.reduce((total, i) => total + i.quantity, 0);
