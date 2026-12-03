@@ -69,9 +69,12 @@ export const CartItemsCard: React.FC<Props> = ({
                   {group.district ? ` · ${group.district}` : ''}
                 </Text>
               </View>
-              <Text style={styles.groupStoreCount}>
-                {groupCount} {groupCount === 1 ? 'item' : 'items'}
-              </Text>
+              <View style={styles.groupCountRight}>
+                <Text style={styles.groupStoreCount}>
+                  {groupCount} {groupCount === 1 ? 'item' : 'items'}
+                </Text>
+                <Ionicons name="arrow-down" size={12} color="#64748B" style={{ marginTop: 3 }} />
+              </View>
             </View>
 
             {group.items.map((cartItem) => (
@@ -170,15 +173,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 4,
-    backgroundColor: '#F8FAFC',
+    marginHorizontal: 12,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
   },
   groupHeaderBorder: {
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-    marginTop: 4,
+    marginTop: 12,
   },
   groupStoreLeft: {
     flexDirection: 'row',
@@ -190,11 +193,20 @@ const styles = StyleSheet.create({
   groupStoreName: {
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 12.5,
+    lineHeight: 16,
+    includeFontPadding: false,
     color: '#334155',
+  },
+  groupCountRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   groupStoreCount: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11.5,
+    lineHeight: 16,
+    includeFontPadding: false,
     color: '#64748B',
   },
 });

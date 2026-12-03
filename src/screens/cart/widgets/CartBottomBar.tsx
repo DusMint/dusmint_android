@@ -69,7 +69,11 @@ export const CartBottomBar: React.FC<Props> = ({
             opacity: popAnim,
             paddingVertical: popAnim.interpolate({
               inputRange: [0, 1],
-              outputRange: [0, 7],
+              outputRange: [0, 8],
+            }),
+            marginBottom: popAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0, 8],
             }),
           },
         ]}
@@ -217,6 +221,8 @@ const styles = StyleSheet.create({
   },
   distanceStrip: {
     backgroundColor: '#BBF7D0',
+    marginHorizontal: 14,
+    borderRadius: 12,
     paddingHorizontal: 14,
     alignItems: 'center',
     justifyContent: 'center',
