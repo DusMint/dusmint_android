@@ -160,7 +160,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   caption: {
-    ...AppTypography.sectionLabel,
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 14,
+    color: '#0F172A',
     marginBottom: 8,
   },
   row: {
@@ -184,8 +186,9 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   label: {
-    ...AppTypography.bodyText,
+    fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
+    color: '#0F172A',
   },
   valueRow: {
     flexDirection: 'row',

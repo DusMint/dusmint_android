@@ -1,6 +1,5 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 interface Props {
   selectedTipPaise: number;
@@ -16,9 +15,7 @@ export const DeliveryPartnerTipCard: React.FC<Props> = ({
   return (
     <View style={styles.card}>
       <View style={styles.headerRow}>
-        <View style={styles.iconBox}>
-          <Ionicons name="heart" size={16} color="#047A36" />
-        </View>
+        <Text style={styles.heartEmoji}>❤️</Text>
         <View style={styles.headerTextCol}>
           <Text style={styles.title}>Tip your delivery partner</Text>
           <Text style={styles.subtitle}>
@@ -66,13 +63,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  iconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: '#DCFCE7',
-    alignItems: 'center',
-    justifyContent: 'center',
+  heartEmoji: {
+    fontSize: 22,
   },
   headerTextCol: {
     flex: 1,

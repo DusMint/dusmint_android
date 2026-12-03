@@ -6,6 +6,7 @@ import {
   ScrollView,
   StatusBar,
   Alert,
+  Animated,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -26,6 +27,7 @@ import { CartItemsCard } from './widgets/CartItemsCard';
 import { OrderForSomeoneCard } from './widgets/OrderForSomeoneCard';
 import { BillDetailsCard } from './widgets/BillDetailsCard';
 import { FreeDeliveryCouponsCard } from './widgets/FreeDeliveryCouponsCard';
+import { DeliveryPartnerTipCard } from './widgets/DeliveryPartnerTipCard';
 import { CartBottomBar } from './widgets/CartBottomBar';
 import { EmptyCartView } from './widgets/EmptyCartView';
 
@@ -87,8 +89,13 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
     }, [setSavedAddresses])
   );
 
+  const [tipPaise, setTipPaise] = useState(0);
+  const billGlowAnim = useRef(new Animated.Value(0)).current;
+  const billCardY = useRef(0);
+  const tipCardY = useRef(0);
+
   // Calculate dynamic bill
-  const bill = calculateBill(totalPaise, 0, 0);
+  const bill = calculateBill(totalPaise, tipPaise, 0);
   const hasOutOfStock = items.some((i) => i.item.isInStock === false);
 
   const handleClearCart = () => {
@@ -127,7 +134,23 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleScrollToBill = () => {
-    scrollRef.current?.scrollToEnd({ animated: true });
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, billCardY.current - 16),
+      animated: true,
+    });
+    billGlowAnim.setValue(0);
+    Animated.sequence([
+      Animated.timing(billGlowAnim, {
+        toValue: 1,
+        duration: 400,
+        useNativeDriver: false,
+      }),
+      Animated.timing(billGlowAnim, {
+        toValue: 0,
+        duration: 900,
+        useNativeDriver: false,
+      }),
+    ]).start();
   };
 
   const handleProceedToPay = () => {
@@ -182,11 +205,48 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
               onPressAddMore={handleAddMoreItems}
             />
 
-            {/* Transparent Bill Details Card */}
-            <BillDetailsCard
-              bill={bill}
-              onAddTipPress={() => {}}
-            />
+            {/* Transparent Bill Details Card with soft green glow */}
+            <Animated.View
+              onLayout={(e) => {
+                billCardY.current = e.nativeEvent.layout.y;
+              }}
+              style={{
+                borderRadius: 18,
+                shadowColor: '#22C55E',
+                shadowOffset: { width: 0, height: 0 },
+                shadowRadius: 14,
+                shadowOpacity: billGlowAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, 0.35],
+                }),
+                backgroundColor: billGlowAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ['transparent', '#F0FDF4'],
+                }),
+              }}
+            >
+              <BillDetailsCard
+                bill={bill}
+                onAddTipPress={() => {
+                  scrollRef.current?.scrollTo({
+                    y: Math.max(0, tipCardY.current - 16),
+                    animated: true,
+                  });
+                }}
+              />
+            </Animated.View>
+
+            {/* Delivery Partner Tip */}
+            <View
+              onLayout={(e) => {
+                tipCardY.current = e.nativeEvent.layout.y;
+              }}
+            >
+              <DeliveryPartnerTipCard
+                selectedTipPaise={tipPaise}
+                onSelectTip={setTipPaise}
+              />
+            </View>
 
             {/* Receiver Details */}
             <OrderForSomeoneCard
