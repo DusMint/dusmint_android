@@ -22,7 +22,8 @@ export const BillDetailsCard: React.FC<Props> = ({ bill, onAddTipPress }) => {
 
   return (
     <View style={styles.card}>
-      <Text style={styles.caption}>BILL DETAILS</Text>
+      <Text style={styles.caption}>Bill Details</Text>
+      <View style={styles.headerDivider} />
 
       {/* 1. Item Total */}
       <View style={styles.row}>
@@ -164,6 +165,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#0F172A',
     marginBottom: 8,
+  },
+  headerDivider: {
+    height: 1,
+    backgroundColor: '#F1F5F9',
+    marginBottom: 6,
   },
   row: {
     flexDirection: 'row',

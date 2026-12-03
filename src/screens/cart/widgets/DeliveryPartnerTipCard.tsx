@@ -22,6 +22,15 @@ export const DeliveryPartnerTipCard: React.FC<Props> = ({
             100% of your tip goes directly to your delivery partner.
           </Text>
         </View>
+        {selectedTipPaise > 0 && (
+          <TouchableOpacity
+            onPress={() => onSelectTip(0)}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.clearLink}>Clear</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <View style={styles.pillsRow}>
@@ -79,6 +88,12 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     color: '#64748B',
     marginTop: 2,
+  },
+  clearLink: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 12.5,
+    color: '#0F172A',
+    textDecorationLine: 'underline',
   },
   pillsRow: {
     flexDirection: 'row',
