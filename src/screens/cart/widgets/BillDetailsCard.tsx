@@ -133,7 +133,7 @@ export const BillDetailsCard: React.FC<Props> = ({ bill, onAddTipPress }) => {
       <View style={styles.row}>
         <View style={styles.labelWithIcon}>
           <Ionicons name="apps-outline" size={15} color="#475569" />
-          <Text style={[styles.label, styles.strikethrough]}>Platform fees</Text>
+          <Text style={[styles.label, { color: '#0F172A', textDecorationLine: 'line-through' }]}>Platform fees</Text>
         </View>
         <Text style={styles.label}>Not on Dusmint</Text>
       </View>
@@ -141,7 +141,7 @@ export const BillDetailsCard: React.FC<Props> = ({ bill, onAddTipPress }) => {
       <View style={styles.row}>
         <View style={styles.labelWithIcon}>
           <Ionicons name="cube-outline" size={15} color="#475569" />
-          <Text style={[styles.label, styles.strikethrough]}>Packaging Fees</Text>
+          <Text style={[styles.label, { color: '#0F172A', textDecorationLine: 'line-through' }]}>Packaging Fees</Text>
         </View>
         <Text style={styles.label}>Zero. Always</Text>
       </View>

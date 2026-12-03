@@ -94,19 +94,15 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
           const map: Record<string, { name: string; district?: string }> = {};
           for (const v of vendors) {
             const rawAddr = (v as any).address || v.addressText || '';
-            const pinMatch = rawAddr.match(/\b[1-9][0-9]{5}\b/);
-            const pinDistrict =
-              getDistrictFromPincode((v as any).pincode) ||
-              (pinMatch ? getDistrictFromPincode(pinMatch[0]) : null);
+            const ignored = new Set(['india', 'delhi', 'new delhi', 'west bengal', 'kolkata', 'mumbai', 'maharashtra']);
             const addrParts = rawAddr
               .split(',')
               .map((p: string) => p.trim())
-              .filter((p: string) => p && p.toLowerCase() !== 'india' && !/^\d{6}$/.test(p));
+              .filter((p: string) => p && !ignored.has(p.toLowerCase()) && !/^\d{6}$/.test(p));
             const district =
-              pinDistrict ||
-              (addrParts.length >= 2
-                ? addrParts[addrParts.length - 2]
-                : (v as any).city || undefined);
+              addrParts.length >= 1
+                ? addrParts[addrParts.length - 1]
+                : (v as any).city || undefined;
             map[v.id] = { name: v.shopName, district };
           }
           setVendorInfoMap(map);
