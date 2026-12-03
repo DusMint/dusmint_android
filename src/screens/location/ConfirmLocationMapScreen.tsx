@@ -418,18 +418,19 @@ export const ConfirmLocationMapScreen: React.FC<Props> = ({ navigation, route })
         </TouchableOpacity>
 
         <View style={styles.searchBar}>
+          <Ionicons name="search" size={18} color="#047A36" style={{ marginRight: 8 }} />
           <TextInput
             ref={searchInputRef}
             style={styles.searchInput}
             placeholder="Search for area, street name"
-            placeholderTextColor="#777777"
+            placeholderTextColor="#94A3B8"
             value={searchQuery}
             onChangeText={setSearchQuery}
             onFocus={() => {
               if (searchQuery.trim().length > 0) setShowSearchResults(true);
             }}
           />
-          {searchQuery.length > 0 ? (
+          {searchQuery.length > 0 && (
             <TouchableOpacity
               onPress={() => {
                 setSearchQuery('');
@@ -437,10 +438,8 @@ export const ConfirmLocationMapScreen: React.FC<Props> = ({ navigation, route })
               }}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Ionicons name="close-circle" size={18} color="#888888" />
+              <Ionicons name="close-circle" size={18} color="#94A3B8" />
             </TouchableOpacity>
-          ) : (
-            <Ionicons name="search" size={20} color="#555555" />
           )}
         </View>
       </View>
@@ -450,8 +449,9 @@ export const ConfirmLocationMapScreen: React.FC<Props> = ({ navigation, route })
         <View style={[styles.searchDropdownCard, { top: statusBarHeight + 62 }]}>
           <ScrollView
             style={{ maxHeight: 240 }}
+            nestedScrollEnabled={true}
             keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
+            showsVerticalScrollIndicator={true}
           >
             {searchResults.map((item, idx) => (
               <TouchableOpacity
@@ -665,20 +665,22 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 46,
     backgroundColor: '#FFFFFF',
-    borderRadius: 23,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    elevation: 5,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 6,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
-    color: '#111111',
+    color: '#0F172A',
     fontFamily: 'PlusJakartaSans-Medium',
     paddingVertical: 0,
     paddingRight: 6,
@@ -688,13 +690,15 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.16,
-    shadowRadius: 10,
-    elevation: 8,
-    zIndex: 101,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 16,
+    zIndex: 999,
     overflow: 'hidden',
   },
   searchResultRow: {
