@@ -92,8 +92,8 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
         .then((vendors) => {
           const map: Record<string, { name: string; district?: string }> = {};
           for (const v of vendors) {
-            const addrParts = (v.address || '').split(',').map((p: string) => p.trim()).filter(Boolean);
-            const district = addrParts.length >= 3 ? addrParts[addrParts.length - 3] : (v.city || undefined);
+            const addrParts = ((v as any).address || v.addressText || '').split(',').map((p: string) => p.trim()).filter(Boolean);
+            const district = addrParts.length >= 3 ? addrParts[addrParts.length - 3] : ((v as any).city || undefined);
             map[v.id] = { name: v.shopName, district };
           }
           setVendorInfoMap(map);
@@ -289,7 +289,7 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
             </View>
 
             {/* Bottom Padding for Pinned Bar */}
-            <View style={{ height: activeSavedAddress ? 140 : 100 }} />
+            <View style={{ height: activeSavedAddress ? 40 : 24 }} />
           </ScrollView>
 
           {/* 4. Pinned Bottom Bar */}
