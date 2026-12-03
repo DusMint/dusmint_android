@@ -1010,7 +1010,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   counterActionBtn: {
-    padding: 2,
+    width: 34,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   floatingCounterText: {
     color: '#FFFFFF',

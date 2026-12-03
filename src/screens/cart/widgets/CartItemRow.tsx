@@ -148,8 +148,8 @@ const styles = StyleSheet.create({
     height: 34,
   },
   stepperAction: {
-    width: 26,
-    height: 28,
+    width: 34,
+    height: 34,
     alignItems: 'center',
     justifyContent: 'center',
   },
