@@ -201,7 +201,6 @@ export const useCartStore = create<CartState>()(
         currentVendorId: state.currentVendorId,
         currentVendorName: state.currentVendorName,
         savedReceivers: state.savedReceivers,
-        selectedReceiver: state.selectedReceiver,
       }),
     }
   )

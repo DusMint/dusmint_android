@@ -102,6 +102,13 @@ export const ReceiverLocationScreen: React.FC<Props> = ({ route }) => {
   const [buildingStreet, setBuildingStreet] = useState(
     initialReceiver?.buildingStreet || ''
   );
+  const [errors, setErrors] = useState<{
+    name?: boolean;
+    phone?: boolean;
+    houseNo?: boolean;
+    floorNo?: boolean;
+    buildingStreet?: boolean;
+  }>({});
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   useEffect(() => {
@@ -237,19 +244,21 @@ export const ReceiverLocationScreen: React.FC<Props> = ({ route }) => {
 
   const handleSave = () => {
     const cleanPhone = phone.replace(/[^0-9]/g, '');
-    if (!name.trim()) {
-      Alert.alert('Required', 'Please enter the receiver name.');
-      return;
-    }
-    if (cleanPhone.length !== 10) {
-      Alert.alert('Invalid Number', 'Please enter a valid 10-digit mobile number.');
-      return;
-    }
-    if (!houseNo.trim() || !floorNo.trim() || !buildingStreet.trim()) {
-      Alert.alert(
-        'Required Fields',
-        'Please enter House/Flat No, Floor No, and Building/Street.'
-      );
+    const nextErrors = {
+      name: !name.trim(),
+      phone: cleanPhone.length !== 10,
+      houseNo: !houseNo.trim(),
+      floorNo: !floorNo.trim(),
+      buildingStreet: !buildingStreet.trim(),
+    };
+    if (
+      nextErrors.name ||
+      nextErrors.phone ||
+      nextErrors.houseNo ||
+      nextErrors.floorNo ||
+      nextErrors.buildingStreet
+    ) {
+      setErrors(nextErrors);
       return;
     }
 
@@ -441,23 +450,26 @@ export const ReceiverLocationScreen: React.FC<Props> = ({ route }) => {
             <View style={{ flex: 0.95 }}>
               <View style={styles.fieldHeaderRow}>
                 <Ionicons name="person-outline" size={13.5} color="#0F172A" />
-                <Text style={styles.fieldLabel}>Receiver Name</Text>
+                <Text style={styles.fieldLabel}>* Receiver Name</Text>
               </View>
               <TextInput
-                style={styles.input}
+                style={[styles.input, errors.name && styles.inputError]}
                 placeholder="Full name *"
                 placeholderTextColor="#94A3B8"
                 value={name}
-                onChangeText={setName}
+                onChangeText={(t) => {
+                  setName(t);
+                  if (errors.name && t.length > 0) setErrors((e) => ({ ...e, name: false }));
+                }}
               />
             </View>
 
             <View style={{ flex: 1.3 }}>
               <View style={styles.fieldHeaderRow}>
                 <Ionicons name="call-outline" size={13.5} color="#0F172A" />
-                <Text style={styles.fieldLabel}>Mobile Number</Text>
+                <Text style={styles.fieldLabel}>* Mobile Number</Text>
               </View>
-              <View style={styles.phoneInputWrap}>
+              <View style={[styles.phoneInputWrap, errors.phone && styles.inputError]}>
                 <View style={styles.prefixBox}>
                   <IndiaFlag width={18} height={12} />
                   <Text style={styles.prefixText}>+91</Text>
@@ -470,7 +482,11 @@ export const ReceiverLocationScreen: React.FC<Props> = ({ route }) => {
                   keyboardType="phone-pad"
                   maxLength={10}
                   value={phone}
-                  onChangeText={setPhone}
+                  onChangeText={(t) => {
+                    const clean = t.replace(/[^0-9]/g, '').slice(0, 10);
+                    setPhone(clean);
+                    if (errors.phone && clean.length > 0) setErrors((e) => ({ ...e, phone: false }));
+                  }}
                 />
               </View>
             </View>
@@ -481,28 +497,34 @@ export const ReceiverLocationScreen: React.FC<Props> = ({ route }) => {
             <View style={{ flex: 1.75 }}>
               <View style={styles.fieldHeaderRow}>
                 <Ionicons name="home-outline" size={13.5} color="#0F172A" />
-                <Text style={styles.fieldLabel}>House / Flat No.</Text>
+                <Text style={styles.fieldLabel}>* House / Flat No.</Text>
               </View>
               <TextInput
-                style={styles.input}
+                style={[styles.input, errors.houseNo && styles.inputError]}
                 placeholder="Enter house / flat no. *"
                 placeholderTextColor="#94A3B8"
                 value={houseNo}
-                onChangeText={setHouseNo}
+                onChangeText={(t) => {
+                  setHouseNo(t);
+                  if (errors.houseNo && t.length > 0) setErrors((e) => ({ ...e, houseNo: false }));
+                }}
               />
             </View>
 
             <View style={{ flex: 0.85 }}>
               <View style={styles.fieldHeaderRow}>
                 <Ionicons name="layers-outline" size={13.5} color="#0F172A" />
-                <Text style={styles.fieldLabel}>Floor No.</Text>
+                <Text style={styles.fieldLabel}>* Floor No.</Text>
               </View>
               <TextInput
-                style={styles.input}
+                style={[styles.input, errors.floorNo && styles.inputError]}
                 placeholder="Floor *"
                 placeholderTextColor="#94A3B8"
                 value={floorNo}
-                onChangeText={setFloorNo}
+                onChangeText={(t) => {
+                  setFloorNo(t);
+                  if (errors.floorNo && t.length > 0) setErrors((e) => ({ ...e, floorNo: false }));
+                }}
               />
             </View>
           </View>
@@ -510,14 +532,19 @@ export const ReceiverLocationScreen: React.FC<Props> = ({ route }) => {
           {/* Row 3: Building / Street Name */}
           <View style={styles.fieldHeaderRow}>
             <Ionicons name="business-outline" size={13.5} color="#0F172A" />
-            <Text style={styles.fieldLabel}>Building / Street Name</Text>
+            <Text style={styles.fieldLabel}>* Building / Street Name</Text>
           </View>
           <TextInput
-            style={styles.input}
+            style={[styles.input, errors.buildingStreet && styles.inputError]}
             placeholder="Apartment, Colony or Street *"
             placeholderTextColor="#94A3B8"
             value={buildingStreet}
-            onChangeText={setBuildingStreet}
+            onChangeText={(t) => {
+              setBuildingStreet(t);
+              if (errors.buildingStreet && t.length > 0) {
+                setErrors((e) => ({ ...e, buildingStreet: false }));
+              }
+            }}
           />
         </ScrollView>
 
@@ -813,6 +840,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#0F172A',
     paddingVertical: 0,
+  },
+  inputError: {
+    borderColor: '#EF4444',
+    borderWidth: 1.5,
   },
   saveBtn: {
     backgroundColor: '#047A36',
