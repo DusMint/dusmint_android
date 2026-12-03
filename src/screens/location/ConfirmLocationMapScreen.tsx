@@ -491,7 +491,12 @@ export const ConfirmLocationMapScreen: React.FC<Props> = ({ navigation, route })
       )}
 
       {/* 3. Bottom Pinned Confirmation Sheet */}
-      <View style={styles.bottomSheet}>
+      <View
+        style={[
+          styles.bottomSheet,
+          { paddingBottom: Math.max(insets.bottom, 16) + 8 },
+        ]}
+      >
         {/* Locality Header with Blue Location Pin & Change Option */}
         <View style={styles.addressHeaderRow}>
           <View style={styles.pinIconBox}>

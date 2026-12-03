@@ -1,11 +1,15 @@
 import React, { useState, useCallback } from 'react';
 import {
   View,
+  Text,
   StyleSheet,
   ScrollView,
   StatusBar,
   Alert,
+  TouchableOpacity,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
@@ -22,6 +26,7 @@ import { AddNewAddressModal } from './widgets/AddNewAddressModal';
 type Props = NativeStackScreenProps<RootStackParamList, any>;
 
 export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const setUserLocation = useLocationStore((s) => s.setUserLocation);
   const storeSavedAddresses = useLocationStore((s) => s.savedAddresses);
   const addSavedAddress = useLocationStore((s) => s.addSavedAddress);
@@ -198,8 +203,27 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
           onAddNewAddress={() => navigation.navigate('ConfirmLocationMap')}
         />
 
-        <View style={{ height: 40 }} />
+        <View style={{ height: 24 }} />
       </ScrollView>
+
+      {/* Sticky Bottom Add a New Address Button */}
+      <View
+        style={[
+          styles.bottomBar,
+          { paddingBottom: Math.max(insets.bottom, 16) },
+        ]}
+      >
+        <TouchableOpacity
+          activeOpacity={0.88}
+          onPress={() => navigation.navigate('ConfirmLocationMap')}
+          style={styles.addBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Add a New Address"
+        >
+          <Ionicons name="add" size={20} color="#FFFFFF" />
+          <Text style={styles.addBtnText}>Add a New Address</Text>
+        </TouchableOpacity>
+      </View>
 
       {/* Add New Address Modal */}
       <AddNewAddressModal
@@ -218,5 +242,27 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 24,
+  },
+  bottomBar: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  addBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#047A36',
+    height: 48,
+    borderRadius: 12,
+    gap: 6,
+  },
+  addBtnText: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 15,
+    color: '#FFFFFF',
+    includeFontPadding: false,
   },
 });
