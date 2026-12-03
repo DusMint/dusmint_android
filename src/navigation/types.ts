@@ -38,6 +38,7 @@ export type RootStackParamList = {
   };
   Search: undefined;
   Cart: undefined;
+  Coupons: undefined;
   Wishlist: undefined;
   SlotAndAddress?: {
     bill?: BillSummary;

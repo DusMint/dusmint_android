@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { BillSummary } from '../data/cartData';
 import { InstamartColors } from '../../../ui/theme/instamartTheme';
 import { AppTypography, AppTextColors } from '../../../ui/theme/appTypography';
@@ -13,6 +14,7 @@ export const BillDetailsCard: React.FC<Props> = ({ bill, onAddTipPress }) => {
   const itemTotalRupees = (bill.itemTotalPaise / 100).toFixed(0);
   const itemMrpRupees = (bill.itemMrpPaise / 100).toFixed(0);
   const handlingFeeRupees = (bill.handlingFeePaise / 100).toFixed(0);
+  const partnerFeeRupees = (bill.partnerFeePaise / 100).toFixed(0);
   const deliveryFeeRupees = (bill.deliveryFeePaise / 100).toFixed(0);
   const tipRupees = (bill.tipPaise / 100).toFixed(0);
   const grandTotalRupees = (bill.grandTotalPaise / 100).toFixed(0);
@@ -24,7 +26,10 @@ export const BillDetailsCard: React.FC<Props> = ({ bill, onAddTipPress }) => {
 
       {/* 1. Item Total */}
       <View style={styles.row}>
-        <Text style={styles.label}>Item Total</Text>
+        <View style={styles.labelWithIcon}>
+          <Ionicons name="receipt-outline" size={15} color="#475569" />
+          <Text style={styles.label}>Item Total</Text>
+        </View>
         <View style={styles.valueRow}>
           {bill.itemMrpPaise > bill.itemTotalPaise && (
             <Text style={styles.strikethrough}>₹{itemMrpRupees}</Text>
@@ -33,10 +38,13 @@ export const BillDetailsCard: React.FC<Props> = ({ bill, onAddTipPress }) => {
         </View>
       </View>
 
-      {/* 2. Handling Fee */}
+      {/* 2. Handling Charge */}
       {bill.handlingFeePaise > 0 && (
         <View style={styles.row}>
-          <Text style={styles.label}>Handling Fee</Text>
+          <View style={styles.labelWithIcon}>
+            <Ionicons name="bag-handle-outline" size={15} color="#475569" />
+            <Text style={styles.label}>Handling Charge</Text>
+          </View>
           <View style={styles.valueRow}>
             <Text style={styles.strikethrough}>₹15</Text>
             <Text style={styles.boldValue}>₹{handlingFeeRupees}</Text>
@@ -48,7 +56,10 @@ export const BillDetailsCard: React.FC<Props> = ({ bill, onAddTipPress }) => {
       {bill.smallCartFeePaise > 0 ? (
         <View style={styles.columnRow}>
           <View style={styles.row}>
-            <Text style={styles.label}>Small Cart Fee</Text>
+            <View style={styles.labelWithIcon}>
+              <Ionicons name="basket-outline" size={15} color="#475569" />
+              <Text style={styles.label}>Small Cart Fee</Text>
+            </View>
             <Text style={styles.boldValue}>
               ₹{(bill.smallCartFeePaise / 100).toFixed(0)}
             </Text>
@@ -61,12 +72,15 @@ export const BillDetailsCard: React.FC<Props> = ({ bill, onAddTipPress }) => {
 
       {/* 4. Delivery Partner Tip */}
       <View style={styles.row}>
-        <Text style={styles.label}>Delivery Partner Tip</Text>
+        <View style={styles.labelWithIcon}>
+          <Ionicons name="heart-outline" size={15} color="#475569" />
+          <Text style={styles.label}>Delivery Partner Tip</Text>
+        </View>
         {bill.tipPaise > 0 ? (
           <Text style={styles.boldValue}>₹{tipRupees}</Text>
         ) : (
           <TouchableOpacity onPress={onAddTipPress} activeOpacity={0.7}>
-            <Text style={styles.linkText}>Add a tip</Text>
+            <Text style={[styles.linkText, { color: '#047A36' }]}>Add a tip</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -74,22 +88,43 @@ export const BillDetailsCard: React.FC<Props> = ({ bill, onAddTipPress }) => {
       <View style={styles.divider} />
 
       {/* 5. Delivery Partner Fee */}
+      {bill.partnerFeePaise > 0 && (
+        <View style={styles.row}>
+          <View style={styles.labelWithIcon}>
+            <Ionicons name="person-outline" size={15} color="#475569" />
+            <Text style={styles.label}>Delivery Partner Fee</Text>
+          </View>
+          <Text style={styles.boldValue}>₹{partnerFeeRupees}</Text>
+        </View>
+      )}
+
+      {/* 6. Delivery Charge */}
       <View style={styles.columnRow}>
         <View style={styles.row}>
-          <Text style={styles.label}>Delivery Partner Fee</Text>
+          <View style={styles.labelWithIcon}>
+            <Ionicons name="bicycle-outline" size={15} color="#475569" />
+            <Text style={styles.label}>Delivery Charge</Text>
+          </View>
           {bill.isFreeDelivery ? (
             <View style={styles.valueRow}>
-              <Text style={styles.strikethrough}>₹25</Text>
-              <Text style={styles.freeText}>FREE</Text>
+              <Text style={styles.strikethrough}>₹35</Text>
+              <Text style={[styles.freeText, { color: '#047A36' }]}>FREE</Text>
             </View>
           ) : (
             <Text style={styles.boldValue}>₹{deliveryFeeRupees}</Text>
           )}
         </View>
-        {!bill.isFreeDelivery && (
-          <Text style={styles.subCaption}>
-            Add items worth ₹{neededForFreeDelivery} to avail Free Delivery
+        {!bill.isFreeDelivery ? (
+          <Text style={[styles.subCaption, { color: '#EC4899' }]}>
+            Shop for ₹{neededForFreeDelivery} more to get FREE delivery
           </Text>
+        ) : (
+          <View style={styles.sparkleRow}>
+            <Ionicons name="sparkles" size={12} color="#EC4899" />
+            <Text style={[styles.subCaption, { color: '#EC4899', marginTop: 0 }]}>
+              Special offer for you
+            </Text>
+          </View>
         )}
       </View>
 
@@ -136,6 +171,17 @@ const styles = StyleSheet.create({
   },
   columnRow: {
     paddingVertical: 2,
+  },
+  labelWithIcon: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  sparkleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
   },
   label: {
     ...AppTypography.bodyText,

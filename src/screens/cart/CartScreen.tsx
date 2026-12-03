@@ -25,6 +25,7 @@ import { CartAppBar } from './widgets/CartAppBar';
 import { CartItemsCard } from './widgets/CartItemsCard';
 import { OrderForSomeoneCard } from './widgets/OrderForSomeoneCard';
 import { BillDetailsCard } from './widgets/BillDetailsCard';
+import { FreeDeliveryCouponsCard } from './widgets/FreeDeliveryCouponsCard';
 import { CartBottomBar } from './widgets/CartBottomBar';
 import { EmptyCartView } from './widgets/EmptyCartView';
 
@@ -173,6 +174,14 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
               onAddMoreItems={handleAddMoreItems}
             />
 
+            {/* Free Delivery Progress + See All Coupons */}
+            <FreeDeliveryCouponsCard
+              itemTotalPaise={bill.itemTotalPaise}
+              freeDeliveryThresholdPaise={bill.freeDeliveryThresholdPaise}
+              onPressSeeAllCoupons={() => navigation.navigate('Coupons')}
+              onPressAddMore={handleAddMoreItems}
+            />
+
             {/* Transparent Bill Details Card */}
             <BillDetailsCard
               bill={bill}
@@ -184,6 +193,16 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
               receiver={receiver}
               onSaveReceiver={setReceiver}
             />
+
+            {/* Cancellation Policy */}
+            <View style={styles.policyCard}>
+              <Text style={styles.policyTitle}>CANCELLATION POLICY</Text>
+              <Text style={styles.policyText}>
+                Orders cannot be cancelled once packed or out for delivery.
+                If you need to cancel before packing, please contact support immediately.
+                Refunds for eligible cancellations are processed within 3–5 business days.
+              </Text>
+            </View>
 
             {/* Bottom Padding for Pinned Bar */}
             <View style={{ height: activeSavedAddress ? 140 : 100 }} />
@@ -235,6 +254,31 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingTop: 8,
-    paddingBottom: 24,
+    paddingBottom: 180,
+  },
+  policyCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 16,
+    marginHorizontal: 12,
+    marginTop: 12,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  policyTitle: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 11,
+    color: '#64748B',
+    letterSpacing: 0.8,
+    marginBottom: 6,
+  },
+  policyText: {
+    fontFamily: 'PlusJakartaSans-Regular',
+    fontSize: 12,
+    color: '#475569',
+    lineHeight: 18,
   },
 });

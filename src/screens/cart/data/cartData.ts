@@ -5,6 +5,7 @@ export interface BillSummary {
   itemMrpPaise: number;
   savingsPaise: number;
   handlingFeePaise: number;
+  partnerFeePaise: number;
   smallCartFeePaise: number;
   deliveryFeePaise: number;
   tipPaise: number;
@@ -106,21 +107,23 @@ export function calculateBill(
   const itemMrpPaise = Math.round(itemTotalPaise * 1.25);
   const savingsPaise = Math.max(0, itemMrpPaise - itemTotalPaise + couponDiscountPaise);
 
-  const freeDeliveryThresholdPaise = 9900; // ₹99
+  const freeDeliveryThresholdPaise = 20000; // ₹200
   const isFreeDelivery = itemTotalPaise >= freeDeliveryThresholdPaise;
-  const deliveryFeePaise = isFreeDelivery ? 0 : 2500; // ₹25
+  const deliveryFeePaise = isFreeDelivery ? 0 : 3500; // ₹35
   const amountNeededForFreeDeliveryPaise = Math.max(
     0,
     freeDeliveryThresholdPaise - itemTotalPaise
   );
 
-  const handlingFeePaise = itemTotalPaise > 0 ? 500 : 0; // ₹5
+  const handlingFeePaise = itemTotalPaise > 0 ? 1000 : 0; // ₹10
+  const partnerFeePaise = itemTotalPaise > 0 ? 2000 : 0; // ₹20
   const smallCartFeePaise = itemTotalPaise > 0 && itemTotalPaise < 4900 ? 1500 : 0; // ₹15 if < ₹49
 
   const grandTotalPaise = Math.max(
     0,
     itemTotalPaise +
     handlingFeePaise +
+    partnerFeePaise +
     smallCartFeePaise +
     deliveryFeePaise +
     tipPaise -
@@ -132,6 +135,7 @@ export function calculateBill(
     itemMrpPaise,
     savingsPaise,
     handlingFeePaise,
+    partnerFeePaise,
     smallCartFeePaise,
     deliveryFeePaise,
     tipPaise,

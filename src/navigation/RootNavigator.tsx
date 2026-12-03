@@ -13,6 +13,7 @@ import { ItemListScreen } from '../screens/items/ItemListScreen';
 import { ProductDetailScreen } from '../screens/product_detail/ProductDetailScreen';
 import { SearchScreen } from '../screens/search/SearchScreen';
 import { CartScreen } from '../screens/cart/CartScreen';
+import { CouponsScreen } from '../screens/cart/CouponsScreen';
 import { SlotAndAddressScreen } from '../screens/checkout/SlotAndAddressScreen';
 import { SelectLocationScreen } from '../screens/location/SelectLocationScreen';
 import { ConfirmLocationMapScreen } from '../screens/location/ConfirmLocationMapScreen';
@@ -98,6 +99,7 @@ export const RootNavigator: React.FC = () => {
 
       {/* Cart & Checkout */}
       <Stack.Screen name="Cart" component={CartScreen} />
+      <Stack.Screen name="Coupons" component={CouponsScreen} />
       <Stack.Screen name="SlotAndAddress" component={SlotAndAddressScreen} />
 
       {/* Instamart Wishlist Screen */}

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -27,16 +27,35 @@ export const CartStickyBar: React.FC<CartStickyBarProps> = ({
   const storeItems = useCartStore((s) => s.items);
   const storeTotalItems = useCartStore((s) => s.getTotalItemsCount());
   const storeTotalPaise = useCartStore((s) => s.getTotalPaise());
+  const clearCart = useCartStore((s) => s.clearCart);
 
   const totalItems = propTotalItems ?? storeTotalItems;
   const totalPaise = propTotalPaise ?? storeTotalPaise;
   const totalRupees = Math.round(totalPaise / 100);
+
+  const [isRemoveRevealed, setIsRemoveRevealed] = useState(false);
+  const slideAnim = useRef(new Animated.Value(0)).current;
+
+  const toggleRemoveReveal = () => {
+    const next = !isRemoveRevealed;
+    setIsRemoveRevealed(next);
+    Animated.spring(slideAnim, {
+      toValue: next ? -84 : 0,
+      friction: 8,
+      tension: 80,
+      useNativeDriver: true,
+    }).start();
+  };
 
   // Joyful Spring Pulse Animation when items are added/modified
   const bounceAnim = useRef(new Animated.Value(1)).current;
   const prevItemsCount = useRef(totalItems);
 
   useEffect(() => {
+    if (isRemoveRevealed) {
+      setIsRemoveRevealed(false);
+      slideAnim.setValue(0);
+    }
     if (totalItems > 0 && totalItems !== prevItemsCount.current) {
       prevItemsCount.current = totalItems;
       Animated.sequence([
@@ -69,13 +88,34 @@ export const CartStickyBar: React.FC<CartStickyBarProps> = ({
         { transform: [{ scale: bounceAnim }] },
       ]}
     >
-      <TouchableOpacity
-        activeOpacity={0.92}
-        onPress={onPressViewCart}
-        style={styles.pill}
-      >
-        {/* Left: Last 3 Item Icons + Total Items & Total Amount */}
-        <View style={styles.leftGroup}>
+      <View style={styles.pillWrapper}>
+        {/* White background revealed on the right when slid left */}
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => {
+            setIsRemoveRevealed(false);
+            slideAnim.setValue(0);
+            clearCart();
+          }}
+          style={styles.removeRevealBtn}
+        >
+          <Text style={styles.removeRevealText}>Remove</Text>
+        </TouchableOpacity>
+
+        {/* Sliding Green Pill Content */}
+        <Animated.View
+          style={[
+            styles.pill,
+            { transform: [{ translateX: slideAnim }] },
+          ]}
+        >
+          <TouchableOpacity
+            activeOpacity={0.92}
+            onPress={isRemoveRevealed ? toggleRemoveReveal : onPressViewCart}
+            style={styles.pillInner}
+          >
+            {/* Left: Last 3 Item Icons + Total Items & Total Amount */}
+            <View style={styles.leftGroup}>
           {/* Overlapping Thumbnails of last 2 items */}
           <View style={styles.thumbnailsStack}>
             {last2Items.map((cartItem, idx) => {
@@ -117,12 +157,29 @@ export const CartStickyBar: React.FC<CartStickyBarProps> = ({
           </View>
         </View>
 
-        {/* Right: View Cart Action */}
-        <View style={styles.viewCartBtn}>
-          <Text style={styles.viewCartText}>Cart</Text>
-          <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
-        </View>
-      </TouchableOpacity>
+            {/* Right: View Cart Action + Cross Button */}
+            <View style={styles.rightActions}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={onPressViewCart}
+                style={styles.viewCartBtn}
+              >
+                <Text style={styles.viewCartText}>Cart</Text>
+                <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={toggleRemoveReveal}
+                style={styles.closeBtn}
+                hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
+              >
+                <Ionicons name="close" size={16} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+          </TouchableOpacity>
+        </Animated.View>
+      </View>
     </Animated.View>
   );
 };
@@ -132,22 +189,44 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pill: {
-    backgroundColor: '#047A36',
+  pillWrapper: {
     borderRadius: 16,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    minWidth: 280,
-    maxWidth: 330,
+    backgroundColor: '#FFFFFF',
+    minWidth: 290,
+    maxWidth: 340,
     alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    overflow: 'hidden',
     shadowColor: '#047A36',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 8,
+  },
+  removeRevealBtn: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 84,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  removeRevealText: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 13,
+    color: '#DC2626',
+  },
+  pill: {
+    backgroundColor: '#047A36',
+    borderRadius: 16,
+  },
+  pillInner: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   leftGroup: {
     flexDirection: 'row',
@@ -207,6 +286,19 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     letterSpacing: 0.1,
     lineHeight: 18,
+  },
+  rightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  closeBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   viewCartBtn: {
     flexDirection: 'row',

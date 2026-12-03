@@ -31,10 +31,9 @@ export const CustomVendorTabBar: React.FC<BottomTabBarProps> = ({
   const isOnProfile = currentTabName === 'AccountTab';
   const isOnDashboard = !isOnProfile && nestedIndex === 0;
 
-  // Hide completely on Search, Cart, Wishlist, or any sub-page inside Profile/Tabs
+  // Hide on Search, Cart, Wishlist, SmartFeed, or any nested sub-page inside Profile/Tabs
   const hiddenRoutes = ['Search', 'Cart', 'Wishlist', 'SmartFeed'];
   const shouldHideBar =
-    totalItemsCount > 0 ||
     nestedIndex > 0 ||
     hiddenRoutes.includes(currentTabName) ||
     hiddenRoutes.includes(nestedRouteName);

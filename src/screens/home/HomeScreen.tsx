@@ -615,7 +615,12 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
       {/* Bottom Floating Cart Pill (Only shown when items exist) */}
       {totalItemsCount > 0 && (
-        <View style={styles.floatingCartContainer}>
+        <View
+          style={[
+            styles.floatingCartContainer,
+            { bottom: Math.max(insets.bottom, 14) + 64 },
+          ]}
+        >
           <CartStickyBar
             totalItems={totalItemsCount}
             totalPaise={totalPaise}

@@ -319,12 +319,6 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
                     {typeof shop.distanceKm === 'number' ? `${shop.distanceKm} km` : '-- km'}
                     {(() => {
                       const raw = shop.addressText || shop.areaName || '';
-                      const pinDistrict =
-                        getDistrictFromPincode((shop as any).pincode) ||
-                        getDistrictFromPincode(raw);
-                      if (pinDistrict) {
-                        return `  •  ${pinDistrict}`;
-                      }
                       const INDIAN_STATES = new Set([
                         'delhi', 'west bengal', 'madhya pradesh', 'maharashtra',
                         'uttar pradesh', 'karnataka', 'tamil nadu', 'gujarat', 'rajasthan',
@@ -334,18 +328,21 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
                         'nagaland', 'arunachal pradesh', 'mizoram', 'sikkim', 'chandigarh',
                         'puducherry', 'jammu and kashmir', 'ladakh',
                       ]);
+                      const BROAD_METROS = new Set([
+                        'new delhi', 'delhi', 'kolkata', 'mumbai', 'bengaluru', 'bangalore',
+                        'hyderabad', 'chennai', 'pune', 'ahmedabad', 'jaipur', 'lucknow',
+                      ]);
                       const parts = raw
                         .split(',')
-                        .map((p) => p.trim())
-                        .filter((p) => p && p.toLowerCase() !== 'india' && !/^\d{6}$/.test(p));
-                      // Strip trailing state name (e.g. "Delhi", "West Bengal") so city is last
-                      while (parts.length > 2 && INDIAN_STATES.has(parts[parts.length - 1].toLowerCase())) {
+                        .map((p) => p.replace(/\b\d{6}\b/g, '').trim())
+                        .filter((p) => p && p.toLowerCase() !== 'india');
+                      while (parts.length > 1 && INDIAN_STATES.has(parts[parts.length - 1].toLowerCase())) {
                         parts.pop();
                       }
-                      const district =
-                        parts.length >= 2
-                          ? parts[parts.length - 2]
-                          : parts[parts.length - 1] || '';
+                      while (parts.length > 1 && BROAD_METROS.has(parts[parts.length - 1].toLowerCase())) {
+                        parts.pop();
+                      }
+                      const district = parts[parts.length - 1] || shop.areaName || '';
                       return district ? `  •  ${district}` : '';
                     })()}
                   </Text>
