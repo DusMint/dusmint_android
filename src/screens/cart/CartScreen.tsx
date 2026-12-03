@@ -275,12 +275,14 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
             {/* Receiver Details */}
             <OrderForSomeoneCard
               receiver={receiver}
-              onSaveReceiver={setReceiver}
+              onSaveReceiver={(newRec) => {
+                setReceiver(newRec);
+              }}
             />
 
             {/* Cancellation Policy */}
             <View style={styles.policyCard}>
-              <Text style={styles.policyTitle}>CANCELLATION POLICY</Text>
+              <Text style={styles.policyTitle}>Cancellation Policy</Text>
               <Text style={styles.policyText}>
                 Orders cannot be cancelled once packed or out for delivery.
                 If you need to cancel before packing, please contact support immediately.
@@ -362,17 +364,16 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   policyTitle: {
-    fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 11,
-    color: '#64748B',
-    letterSpacing: 0.8,
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 14,
+    color: '#0F172A',
     marginBottom: 6,
   },
   policyText: {
-    fontFamily: 'PlusJakartaSans-Regular',
-    fontSize: 12,
-    color: '#475569',
-    lineHeight: 18,
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 13,
+    color: '#0F172A',
+    lineHeight: 19,
   },
   pickedBannerWrap: {
     marginHorizontal: 14,

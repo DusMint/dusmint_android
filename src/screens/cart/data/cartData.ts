@@ -19,6 +19,12 @@ export interface BillSummary {
 export interface ReceiverDetails {
   name: string;
   phone: string;
+  houseNo: string;
+  floorNo: string;
+  buildingStreet: string;
+  areaLocality: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 export const DID_YOU_FORGET_TABS = [
