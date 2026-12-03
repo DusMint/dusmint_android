@@ -19,10 +19,10 @@ export interface BillSummary {
 export interface ReceiverDetails {
   name: string;
   phone: string;
-  houseNo: string;
-  floorNo: string;
-  buildingStreet: string;
-  areaLocality: string;
+  houseNo?: string;
+  floorNo?: string;
+  buildingStreet?: string;
+  areaLocality?: string;
   latitude?: number;
   longitude?: number;
 }

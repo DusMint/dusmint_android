@@ -14,7 +14,7 @@ import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { reverseGeocode } from '../../services/locationService';
+import { reverseGeocodeCoordinates } from '../../services/locationService';
 import { useLocationStore } from '../../state/useLocationStore';
 import { ReceiverDetails } from './data/cartData';
 
@@ -44,10 +44,10 @@ export const ReceiverLocationScreen: React.FC<Props> = ({ route }) => {
 
   useEffect(() => {
     let active = true;
-    reverseGeocode(coords.latitude, coords.longitude)
+    reverseGeocodeCoordinates(coords.latitude, coords.longitude)
       .then((res) => {
-        if (active && res?.address) {
-          setAreaLocality(res.address);
+        if (active && res?.formattedAddress) {
+          setAreaLocality(res.formattedAddress);
         }
       })
       .catch(() => {
