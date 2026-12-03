@@ -56,11 +56,16 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   const [receiver, setReceiver] = useState<ReceiverDetails | null>(
     (route?.params as any)?.selectedReceiver || null
   );
+  const [savedReceivers, setSavedReceivers] = useState<ReceiverDetails[]>([]);
 
   React.useEffect(() => {
-    const incoming = (route?.params as any)?.selectedReceiver;
+    const incoming = (route?.params as any)?.selectedReceiver as ReceiverDetails | undefined;
     if (incoming) {
       setReceiver(incoming);
+      setSavedReceivers((prev) => {
+        const filtered = prev.filter((r) => r.phone !== incoming.phone);
+        return [incoming, ...filtered];
+      });
     }
   }, [(route?.params as any)?.selectedReceiver]);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -115,6 +120,26 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             map[v.id] = { name: v.shopName, district };
           }
           setVendorInfoMap(map);
+        })
+        .catch(() => {});
+
+      dusmintApi
+        .getSavedReceivers()
+        .then((rows) => {
+          if (rows && rows.length > 0) {
+            setSavedReceivers(
+              rows.map((r: any) => ({
+                name: r.name,
+                phone: r.phone,
+                houseNo: r.house_no,
+                floorNo: r.floor_no,
+                buildingStreet: r.building_street,
+                areaLocality: r.area_locality,
+                latitude: r.lat,
+                longitude: r.lng,
+              }))
+            );
+          }
         })
         .catch(() => {});
     }, [setSavedAddresses])
@@ -284,10 +309,14 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             {/* Receiver Details */}
             <OrderForSomeoneCard
               receiver={receiver}
+              savedReceivers={savedReceivers}
               onSaveReceiver={(newRec) => {
                 setReceiver(newRec);
               }}
-              onAddDetailsPress={() => navigation.navigate('ReceiverLocation')}
+              onAddNewReceiver={() => navigation.navigate('ReceiverLocation')}
+              onEditReceiver={(item) =>
+                navigation.navigate('ReceiverLocation', { initialReceiver: item })
+              }
             />
 
             {/* Cancellation Policy */}
@@ -318,7 +347,29 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             grandTotalPaise={bill.grandTotalPaise}
             hasOutOfStock={hasOutOfStock}
             isLoading={isProcessing}
-            savedAddress={activeSavedAddress}
+            savedAddress={
+              receiver
+                ? {
+                    ...(activeSavedAddress || {
+                      id: 'receiver-addr',
+                      userId: '',
+                      pincode: '',
+                      latitude: receiver.latitude || 0,
+                      longitude: receiver.longitude || 0,
+                      isDefault: false,
+                    }),
+                    label: receiver.name as any,
+                    houseNo: [
+                      receiver.houseNo,
+                      receiver.floorNo,
+                      receiver.buildingStreet,
+                    ]
+                      .filter(Boolean)
+                      .join(', '),
+                    streetArea: receiver.areaLocality || '',
+                  }
+                : activeSavedAddress
+            }
             onChangeAddress={() => navigation.navigate('SelectLocation')}
             onAddAddress={() => navigation.navigate('ConfirmLocationMap')}
             onViewDetailedBill={handleScrollToBill}

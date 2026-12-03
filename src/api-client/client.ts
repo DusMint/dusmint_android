@@ -283,6 +283,53 @@ export class DusmintApiClient {
     return res.data;
   }
 
+  async saveReceiver(receiver: {
+    name: string;
+    phone: string;
+    houseNo?: string;
+    floorNo?: string;
+    buildingStreet?: string;
+    areaLocality?: string;
+    latitude?: number;
+    longitude?: number;
+  }): Promise<boolean> {
+    try {
+      await this.supabase.post(
+        '/saved_receivers?on_conflict=user_id,phone',
+        {
+          user_id: this.currentUserId,
+          name: receiver.name,
+          phone: receiver.phone,
+          house_no: receiver.houseNo || '',
+          floor_no: receiver.floorNo || '',
+          building_street: receiver.buildingStreet || '',
+          area_locality: receiver.areaLocality || '',
+          lat: receiver.latitude ?? null,
+          lng: receiver.longitude ?? null,
+        },
+        {
+          headers: {
+            Prefer: 'resolution=merge-duplicates,return=representation',
+          },
+        }
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async getSavedReceivers(): Promise<any[]> {
+    try {
+      const res = await this.supabase.get(
+        `/saved_receivers?user_id=eq.${this.currentUserId}&order=updated_at.desc`
+      );
+      return Array.isArray(res.data) ? res.data : [];
+    } catch {
+      return [];
+    }
+  }
+
   async deleteAddress(addressId: string): Promise<boolean> {
     try {
       await this.supabase.post('/rpc/delete_user_address', {

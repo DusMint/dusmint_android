@@ -20,7 +20,9 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   reverseGeocodeCoordinates,
   searchPlacesAutocomplete,
+  getCurrentGPSPosition,
 } from '../../services/locationService';
+import { dusmintApi } from '@dusmint/api-client';
 import { useLocationStore } from '../../state/useLocationStore';
 import { ReceiverDetails } from './data/cartData';
 import { IndiaFlag } from '../auth/widgets/IndiaFlag';
@@ -67,23 +69,52 @@ const buildLeafletHtml = (lat: number, lng: number) => `
 </html>
 `;
 
-export const ReceiverLocationScreen: React.FC = () => {
+interface Props {
+  route?: {
+    params?: {
+      initialReceiver?: ReceiverDetails;
+    };
+  };
+}
+
+export const ReceiverLocationScreen: React.FC<Props> = ({ route }) => {
+  const initialReceiver = route?.params?.initialReceiver;
   const insets = useSafeAreaInsets();
   const statusBarHeight = Platform.OS === 'android' ? StatusBar.currentHeight || 24 : insets.top;
   const navigation = useNavigation<any>();
   const webViewRef = useRef<WebView>(null);
 
-  const userLat = useLocationStore((s) => s.userLatitude) || 28.5355;
-  const userLng = useLocationStore((s) => s.userLongitude) || 77.2603;
+  const storedLat = useLocationStore((s) => s.userLatitude);
+  const storedLng = useLocationStore((s) => s.userLongitude);
+  const userLat = initialReceiver?.latitude || storedLat || 28.5355;
+  const userLng = initialReceiver?.longitude || storedLng || 77.2603;
 
   const [initialCoords] = useState({ latitude: userLat, longitude: userLng });
   const [coords, setCoords] = useState({ latitude: userLat, longitude: userLng });
-  const [areaLocality, setAreaLocality] = useState('Fetching area...');
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [houseNo, setHouseNo] = useState('');
-  const [floorNo, setFloorNo] = useState('');
-  const [buildingStreet, setBuildingStreet] = useState('');
+  const [areaLocality, setAreaLocality] = useState(
+    initialReceiver?.areaLocality || 'Fetching area...'
+  );
+  const [name, setName] = useState(initialReceiver?.name || '');
+  const [phone, setPhone] = useState(initialReceiver?.phone || '');
+  const [houseNo, setHouseNo] = useState(initialReceiver?.houseNo || '');
+  const [floorNo, setFloorNo] = useState(initialReceiver?.floorNo || '');
+  const [buildingStreet, setBuildingStreet] = useState(
+    initialReceiver?.buildingStreet || ''
+  );
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', (e) => {
+      setKeyboardHeight(e.endCoordinates?.height || 0);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   // Search state (matching ConfirmLocationMapScreen)
   const [searchQuery, setSearchQuery] = useState('');
@@ -232,6 +263,8 @@ export const ReceiverLocationScreen: React.FC = () => {
       longitude: coords.longitude,
     };
 
+    dusmintApi.saveReceiver(receiver).catch(() => {});
+
     navigation.navigate({
       name: 'Cart',
       params: { selectedReceiver: receiver },
@@ -239,10 +272,20 @@ export const ReceiverLocationScreen: React.FC = () => {
     });
   };
 
+  const handleUseCurrentLocation = async () => {
+    const gps = await getCurrentGPSPosition();
+    if (gps) {
+      setCoords(gps);
+      webViewRef.current?.injectJavaScript(
+        `if (typeof map !== 'undefined') { map.setView([${gps.latitude}, ${gps.longitude}], 17); } true;`
+      );
+    }
+  };
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       {/* Top Map Section (Larger Map Viewport) */}
       <View style={styles.mapContainer}>
@@ -294,17 +337,18 @@ export const ReceiverLocationScreen: React.FC = () => {
           </TouchableOpacity>
 
           <View style={styles.searchBar}>
+            <Ionicons name="search" size={18} color="#047A36" style={{ marginRight: 8 }} />
             <TextInput
               style={styles.searchInput}
               placeholder="Search for area, street name"
-              placeholderTextColor="#777777"
+              placeholderTextColor="#94A3B8"
               value={searchQuery}
               onChangeText={setSearchQuery}
               onFocus={() => {
                 if (searchResults.length > 0) setShowSearchResults(true);
               }}
             />
-            {searchQuery.length > 0 ? (
+            {searchQuery.length > 0 && (
               <TouchableOpacity
                 onPress={() => {
                   setSearchQuery('');
@@ -312,21 +356,20 @@ export const ReceiverLocationScreen: React.FC = () => {
                 }}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Ionicons name="close-circle" size={18} color="#888888" />
+                <Ionicons name="close-circle" size={18} color="#94A3B8" />
               </TouchableOpacity>
-            ) : (
-              <Ionicons name="search" size={19} color="#555555" />
             )}
           </View>
         </View>
 
         {/* Search Suggestions Dropdown */}
         {showSearchResults && searchResults.length > 0 && (
-          <View style={[styles.searchDropdownCard, { top: statusBarHeight + 58 }]}>
+          <View style={[styles.searchDropdownCard, { top: statusBarHeight + 60 }]}>
             <ScrollView
-              style={{ maxHeight: 220 }}
+              style={{ maxHeight: 240 }}
+              nestedScrollEnabled={true}
               keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
+              showsVerticalScrollIndicator={true}
             >
               {searchResults.map((item, idx) => (
                 <TouchableOpacity
@@ -354,13 +397,27 @@ export const ReceiverLocationScreen: React.FC = () => {
             </ScrollView>
           </View>
         )}
+
+        {/* Use Current Location Pill (fixed above bottom sheet) */}
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={handleUseCurrentLocation}
+          style={styles.currentLocPill}
+        >
+          <Ionicons name="locate" size={16} color="#047A36" />
+          <Text style={styles.currentLocText}>Use my current location</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Bottom Scrollable Receiver Details Form */}
       <View
         style={[
           styles.bottomSheet,
-          { paddingBottom: Math.max(insets.bottom, 16) },
+          {
+            marginBottom: keyboardHeight > 0 ? keyboardHeight + 10 : 0,
+            maxHeight: keyboardHeight > 0 ? '36%' : '48%',
+            paddingBottom: keyboardHeight > 0 ? 14 : Math.max(insets.bottom, 16) + 8,
+          },
         ]}
       >
         <Text style={styles.sheetHeading}>Receiver Details</Text>
@@ -426,7 +483,7 @@ export const ReceiverLocationScreen: React.FC = () => {
               </View>
               <TextInput
                 style={styles.input}
-                placeholder="e.g. Flat 402, Tower B *"
+                placeholder="Enter house / flat no. *"
                 placeholderTextColor="#94A3B8"
                 value={houseNo}
                 onChangeText={setHouseNo}
@@ -566,14 +623,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    height: 42,
-    borderRadius: 21,
+    height: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     paddingHorizontal: 14,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.14,
-    shadowRadius: 4,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 6,
   },
   searchInput: {
     flex: 1,
@@ -587,14 +646,41 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     paddingVertical: 4,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.16,
-    shadowRadius: 10,
-    elevation: 10,
-    zIndex: 30,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 16,
+    zIndex: 999,
+  },
+  currentLocPill: {
+    position: 'absolute',
+    bottom: 16,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 6,
+    zIndex: 20,
+  },
+  currentLocText: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 12.5,
+    color: '#047A36',
   },
   searchResultRow: {
     flexDirection: 'row',
