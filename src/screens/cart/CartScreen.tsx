@@ -35,7 +35,7 @@ import { EmptyCartView } from './widgets/EmptyCartView';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Cart'>;
 
-export const CartScreen: React.FC<Props> = ({ navigation }) => {
+export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   const scrollRef = useRef<ScrollView>(null);
 
   // Cart Store
@@ -53,7 +53,16 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
   const activeSavedAddress = savedAddresses.find((a) => a.isSelected) || savedAddresses[0] || null;
 
   // Cart Local States
-  const [receiver, setReceiver] = useState<ReceiverDetails | null>(null);
+  const [receiver, setReceiver] = useState<ReceiverDetails | null>(
+    (route?.params as any)?.selectedReceiver || null
+  );
+
+  React.useEffect(() => {
+    const incoming = (route?.params as any)?.selectedReceiver;
+    if (incoming) {
+      setReceiver(incoming);
+    }
+  }, [(route?.params as any)?.selectedReceiver]);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
   // Sync saved addresses on screen focus
@@ -278,11 +287,7 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
               onSaveReceiver={(newRec) => {
                 setReceiver(newRec);
               }}
-              onAddDetailsPress={() =>
-                navigation.navigate('ReceiverLocation', {
-                  onSelectReceiver: (newRec: any) => setReceiver(newRec),
-                })
-              }
+              onAddDetailsPress={() => navigation.navigate('ReceiverLocation')}
             />
 
             {/* Cancellation Policy */}

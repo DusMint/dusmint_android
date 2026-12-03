@@ -94,8 +94,11 @@ export const ReceiverLocationScreen: React.FC<Props> = ({ route }) => {
       longitude: coords.longitude,
     };
 
-    route?.params?.onSelectReceiver?.(receiver);
-    navigation.goBack();
+    navigation.navigate({
+      name: 'Cart',
+      params: { selectedReceiver: receiver },
+      merge: true,
+    });
   };
 
   return (

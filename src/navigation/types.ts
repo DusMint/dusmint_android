@@ -37,9 +37,9 @@ export type RootStackParamList = {
     initialSearchQuery?: string;
   };
   Search: undefined;
-  Cart: undefined;
+  Cart: { selectedReceiver?: any } | undefined;
   Coupons: undefined;
-  ReceiverLocation: { onSelectReceiver?: (receiver: any) => void } | undefined;
+  ReceiverLocation: undefined;
   Wishlist: undefined;
   SlotAndAddress?: {
     bill?: BillSummary;
