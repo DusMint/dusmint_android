@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   Platform,
+  Image,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Typography } from '@dusmint/ui';
@@ -46,10 +47,10 @@ export const LoginSheet: React.FC<LoginSheetProps> = ({
     >
       {/* a) DusMint Word Logo */}
       <View style={styles.wordLogoRow}>
-        <Text style={styles.brandWordLogo}>
-          <Text style={styles.brandDus}>dus</Text>
-          <Text style={styles.brandMint}>mint</Text>
-        </Text>
+        <Image source={require('../../../../assets/images/dusmint_wordmark.png')} style={styles.wordmarkImage} resizeMode="contain" />
+
+
+
       </View>
 
       {/* b) Single-line subtext */}
@@ -125,7 +126,11 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
   },
   wordLogoRow: {
-    marginBottom: 2,
+    marginBottom: 4,
+  },
+  wordmarkImage: {
+    width: 126,
+    height: 44,
   },
   brandWordLogo: {
     fontSize: 26,
