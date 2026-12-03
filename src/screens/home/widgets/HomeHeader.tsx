@@ -50,7 +50,7 @@ export const HomeHeader: React.FC<Props> = ({
   locationLabel = 'Home',
   selectedStoreType = 'vegetables_fruits',
   deliveryMins = '9 mins',
-  addressText = 'Vijay Nagar, Indore',
+  addressText = 'Tap to enable location access',
   scrollY,
   isAbsolute = true,
   onAddressPress,

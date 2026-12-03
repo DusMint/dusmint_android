@@ -34,7 +34,7 @@ export const LoginSheet: React.FC<LoginSheetProps> = ({
 }) => {
   const insets = useSafeAreaInsets();
   const bottomPadding = isKeyboardVisible
-    ? 12
+    ? Math.max(insets.bottom, 24) + 12
     : Math.max(insets.bottom, Platform.OS === 'android' ? 24 : 16);
 
   return (

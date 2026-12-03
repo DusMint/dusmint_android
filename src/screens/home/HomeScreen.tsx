@@ -129,7 +129,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     const raw =
       shortAddress ||
       userAddress ||
-      (locality ? `${locality}, ${city || 'Indore'}` : 'Vijay Nagar, Indore');
+      (locality ? `${locality}${city ? `, ${city}` : ''}` : 'Tap to enable location access');
     return raw.replace(/^To Home:\s*/i, '').replace(/^To:\s*/i, '');
   }, [shortAddress, locality, city, userAddress]);
 
@@ -334,7 +334,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingBottom: insets.bottom }]}>
       <StatusBar barStyle="dark-content" />
 
       {/* Collapsible Sticky Header */}

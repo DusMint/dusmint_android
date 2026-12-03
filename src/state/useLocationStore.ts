@@ -57,9 +57,9 @@ export const useLocationStore = create<LocationState>()(
     (set, get) => ({
       userLatitude: 22.7533,
       userLongitude: 75.8937,
-      userAddress: 'Flat 402, Royal Palms, Scheme 54, Vijay Nagar, Indore',
-      shortAddress: 'Vijay Nagar, Indore',
-      locality: 'Vijay Nagar',
+      userAddress: 'Location permission needed',
+      shortAddress: 'Tap to enable location access',
+      locality: 'Set location',
       city: 'Indore',
       pincode: '452010',
 
