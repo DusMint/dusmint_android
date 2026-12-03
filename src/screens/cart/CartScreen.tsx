@@ -86,10 +86,23 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
           }
         })
         .catch(() => {});
+      dusmintApi
+        .getAllVendors()
+        .then((vendors) => {
+          const map: Record<string, { name: string; district?: string }> = {};
+          for (const v of vendors) {
+            const addrParts = (v.address || '').split(',').map((p: string) => p.trim()).filter(Boolean);
+            const district = addrParts.length >= 3 ? addrParts[addrParts.length - 3] : (v.city || undefined);
+            map[v.id] = { name: v.shopName, district };
+          }
+          setVendorInfoMap(map);
+        })
+        .catch(() => {});
     }, [setSavedAddresses])
   );
 
   const [tipPaise, setTipPaise] = useState(0);
+  const [vendorInfoMap, setVendorInfoMap] = useState<Record<string, { name: string; district?: string }>>({});
   const billGlowAnim = useRef(new Animated.Value(0)).current;
   const billCardY = useRef(0);
   const tipCardY = useRef(0);
@@ -191,6 +204,7 @@ export const CartScreen: React.FC<Props> = ({ navigation }) => {
             <CartItemsCard
               items={items}
               vendorName={currentVendorName || items[0]?.item.vendorName}
+              vendorInfoMap={vendorInfoMap}
               onIncrement={incrementItem}
               onDecrement={decrementItem}
               onMoveToWishlist={handleMoveToWishlist}

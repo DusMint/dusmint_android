@@ -198,30 +198,7 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
         startY: pageY,
         imageUrl: item.photoUrl,
       });
-      if (cartItems.length > 0) {
-        const existingVendorId = cartItems[0].item.vendorId;
-        if (existingVendorId && existingVendorId !== item.vendorId) {
-          const existingVendorName =
-            cartItems[0].item.vendorName || 'another store';
-          Alert.alert(
-            'Replace cart items?',
-            `Your cart contains items from ${existingVendorName}. Do you want to discard them and add items from ${shop.shopName}?`,
-            [
-              { text: 'Cancel', style: 'cancel' },
-              {
-                text: 'Replace Cart',
-                style: 'destructive',
-                onPress: () => {
-                  clearCart();
-                  addItem(item);
-                },
-              },
-            ]
-          );
-          return;
-        }
-      }
-      addItem(item);
+      addItem({ ...item, vendorName: shop.shopName || item.vendorName });
     },
     [cartItems, shop.shopName, addItem, clearCart]
   );

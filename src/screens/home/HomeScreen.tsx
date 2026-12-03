@@ -23,6 +23,7 @@ import { useLocationStore } from '../../state/useLocationStore';
 import { getOlaDistanceMatrix } from '../../services/locationService';
 import { useAuthStore } from '../../state/useAuthStore';
 import { dusmintApi } from '@dusmint/api-client';
+import { StoreCardSkeleton } from '../../ui/components/SkeletonLoader';
 import { VendorShop } from '../../api-client/types';
 import { CartStickyBar } from '../../ui/components/CartStickyBar';
 import { InstamartColors } from '../../ui/theme/instamartTheme';
@@ -204,6 +205,8 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     return list;
   }, [shops, selectedStoreType, selectedCategory, activeFilter, sortBy, isVegOnly]);
 
+  const [isLoadingStores, setIsLoadingStores] = useState(true);
+
   const loadShops = useCallback(async () => {
     try {
       const liveShops = await dusmintApi.getAllVendors();
@@ -235,6 +238,8 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
       setShops(liveShops);
     } catch {
       // Keep current list on transient network error
+    } finally {
+      setIsLoadingStores(false);
     }
   }, []);
 
@@ -580,8 +585,17 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             />
           ))}
 
+          {/* Loading Skeleton */}
+          {isLoadingStores && filteredShops.length === 0 && (
+            <View style={{ paddingTop: 8 }}>
+              <StoreCardSkeleton />
+              <StoreCardSkeleton />
+              <StoreCardSkeleton />
+            </View>
+          )}
+
           {/* Empty filter state */}
-          {filteredShops.length === 0 && (
+          {!isLoadingStores && filteredShops.length === 0 && (
             <View style={styles.emptyFilterContainer}>
               <Ionicons
                 name="heart-dislike-outline"
