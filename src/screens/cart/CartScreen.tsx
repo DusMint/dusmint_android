@@ -279,6 +279,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
               }}
               style={{
                 borderRadius: 18,
+                paddingBottom: 12,
                 shadowColor: '#22C55E',
                 shadowOffset: { width: 0, height: 0 },
                 shadowRadius: 14,
