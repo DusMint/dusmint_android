@@ -33,6 +33,13 @@
         {
           "locationWhenInUsePermission": "Dusmint needs your location to check if your neighbourhood is in our 2km service cluster."
         }
+      ],
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
+        }
       ]
     ]
   }

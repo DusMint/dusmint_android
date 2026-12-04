@@ -9,14 +9,18 @@ import {
   Platform,
   Animated,
   useWindowDimensions,
-  LayoutChangeEvent,
+  Dimensions,
+  type LayoutChangeEvent,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { translateWithFallback } from '../../i18n';
+import { AuthSplashTheme, Typography } from '@dusmint/ui';
 import { RootStackParamList } from '../../navigation/types';
-import { LoginBackground } from './widgets/LoginBackground';
+import { LoopingVideoBackground } from '../../components/LoopingVideoBackground';
+import { SPLASH_POSTER_SOURCE, SPLASH_VIDEO_SOURCE } from '../../config/splashVideo';
 import { LoginSheet } from './widgets/LoginSheet';
 import { useLoginController } from './controllers/useLoginController';
 import { useAuthStore } from '../../state/useAuthStore';
@@ -26,10 +30,34 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
   const canGoBack = Boolean(route?.params?.canGoBack && navigation.canGoBack());
-  const { height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [containerHeight, setContainerHeight] = useState(windowHeight);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const idleContainerHeightRef = useRef(windowHeight);
   const keyboardOffsetAnim = useRef(new Animated.Value(0)).current;
+
+  // Lock background video viewport height so Android adjustResize never shrinks or jumps the video.
+  const [lockedBgSize, setLockedBgSize] = useState(() => {
+    const screen = Dimensions.get('screen');
+    return {
+      width: Math.max(windowWidth, screen.width),
+      height: Math.max(windowHeight, screen.height),
+    };
+  });
+
+  useEffect(() => {
+    if (!isKeyboardVisible) {
+      const screen = Dimensions.get('screen');
+      setLockedBgSize({
+        width: Math.max(windowWidth, screen.width),
+        height: Math.max(windowHeight, screen.height),
+      });
+      if (containerHeight > 0) {
+        idleContainerHeightRef.current = containerHeight;
+      }
+    }
+  }, [windowWidth, windowHeight, containerHeight, isKeyboardVisible]);
 
   const {
     phone,
@@ -53,7 +81,8 @@ export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const onLayout = useCallback((e: LayoutChangeEvent) => {
-    setContainerHeight(e.nativeEvent.layout.height);
+    const h = e.nativeEvent.layout.height;
+    setContainerHeight(h);
   }, []);
 
   useEffect(() => {
@@ -62,80 +91,104 @@ export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
 
     const showSub = Keyboard.addListener(showEvent, (e) => {
       setIsKeyboardVisible(true);
-      const kbHeight = e.endCoordinates.height;
-
-      // Check whether Android OS already shrunk the container natively
-      const isNativeResized =
-        Platform.OS === 'android' && windowHeight - containerHeight > 100;
-
-      // Full keyboard height translation ensuring the CONTINUE button and card sit
-      // comfortably above the Samsung autofill bar / keyboard with clear headroom.
-      const targetOffset = isNativeResized
-        ? 0
-        : kbHeight + (Platform.OS === 'android' ? 6 : 0);
-
-      Animated.timing(keyboardOffsetAnim, {
-        toValue: targetOffset,
-        duration: Platform.OS === 'ios' ? (e.duration || 250) : 200,
-        useNativeDriver: true,
-      }).start();
+      setKeyboardHeight(e.endCoordinates.height);
     });
 
-    const hideSub = Keyboard.addListener(hideEvent, (e) => {
+    const hideSub = Keyboard.addListener(hideEvent, () => {
       setIsKeyboardVisible(false);
-      Animated.timing(keyboardOffsetAnim, {
-        toValue: 0,
-        duration: Platform.OS === 'ios' ? (e.duration || 200) : 160,
-        useNativeDriver: true,
-      }).start();
+      setKeyboardHeight(0);
     });
 
     return () => {
       showSub.remove();
       hideSub.remove();
     };
-  }, [containerHeight, keyboardOffsetAnim, windowHeight]);
+  }, []);
+
+  useEffect(() => {
+    const osShrunkHeight = Math.max(0, idleContainerHeightRef.current - containerHeight);
+    const neededShift = isKeyboardVisible
+      ? Math.max(0, keyboardHeight - osShrunkHeight) + (Platform.OS === 'android' && osShrunkHeight < 40 ? 6 : 0)
+      : 0;
+
+    Animated.timing(keyboardOffsetAnim, {
+      toValue: neededShift,
+      duration: isKeyboardVisible ? 200 : 160,
+      useNativeDriver: true,
+    }).start();
+  }, [containerHeight, isKeyboardVisible, keyboardHeight, keyboardOffsetAnim]);
+
+  const topPadding = insets.top + (Platform.OS === 'android' ? 12 : 8);
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <View style={styles.container} onLayout={onLayout}>
         <StatusBar style="dark" />
 
-        {/* 1. Full-bleed background image with Instamart-style parallax shift, subtle zoom & focus dimming */}
-        <LoginBackground animatedOffset={keyboardOffsetAnim} />
+        {/* 1. Fixed full-screen muted looping video with instant poster (never resizes or jumps) */}
+        <LoopingVideoBackground
+          videoSource={SPLASH_VIDEO_SOURCE}
+          posterSource={SPLASH_POSTER_SOURCE}
+          style={[
+            styles.lockedBackground,
+            {
+              width: lockedBgSize.width,
+              height: lockedBgSize.height,
+            },
+          ]}
+        />
 
-        {/* Top Header Bar: Back Button (if canGoBack) + Skip Button */}
-        <View style={[styles.topBar, { paddingTop: insets.top + (Platform.OS === 'android' ? 12 : 8) }]}>
-          {canGoBack ? (
-            <TouchableOpacity
-              style={styles.backButton}
-              onPress={() => navigation.goBack()}
-              activeOpacity={0.75}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
+        {/* 2. Top-left "Delivered in minutes" chip + Top-right "Skip" pill */}
+        <View style={[styles.topBar, { paddingTop: topPadding }]} pointerEvents="box-none">
+          <View style={styles.topLeftGroup} pointerEvents="box-none">
+            {canGoBack ? (
+              <TouchableOpacity
+                style={styles.backButton}
+                onPress={() => navigation.goBack()}
+                activeOpacity={0.75}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                accessibilityRole="button"
+                accessibilityLabel="Go back"
+              >
+                <Ionicons name="arrow-back" size={20} color={AuthSplashTheme.textInk} />
+              </TouchableOpacity>
+            ) : null}
+
+            <View
+              style={styles.deliveryBadge}
+              accessible
+              accessibilityLabel={translateWithFallback('auth.delivered_in_minutes', 'Delivered in minutes')}
             >
-              <Ionicons name="arrow-back" size={22} color="#0F172A" />
-            </TouchableOpacity>
-          ) : (
-            <View style={{ width: 40 }} />
-          )}
+              <Ionicons name="flash" size={14} color={AuthSplashTheme.teal} />
+              <Text style={styles.deliveryBadgeText} numberOfLines={1}>
+                {translateWithFallback('auth.delivered_in_minutes', 'Delivered in minutes')}
+              </Text>
+            </View>
+          </View>
 
           <TouchableOpacity
-            style={styles.skipButton}
+            style={styles.skipTouchTarget}
             onPress={handleSkip}
             activeOpacity={0.8}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
             accessibilityRole="button"
-            accessibilityLabel="Skip login and browse"
+            accessibilityLabel={translateWithFallback('auth.skip_a11y', 'Skip login and browse')}
           >
-            <Text style={styles.skipText}>Skip</Text>
-            <Ionicons name="chevron-forward" size={14} color="#0F172A" />
+            <View style={styles.skipPill}>
+              <Text style={styles.skipText}>
+                {translateWithFallback('auth.skip', 'Skip')}
+              </Text>
+              <Ionicons
+                name="chevron-forward"
+                size={14}
+                color={AuthSplashTheme.textInk}
+              />
+            </View>
           </TouchableOpacity>
         </View>
 
-        {/* 2. Floating bottom sheet pinned cleanly above keyboard */}
-        <View style={styles.sheetWrapper}>
+        {/* 3. Fixed floating bottom login card (slides cleanly with keyboard) */}
+        <View style={styles.sheetWrapper} pointerEvents="box-none">
           <Animated.View
             style={[
               styles.animatedSheetContainer,
@@ -166,7 +219,13 @@ export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F6EFDD',
+    backgroundColor: AuthSplashTheme.posterMintStart,
+    overflow: 'hidden',
+  },
+  lockedBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
   },
   topBar: {
     position: 'absolute',
@@ -177,40 +236,72 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
+  },
+  topLeftGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 1,
   },
   backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: AuthSplashTheme.skipWhite92,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
   },
-  skipButton: {
+  deliveryBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: AuthSplashTheme.badgeWhite88,
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: 17,
+    gap: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  deliveryBadgeText: {
+    fontSize: 13,
+    fontFamily: Typography.fontFamily.bold,
+    color: AuthSplashTheme.teal,
+    includeFontPadding: false,
+  },
+  skipTouchTarget: {
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'flex-end',
+  },
+  skipPill: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    backgroundColor: AuthSplashTheme.skipWhite92,
     height: 34,
     paddingHorizontal: 14,
     borderRadius: 17,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
     gap: 3,
   },
   skipText: {
     fontSize: 13,
-    fontFamily: 'PlusJakartaSans-Medium',
-    color: '#0F172A',
+    fontFamily: Typography.fontFamily.bold,
+    color: AuthSplashTheme.textInk,
     includeFontPadding: false,
     textAlignVertical: 'center',
   },

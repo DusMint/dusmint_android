@@ -85,4 +85,25 @@ export const Colors = {
   fallbackBg: '#F6EFDD',
 } as const;
 
+/**
+ * Palette tokens for the looping splash-video Login experience.
+ */
+export const AuthSplashTheme = {
+  darkGreen: '#0B4D2E',
+  teal: '#0F6B5C',
+  primaryButton: '#0E8A72',
+  disabledButton: '#A8DFC2',
+  textInk: '#10302B',
+  secondaryText: '#5B6F6B',
+  labelInk: '#3B514C',
+  fieldBorder: '#CFE0DA',
+  accentYellow: '#F5A800',
+  error: '#C62828',
+  posterMintStart: '#CDF3DF',
+  posterMintEnd: '#8DDCAF',
+  cardShadowColor: '#10302B',
+  badgeWhite88: 'rgba(255, 255, 255, 0.88)',
+  skipWhite92: 'rgba(255, 255, 255, 0.92)',
+} as const;
+
 export type ColorType = typeof Colors;

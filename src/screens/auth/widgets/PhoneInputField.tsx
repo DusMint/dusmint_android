@@ -4,9 +4,9 @@ import {
   Text,
   TextInput,
   StyleSheet,
-  TouchableOpacity,
 } from 'react-native';
-import { Colors, Typography } from '@dusmint/ui';
+import { translateWithFallback } from '../../../i18n';
+import { AuthSplashTheme, Typography } from '@dusmint/ui';
 import { IndiaFlag } from './IndiaFlag';
 
 interface PhoneInputFieldProps {
@@ -39,37 +39,35 @@ export const PhoneInputField: React.FC<PhoneInputFieldProps> = ({
         isFocused && styles.containerFocused,
         hasError && styles.containerError,
       ]}
-      accessible={true}
-      accessibilityLabel="Mobile number"
-      accessibilityHint="Enter your 10 digit mobile number"
     >
       {/* TODO: Add country code picker in future release */}
-      <TouchableOpacity
+      <View
         style={styles.prefixContainer}
-        activeOpacity={0.8}
-        accessibilityRole="button"
-        accessibilityLabel="Country code India +91"
+        accessible
+        accessibilityLabel="Country code India plus 91"
       >
         <IndiaFlag width={24} height={17} />
         <Text style={styles.countryCode}>+91</Text>
-      </TouchableOpacity>
+      </View>
 
-      <View style={styles.divider} />
+      <View style={styles.divider} importantForAccessibility="no" />
 
       <TextInput
         style={styles.input}
         value={value}
         onChangeText={handleTextChange}
-        placeholder="Enter mobile number"
-        placeholderTextColor={Colors.hint || '#94A3B8'}
-        keyboardType="phone-pad"
+        placeholder={translateWithFallback('auth.phone_placeholder', 'Enter mobile number')}
+        placeholderTextColor={AuthSplashTheme.secondaryText}
+        keyboardType="number-pad"
         maxLength={10}
-        selectionColor={Colors.inputBorderFocus || '#22C55E'}
+        selectionColor={AuthSplashTheme.primaryButton}
         returnKeyType="done"
         autoFocus={false}
         autoCorrect={false}
         textContentType="telephoneNumber"
         autoComplete="tel-national"
+        accessibilityLabel={translateWithFallback('auth.phone_a11y', 'Mobile number')}
+        accessibilityHint={translateWithFallback('auth.phone_hint', 'Enter your 10 digit mobile number')}
         onFocus={() => setIsFocused(true)}
         onBlur={() => {
           setIsFocused(false);
@@ -83,36 +81,37 @@ export const PhoneInputField: React.FC<PhoneInputFieldProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    height: 58,
-    borderRadius: 18,
+    height: 54,
+    borderRadius: 16,
     borderWidth: 1.5,
-    borderColor: Colors.inputBorder || '#CBD5E1',
+    borderColor: AuthSplashTheme.fieldBorder,
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
   },
   containerFocused: {
-    borderColor: Colors.inputBorderFocus || '#22C55E',
+    borderColor: AuthSplashTheme.primaryButton,
   },
   containerError: {
-    borderColor: Colors.inputBorderError || '#D32F2F',
+    borderColor: AuthSplashTheme.error,
   },
   prefixContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    minHeight: 44,
   },
   countryCode: {
     fontSize: 16,
     fontFamily: Typography.fontFamily.bold,
-    color: Colors.titleInk || '#0F1226',
+    color: AuthSplashTheme.textInk,
     marginLeft: 8,
+    includeFontPadding: false,
   },
   divider: {
     width: 1,
-    height: 28,
-    backgroundColor: Colors.dividerLight || '#E2E8F0',
+    height: 24,
+    backgroundColor: AuthSplashTheme.fieldBorder,
     marginHorizontal: 12,
   },
   input: {
@@ -120,8 +119,8 @@ const styles = StyleSheet.create({
     height: '100%',
     fontSize: 16,
     fontFamily: Typography.fontFamily.medium,
-    color: Colors.titleInk || '#0F1226',
+    color: AuthSplashTheme.textInk,
     padding: 0,
+    includeFontPadding: false,
   },
 });
-

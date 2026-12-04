@@ -1,13 +1,18 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   Platform,
   Image,
+  Linking,
+  Alert,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors, Typography } from '@dusmint/ui';
+import { translateWithFallback } from '../../../i18n';
+import { AuthSplashTheme, Typography } from '@dusmint/ui';
+import { LEGAL_LINKS, SPLASH_WORDMARK_LOGO } from '../../../config/splashVideo';
 import { PhoneInputField } from './PhoneInputField';
 import { PrimaryButton } from './PrimaryButton';
 
@@ -28,42 +33,63 @@ export const LoginSheet: React.FC<LoginSheetProps> = ({
   error,
   onBlur,
   loading,
-  isValid,
   onContinue,
   isKeyboardVisible = false,
 }) => {
   const insets = useSafeAreaInsets();
-  const bottomPadding = isKeyboardVisible
-    ? Math.max(insets.bottom, 24) + 12
-    : Math.max(insets.bottom, Platform.OS === 'android' ? 24 : 16);
+  const { width: windowWidth } = useWindowDimensions();
+  const isCompactWidth = windowWidth <= 340;
+
+  const isTenDigitsReady = phone.replace(/[^0-9]/g, '').length === 10;
+  const bottomMargin = isKeyboardVisible ? 10 : Math.max(insets.bottom, 12);
+
+  const openLegalUrl = useCallback(async (url: string, title: string) => {
+    try {
+      const supported = await Linking.canOpenURL(url);
+      if (supported) {
+        await Linking.openURL(url);
+        return;
+      }
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert(title, `Please visit ${url}`);
+    }
+  }, []);
 
   return (
     <View
       style={[
-        styles.sheet,
-        isKeyboardVisible && styles.sheetKeyboard,
-        { paddingBottom: bottomPadding },
+        styles.card,
+        {
+          marginBottom: bottomMargin,
+          paddingHorizontal: isCompactWidth ? 16 : 20,
+        },
+        isKeyboardVisible && styles.cardKeyboard,
       ]}
     >
-      {/* a) DusMint Word Logo */}
+      {/* Official DusMint Wordmark Logo Asset */}
       <View style={styles.wordLogoRow}>
-        <Image source={require('../../../../assets/images/dusmint_wordmark.png')} style={styles.wordmarkImage} resizeMode="contain" />
-
-
-
+        <Image
+          source={SPLASH_WORDMARK_LOGO}
+          style={styles.wordmarkImage}
+          resizeMode="contain"
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel="Dusmint"
+        />
       </View>
 
-      {/* b) Single-line subtext */}
+      {/* Subtext */}
       <Text style={styles.subtitle} numberOfLines={1} adjustsFontSizeToFit>
-        Enter your mobile number to get started
+        {translateWithFallback('auth.login_subtitle', 'Enter your mobile number to get started')}
       </Text>
 
-      {/* c) Caption "PHONE NUMBER" */}
+      {/* Field Label (18px above the phone field) */}
       <Text style={[styles.caption, isKeyboardVisible && styles.captionKeyboard]}>
-        PHONE NUMBER
+        {translateWithFallback('auth.phone_label', 'PHONE NUMBER')}
       </Text>
 
-      {/* d) Phone Input Field */}
+      {/* Phone Input Field */}
       <PhoneInputField
         value={phone}
         onChangeText={onPhoneChange}
@@ -72,124 +98,142 @@ export const LoginSheet: React.FC<LoginSheetProps> = ({
         onSubmitEditing={onContinue}
       />
 
-      {/* e) Inline error text */}
-      {Boolean(error) && (
-        <View style={styles.errorContainer}>
+      {/* Inline error text */}
+      {Boolean(error) ? (
+        <View style={styles.errorContainer} accessible accessibilityLiveRegion="polite">
           <Text style={styles.errorText}>{error}</Text>
         </View>
-      )}
+      ) : null}
 
-      {/* f) Primary Button */}
+      {/* CONTINUE Button */}
       <View style={[styles.buttonContainer, isKeyboardVisible && styles.buttonContainerKeyboard]}>
         <PrimaryButton
-          title="CONTINUE"
+          title={translateWithFallback('auth.continue_cta', 'CONTINUE')}
           onPress={onContinue}
           loading={loading}
-          disabled={!isValid && phone.length === 0}
+          disabled={!isTenDigitsReady}
+          height={56}
+          borderRadius={16}
+          fontSize={16}
+          letterSpacing={0.96}
+          fontFamily={Typography.fontFamily.extraBold}
+          enabledColor={AuthSplashTheme.primaryButton}
+          disabledColor={AuthSplashTheme.disabledButton}
         />
       </View>
 
-      {/* g) Terms & Privacy Notice */}
+      {/* Terms & Privacy Policy Links */}
       <Text style={[styles.termsText, isKeyboardVisible && styles.termsTextKeyboard]}>
-        By continuing, you agree to our{' '}
-        <Text style={styles.termsLink}>Terms of Service</Text> &{' '}
-        <Text style={styles.termsLink}>Privacy Policy</Text>
+        {translateWithFallback('auth.terms_prefix', 'By continuing, you agree to our ')}
+        <Text
+          style={styles.termsLink}
+          accessibilityRole="link"
+          onPress={() =>
+            openLegalUrl(
+              LEGAL_LINKS.termsOfService,
+              translateWithFallback('auth.terms_link', 'Terms of Service')
+            )
+          }
+        >
+          {translateWithFallback('auth.terms_link', 'Terms of Service')}
+        </Text>
+        {translateWithFallback('auth.terms_and', ' & ')}
+        <Text
+          style={styles.termsLink}
+          accessibilityRole="link"
+          onPress={() =>
+            openLegalUrl(
+              LEGAL_LINKS.privacyPolicy,
+              translateWithFallback('auth.privacy_link', 'Privacy Policy')
+            )
+          }
+        >
+          {translateWithFallback('auth.privacy_link', 'Privacy Policy')}
+        </Text>
       </Text>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  sheet: {
-    width: '100%',
-    backgroundColor: Colors.sheetBg || '#FFFFFF',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 20,
+  card: {
+    marginHorizontal: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 28,
     paddingTop: 22,
-    // Soft shadow for bottom sheet
+    paddingBottom: 18,
     ...Platform.select({
       ios: {
-        shadowColor: '#000000',
-        shadowOffset: { width: 0, height: -4 },
+        shadowColor: AuthSplashTheme.cardShadowColor,
+        shadowOffset: { width: 0, height: -8 },
         shadowOpacity: 0.12,
-        shadowRadius: 14,
+        shadowRadius: 30,
       },
       android: {
-        elevation: 12,
+        elevation: 14,
       },
     }),
   },
-  sheetKeyboard: {
-    paddingTop: 16,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+  cardKeyboard: {
+    paddingTop: 18,
+    paddingBottom: 14,
   },
   wordLogoRow: {
     marginBottom: 4,
+    alignItems: 'flex-start',
   },
   wordmarkImage: {
-    width: 108,
+    width: 124,
     height: 36,
   },
-  brandWordLogo: {
-    fontSize: 26,
-    fontFamily: Typography.fontFamily.bold,
-    letterSpacing: -0.6,
-  },
-  brandDus: {
-    color: '#0F172A',
-  },
-  brandMint: {
-    color: '#22C55E',
-  },
   subtitle: {
-    fontSize: 13,
-    fontFamily: Typography.fontFamily.regular,
-    color: '#64748B',
-    marginTop: 3,
+    fontSize: 14,
+    fontFamily: Typography.fontFamily.medium,
+    color: AuthSplashTheme.secondaryText,
+    marginTop: 2,
+    lineHeight: 19,
   },
   caption: {
     fontSize: 11,
     fontFamily: Typography.fontFamily.bold,
-    letterSpacing: 0.8,
-    color: Colors.captionInk || '#4B5B73',
-    marginTop: 20,
-    marginBottom: 8,
+    letterSpacing: 0.88,
+    color: AuthSplashTheme.labelInk,
+    marginTop: 16,
+    marginBottom: 10,
     textTransform: 'uppercase',
   },
   captionKeyboard: {
-    marginTop: 10,
-    marginBottom: 6,
+    marginTop: 12,
+    marginBottom: 8,
   },
   errorContainer: {
     marginTop: 6,
     paddingHorizontal: 4,
   },
   errorText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: Typography.fontFamily.medium,
-    color: Colors.inputBorderError || '#D32F2F',
+    color: AuthSplashTheme.error,
   },
   buttonContainer: {
-    marginTop: 16,
+    marginTop: 14,
   },
   buttonContainerKeyboard: {
     marginTop: 12,
   },
   termsText: {
-    fontSize: 10,
+    fontSize: 11.5,
     fontFamily: Typography.fontFamily.regular,
-    color: '#94A3B8',
+    color: AuthSplashTheme.secondaryText,
     textAlign: 'center',
-    marginTop: 12,
-    lineHeight: 14,
+    marginTop: 14,
+    lineHeight: 17,
   },
   termsTextKeyboard: {
-    marginTop: 8,
+    marginTop: 10,
   },
   termsLink: {
-    color: '#64748B',
-    fontFamily: 'PlusJakartaSans-Medium',
+    color: AuthSplashTheme.textInk,
+    fontFamily: Typography.fontFamily.bold,
   },
 });

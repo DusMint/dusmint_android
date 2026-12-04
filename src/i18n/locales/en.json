@@ -8,7 +8,20 @@
     "send_otp": "Send OTP",
     "verify_otp": "Verify & Continue",
     "resend_otp": "Resend OTP",
-    "terms_notice": "By continuing, you agree to Dusmint's Terms of Service and Privacy Policy"
+    "terms_notice": "By continuing, you agree to Dusmint's Terms of Service and Privacy Policy",
+    "delivered_in_minutes": "Delivered in minutes",
+    "skip": "Skip",
+    "skip_a11y": "Skip login and browse",
+    "login_subtitle": "Enter your mobile number to get started",
+    "phone_label": "PHONE NUMBER",
+    "phone_placeholder": "Enter mobile number",
+    "phone_a11y": "Mobile number",
+    "phone_hint": "Enter your 10 digit mobile number",
+    "continue_cta": "CONTINUE",
+    "terms_prefix": "By continuing, you agree to our ",
+    "terms_link": "Terms of Service",
+    "terms_and": " & ",
+    "privacy_link": "Privacy Policy"
   },
   "home": {
     "deliver_to": "Delivering to",
