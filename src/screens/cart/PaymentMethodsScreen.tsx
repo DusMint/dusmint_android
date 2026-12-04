@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   StatusBar,
   Platform,
+  Linking,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -50,6 +51,35 @@ export const PaymentMethodsScreen: React.FC<Props> = ({ route }) => {
   const navigation = useNavigation<any>();
   const statusBarHeight = Platform.OS === 'android' ? StatusBar.currentHeight || 24 : insets.top;
   const totalRupees = route?.params?.totalRupees || '0';
+  const [installedRecommended, setInstalledRecommended] = useState<SelectedPaymentOption[]>([]);
+  const [installedOtherUpi, setInstalledOtherUpi] = useState<SelectedPaymentOption[]>([]);
+  const [checkedUpi, setCheckedUpi] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const checkApps = async () => {
+      const recResults = await Promise.all(
+        RECOMMENDED_UPI.map(async (opt) => ({
+          opt,
+          ok: opt.upiScheme ? await Linking.canOpenURL(opt.upiScheme).catch(() => false) : false,
+        }))
+      );
+      const otherResults = await Promise.all(
+        OTHER_UPI_APPS.map(async (opt) => ({
+          opt,
+          ok: opt.upiScheme ? await Linking.canOpenURL(opt.upiScheme).catch(() => false) : false,
+        }))
+      );
+      if (!active) return;
+      setInstalledRecommended(recResults.filter((r) => r.ok).map((r) => r.opt));
+      setInstalledOtherUpi(otherResults.filter((r) => r.ok).map((r) => r.opt));
+      setCheckedUpi(true);
+    };
+    checkApps();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const selectOption = (opt: SelectedPaymentOption) => {
     navigation.navigate({
@@ -82,25 +112,32 @@ export const PaymentMethodsScreen: React.FC<Props> = ({ route }) => {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Recommended UPI */}
-        <Text style={styles.sectionTitle}>Recommended</Text>
+        {/* 1. Installed UPI Apps */}
+        <Text style={styles.sectionTitle}>UPI Apps on Your Phone</Text>
         <View style={styles.card}>
-          {RECOMMENDED_UPI.map((opt, idx) => (
-            <TouchableOpacity
-              key={opt.id}
-              activeOpacity={0.75}
-              onPress={() => selectOption(opt)}
-              style={[styles.row, idx !== RECOMMENDED_UPI.length - 1 && styles.rowDivider]}
-            >
-              <View style={styles.rowLeft}>
-                <View style={styles.iconBox}>
-                  <Ionicons name="logo-google" size={18} color="#047A36" />
+          {checkedUpi && installedRecommended.length === 0 && installedOtherUpi.length === 0 ? (
+            <View style={styles.emptyUpiRow}>
+              <Ionicons name="alert-circle-outline" size={18} color="#64748B" />
+              <Text style={styles.emptyUpiText}>No UPI apps found on this device</Text>
+            </View>
+          ) : (
+            [...installedRecommended, ...installedOtherUpi].map((opt, idx, arr) => (
+              <TouchableOpacity
+                key={opt.id}
+                activeOpacity={0.75}
+                onPress={() => selectOption(opt)}
+                style={[styles.row, idx !== arr.length - 1 && styles.rowDivider]}
+              >
+                <View style={styles.rowLeft}>
+                  <View style={styles.iconBox}>
+                    <Ionicons name="flash-outline" size={18} color="#047A36" />
+                  </View>
+                  <Text style={styles.rowLabel}>{opt.label}</Text>
                 </View>
-                <Text style={styles.rowLabel}>{opt.label}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#64748B" />
-            </TouchableOpacity>
-          ))}
+                <Ionicons name="chevron-forward" size={18} color="#64748B" />
+              </TouchableOpacity>
+            ))
+          )}
         </View>
 
         {/* 2. Cards */}
@@ -309,5 +346,17 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 12.5,
     color: '#047A36',
+  },
+  emptyUpiRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 16,
+  },
+  emptyUpiText: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 13.5,
+    color: '#64748B',
   },
 });

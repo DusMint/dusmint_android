@@ -49,8 +49,8 @@ export const CartAppBar: React.FC<Props> = ({
             style={styles.shareBtn}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Ionicons name="share-social-outline" size={18} color="#0F172A" />
-            <Text style={styles.shareText}>Share</Text>
+            <Ionicons name="share-social-outline" size={15} color="#0F172A" />
+            <Text style={styles.shareText}>Share Cart</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -101,16 +101,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    paddingHorizontal: 4,
+    paddingVertical: 4,
   },
   shareText: {
-    fontFamily: 'PlusJakartaSans-SemiBold',
-    fontSize: 12.5,
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 14,
     color: '#0F172A',
   },
   clearBtn: {

@@ -18,7 +18,7 @@ interface Props {
   isLoading?: boolean;
   savedAddress?: SavedAddressItem | null;
   receiverDistanceKm?: number | null;
-  selectedPaymentLabel?: string;
+  selectedPaymentLabel?: string | null;
   onSelectPaymentMethod?: () => void;
   onChangeAddress?: () => void;
   onAddAddress?: () => void;
@@ -32,7 +32,7 @@ export const CartBottomBar: React.FC<Props> = ({
   isLoading = false,
   savedAddress,
   receiverDistanceKm,
-  selectedPaymentLabel = 'Google Pay UPI',
+  selectedPaymentLabel,
   onSelectPaymentMethod,
   onChangeAddress,
   onAddAddress,
@@ -136,47 +136,72 @@ export const CartBottomBar: React.FC<Props> = ({
 
       {savedAddress ? <View style={styles.divider} /> : null}
 
-      {/* Row 2: PAY USING selector on Left, Place Order with Total on Right (Blinkit SS3) */}
+      {/* Row 2: PAY USING selector (or Total + View Bill if no UPI/payment selected) */}
       <View style={styles.bottomRow}>
-        <TouchableOpacity
-          onPress={onSelectPaymentMethod}
-          activeOpacity={0.75}
-          style={styles.payUsingCol}
-        >
-          <View style={styles.payUsingTop}>
-            <View style={styles.payIconBox}>
-              <Ionicons name="wallet-outline" size={14} color="#047A36" />
+        {selectedPaymentLabel ? (
+          <TouchableOpacity
+            onPress={onSelectPaymentMethod}
+            activeOpacity={0.75}
+            style={styles.payUsingCol}
+          >
+            <View style={styles.payUsingTop}>
+              <View style={styles.payIconBox}>
+                <Ionicons name="wallet-outline" size={14} color="#047A36" />
+              </View>
+              <Text style={styles.payUsingLabel}>PAY USING</Text>
+              <Ionicons name="caret-up" size={11} color="#475569" />
             </View>
-            <Text style={styles.payUsingLabel}>PAY USING</Text>
-            <Ionicons name="caret-up" size={11} color="#475569" />
+            <Text style={styles.payMethodName} numberOfLines={1}>
+              {selectedPaymentLabel}
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.priceCol}>
+            <View style={styles.priceRowInline}>
+              <Text style={styles.priceText}>₹{totalRupees}</Text>
+              <View style={styles.totalBadge}>
+                <Text style={styles.totalBadgeText}>TOTAL</Text>
+              </View>
+            </View>
+            {onViewDetailedBill ? (
+              <TouchableOpacity
+                onPress={onViewDetailedBill}
+                style={styles.viewBillRow}
+                activeOpacity={0.7}
+                hitSlop={{ top: 6, bottom: 6, left: 4, right: 6 }}
+              >
+                <Text style={styles.viewBillText}>View Detailed Bill</Text>
+                <Ionicons name="chevron-down" size={12} color="#047A36" />
+              </TouchableOpacity>
+            ) : null}
           </View>
-          <Text style={styles.payMethodName} numberOfLines={1}>
-            {selectedPaymentLabel}
-          </Text>
-        </TouchableOpacity>
+        )}
 
         {savedAddress ? (
           <TouchableOpacity
             style={[
               styles.actionBtn,
+              { flex: 1.25, paddingVertical: 13, paddingHorizontal: 18 },
               hasOutOfStock && styles.disabledBtn,
             ]}
-            onPress={onProceedToPay}
+            onPress={selectedPaymentLabel ? onProceedToPay : onSelectPaymentMethod}
             disabled={hasOutOfStock || isLoading}
             activeOpacity={0.85}
           >
             {isLoading ? (
               <ActivityIndicator color="#FFFFFF" size="small" />
-            ) : (
+            ) : selectedPaymentLabel ? (
               <View style={styles.placeOrderInner}>
-                <View style={styles.placeOrderPriceCol}>
-                  <Text style={styles.placeOrderPrice}>₹{totalRupees}</Text>
-                  <Text style={styles.placeOrderTotalLabel}>TOTAL</Text>
-                </View>
+                <Text style={styles.placeOrderPrice}>₹{totalRupees}</Text>
                 <View style={styles.placeOrderCtaRow}>
                   <Text style={styles.actionBtnText}>Place Order</Text>
                   <Ionicons name="caret-forward" size={14} color="#FFFFFF" />
                 </View>
+              </View>
+            ) : (
+              <View style={styles.placeOrderCtaRow}>
+                <Text style={styles.actionBtnText}>Add Payment Method</Text>
+                <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
               </View>
             )}
           </TouchableOpacity>
@@ -343,29 +368,35 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   placeOrderInner: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 14,
   },
   placeOrderPriceCol: {
+    justifyContent: 'center',
     alignItems: 'flex-start',
   },
   placeOrderPrice: {
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 15,
     color: '#FFFFFF',
-    lineHeight: 18,
+    lineHeight: 17,
+    includeFontPadding: false,
   },
   placeOrderTotalLabel: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 9.5,
     color: '#DCFCE7',
     letterSpacing: 0.4,
+    lineHeight: 12,
+    includeFontPadding: false,
+    marginTop: 1,
   },
   placeOrderCtaRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
   },
   priceRowInline: {

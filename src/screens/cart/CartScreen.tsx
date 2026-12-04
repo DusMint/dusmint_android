@@ -226,7 +226,29 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     label: string;
     mode: string;
     upiScheme?: string;
-  }>({ id: 'gpay', label: 'Google Pay UPI', mode: 'upi', upiScheme: 'tez://upi/pay' });
+  } | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    const detectDefaultUpi = async () => {
+      const candidates = [
+        { id: 'gpay', label: 'Google Pay UPI', mode: 'upi', upiScheme: 'tez://upi/pay' },
+        { id: 'paytm', label: 'Paytm UPI', mode: 'upi', upiScheme: 'paytmmp://pay' },
+        { id: 'amazonpay', label: 'Amazon Pay UPI', mode: 'upi', upiScheme: 'amazonpay://pay' },
+      ];
+      for (const c of candidates) {
+        const ok = await Linking.canOpenURL(c.upiScheme).catch(() => false);
+        if (ok && active) {
+          setSelectedPaymentMethod((prev) => prev || c);
+          return;
+        }
+      }
+    };
+    detectDefaultUpi();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   React.useEffect(() => {
     const incomingMethod = (route?.params as any)?.selectedPaymentMethod;
@@ -246,6 +268,12 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const handleProceedToPay = async () => {
+    if (!selectedPaymentMethod) {
+      navigation.navigate('PaymentMethods', {
+        totalRupees: Math.round(bill.grandTotalPaise / 100),
+      });
+      return;
+    }
     setIsProcessing(true);
     try {
       const res: any = await (dusmintApi as any).post?.('/dusmint/orders', {
@@ -263,22 +291,29 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
         receiverDetails: receiver || null,
       });
 
-      if (selectedPaymentMethod.mode === 'upi' && res?.upiIntentUrl) {
-        const canOpen = await Linking.canOpenURL(res.upiIntentUrl).catch(() => false);
-        if (canOpen) {
-          await Linking.openURL(res.upiIntentUrl);
-        }
-      }
+      if (selectedPaymentMethod.mode === 'upi') {
+        const amountRs = (bill.grandTotalPaise / 100).toFixed(2);
+        const rawIntent =
+          res?.upiIntentUrl ||
+          `upi://pay?pa=${encodeURIComponent('anga9763826.rzp@rxairtel')}&pn=${encodeURIComponent('RIKSHO')}&am=${amountRs}&cu=INR&tn=${encodeURIComponent('DusMint Order')}`;
 
-      navigation.navigate('SlotAndAddress', {
-        bill,
-        grandTotalPaise: bill.grandTotalPaise,
-      });
-    } catch {
-      navigation.navigate('SlotAndAddress', {
-        bill,
-        grandTotalPaise: bill.grandTotalPaise,
-      });
+        const targetUrl = selectedPaymentMethod.upiScheme
+          ? rawIntent.replace(/^upi:\/\/pay/, selectedPaymentMethod.upiScheme)
+          : rawIntent;
+
+        const canOpenSpecific = await Linking.canOpenURL(targetUrl).catch(() => false);
+        if (canOpenSpecific) {
+          await Linking.openURL(targetUrl);
+        } else {
+          await Linking.openURL(rawIntent).catch(() => {
+            Alert.alert('UPI App Not Found', `Please install ${selectedPaymentMethod.label} or choose another payment method.`);
+          });
+        }
+      } else if (selectedPaymentMethod.mode === 'upi_on_delivery') {
+        Alert.alert('Order Placed!', `Your Pay on Delivery order ${res?.orderCode || ''} has been placed.`);
+      }
+    } catch (err: any) {
+      Alert.alert('Order Error', err?.message || 'Could not place order. Please try again.');
     } finally {
       setIsProcessing(false);
     }
@@ -413,11 +448,11 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             hasOutOfStock={hasOutOfStock}
             isLoading={isProcessing}
             receiverDistanceKm={receiverDistanceKm}
-            selectedPaymentLabel={selectedPaymentMethod.label}
+            selectedPaymentLabel={selectedPaymentMethod?.label || null}
             onSelectPaymentMethod={() =>
               navigation.navigate('PaymentMethods', {
                 totalRupees: Math.round(bill.grandTotalPaise / 100),
-                selectedPaymentId: selectedPaymentMethod.id,
+                selectedPaymentId: selectedPaymentMethod?.id,
               })
             }
             savedAddress={
