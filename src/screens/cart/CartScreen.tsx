@@ -449,6 +449,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             isLoading={isProcessing}
             receiverDistanceKm={receiverDistanceKm}
             selectedPaymentLabel={selectedPaymentMethod?.label || null}
+            selectedPaymentId={selectedPaymentMethod?.id || null}
             onSelectPaymentMethod={() =>
               navigation.navigate('PaymentMethods', {
                 totalRupees: Math.round(bill.grandTotalPaise / 100),

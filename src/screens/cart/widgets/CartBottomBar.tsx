@@ -7,7 +7,9 @@ import {
   ActivityIndicator,
   Platform,
   Animated,
+  Image,
 } from 'react-native';
+import { UPI_ICONS } from '../PaymentMethodsScreen';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { SavedAddressItem } from '../../location/data/locationData';
@@ -19,6 +21,7 @@ interface Props {
   savedAddress?: SavedAddressItem | null;
   receiverDistanceKm?: number | null;
   selectedPaymentLabel?: string | null;
+  selectedPaymentId?: string | null;
   onSelectPaymentMethod?: () => void;
   onChangeAddress?: () => void;
   onAddAddress?: () => void;
@@ -33,6 +36,7 @@ export const CartBottomBar: React.FC<Props> = ({
   savedAddress,
   receiverDistanceKm,
   selectedPaymentLabel,
+  selectedPaymentId,
   onSelectPaymentMethod,
   onChangeAddress,
   onAddAddress,
@@ -146,7 +150,15 @@ export const CartBottomBar: React.FC<Props> = ({
           >
             <View style={styles.payUsingTop}>
               <View style={styles.payIconBox}>
-                <Ionicons name="wallet-outline" size={14} color="#047A36" />
+                {selectedPaymentId && UPI_ICONS[selectedPaymentId] ? (
+                  <Image
+                    source={UPI_ICONS[selectedPaymentId]}
+                    style={{ width: 16, height: 16, borderRadius: 3 }}
+                    resizeMode="contain"
+                  />
+                ) : (
+                  <Ionicons name="wallet-outline" size={14} color="#047A36" />
+                )}
               </View>
               <Text style={styles.payUsingLabel}>PAY USING</Text>
               <Ionicons name="caret-up" size={11} color="#475569" />

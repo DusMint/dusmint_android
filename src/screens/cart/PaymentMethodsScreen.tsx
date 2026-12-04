@@ -8,6 +8,7 @@ import {
   StatusBar,
   Platform,
   Linking,
+  Image,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -29,15 +30,29 @@ interface Props {
   };
 }
 
+export const UPI_ICONS: Record<string, any> = {
+  gpay: require('../../../assets/images/upi/gpay.jpg'),
+  phonepe: require('../../../assets/images/upi/phonepe.webp'),
+  paytm: require('../../../assets/images/upi/paytm.webp'),
+  cred: require('../../../assets/images/upi/cred.png'),
+  whatsapp: require('../../../assets/images/upi/whatsapp.png'),
+  amazonpay: require('../../../assets/images/upi/amazonpay.png'),
+  bhim: require('../../../assets/images/upi/bhim.png'),
+  supermoney: require('../../../assets/images/upi/supermoney.png'),
+};
+
 const RECOMMENDED_UPI: SelectedPaymentOption[] = [
   { id: 'gpay', label: 'Google Pay UPI', mode: 'upi', upiScheme: 'tez://upi/pay' },
+  { id: 'phonepe', label: 'PhonePe UPI', mode: 'upi', upiScheme: 'phonepe://pay' },
   { id: 'paytm', label: 'Paytm UPI', mode: 'upi', upiScheme: 'paytmmp://pay' },
   { id: 'amazonpay', label: 'Amazon Pay UPI', mode: 'upi', upiScheme: 'amazonpay://pay' },
 ];
 
 const OTHER_UPI_APPS: SelectedPaymentOption[] = [
+  { id: 'cred', label: 'CRED Pay', mode: 'upi', upiScheme: 'credpay://upi/pay' },
   { id: 'whatsapp', label: 'WhatsApp UPI', mode: 'upi', upiScheme: 'whatsapp://pay' },
-  { id: 'supermoney', label: 'Supermoney UPI', mode: 'upi', upiScheme: 'upi://pay' },
+  { id: 'bhim', label: 'BHIM UPI', mode: 'upi', upiScheme: 'bhim://upi/pay' },
+  { id: 'supermoney', label: 'Super.money UPI', mode: 'upi', upiScheme: 'upi://pay' },
 ];
 
 const WALLETS: SelectedPaymentOption[] = [
@@ -130,7 +145,11 @@ export const PaymentMethodsScreen: React.FC<Props> = ({ route }) => {
               >
                 <View style={styles.rowLeft}>
                   <View style={styles.iconBox}>
-                    <Ionicons name="flash-outline" size={18} color="#047A36" />
+                    {UPI_ICONS[opt.id] ? (
+                      <Image source={UPI_ICONS[opt.id]} style={styles.upiIconImg} resizeMode="contain" />
+                    ) : (
+                      <Ionicons name="flash-outline" size={18} color="#047A36" />
+                    )}
                   </View>
                   <Text style={styles.rowLabel}>{opt.label}</Text>
                 </View>
@@ -336,6 +355,12 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  upiIconImg: {
+    width: 24,
+    height: 24,
+    borderRadius: 4,
   },
   rowLabel: {
     fontFamily: 'PlusJakartaSans-Medium',
