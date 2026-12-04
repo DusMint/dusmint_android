@@ -20,6 +20,8 @@ export interface CartStickyBarProps {
   style?: ViewStyle;
 }
 
+let hasPlayedCartEntrance = false;
+
 export const CartStickyBar: React.FC<CartStickyBarProps> = ({
   totalItems: propTotalItems,
   totalPaise: propTotalPaise,
@@ -51,31 +53,26 @@ export const CartStickyBar: React.FC<CartStickyBarProps> = ({
 
   const bounceAnim = useRef(new Animated.Value(1)).current;
   const riseAnim = useRef(new Animated.Value(0)).current;
-  const expandAnim = useRef(new Animated.Value(0)).current;
+  const expandAnim = useRef(new Animated.Value(hasPlayedCartEntrance ? 1 : 0)).current;
   const prevItemsCount = useRef(totalItems);
 
   const isFocused = useIsFocused();
 
   useEffect(() => {
-    if (isFocused && totalItems > 0) {
-      riseAnim.setValue(0);
+    if (isFocused && totalItems > 0 && !hasPlayedCartEntrance) {
+      hasPlayedCartEntrance = true;
       expandAnim.setValue(0);
       Animated.sequence([
-        Animated.timing(riseAnim, {
-          toValue: 1,
-          duration: 620,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
+        Animated.delay(1000),
         Animated.timing(expandAnim, {
           toValue: 1,
-          duration: 340,
+          duration: 360,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
       ]).start();
     }
-  }, [isFocused]);
+  }, [isFocused, totalItems > 0]);
 
   useEffect(() => {
     if (isRemoveRevealed) {
@@ -107,7 +104,7 @@ export const CartStickyBar: React.FC<CartStickyBarProps> = ({
 
   const translateY = riseAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [60, 0],
+    outputRange: [18, 0],
   });
   const animatedScaleX = expandAnim.interpolate({
     inputRange: [0, 1],
@@ -128,33 +125,21 @@ export const CartStickyBar: React.FC<CartStickyBarProps> = ({
   });
   const lastItemThumb = last2Items[0]?.item?.photoUrl;
 
+  const riseOpacity = riseAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1],
+  });
+
   return (
     <Animated.View
       style={[
         styles.container,
         style,
         {
-          opacity: riseAnim,
-          transform: [{ translateY }, { scale: bounceAnim }],
+          transform: [{ scale: bounceAnim }],
         },
       ]}
     >
-      {/* Crisp un-stretched circular icon of the very last item during rise */}
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.riseCircle, { opacity: circleOpacity }]}
-      >
-        {lastItemThumb ? (
-          <Image
-            source={{ uri: lastItemThumb }}
-            style={styles.riseCircleImg}
-            resizeMode="cover"
-          />
-        ) : (
-          <Ionicons name="bag-handle" size={22} color="#FFFFFF" />
-        )}
-      </Animated.View>
-
       <Animated.View
         style={[
           styles.pillWrapper,
@@ -252,6 +237,22 @@ export const CartStickyBar: React.FC<CartStickyBarProps> = ({
             </Animated.View>
           </TouchableOpacity>
         </Animated.View>
+      </Animated.View>
+
+      {/* Crisp un-stretched circular icon of the very last item during rise (rendered on top) */}
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.riseCircle, { opacity: circleOpacity }]}
+      >
+        {lastItemThumb ? (
+          <Image
+            source={{ uri: lastItemThumb }}
+            style={styles.riseCircleImg}
+            resizeMode="cover"
+          />
+        ) : (
+          <Ionicons name="bag-handle" size={22} color="#FFFFFF" />
+        )}
       </Animated.View>
     </Animated.View>
   );

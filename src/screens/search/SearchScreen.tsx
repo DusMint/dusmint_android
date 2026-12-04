@@ -195,7 +195,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
         </TouchableOpacity>
 
         <View style={styles.inputWrapper}>
-          <Ionicons name="search" size={19} color="#64748B" />
+          <Ionicons name="search" size={19} color="#047A36" />
           <TextInput
             style={styles.input}
             placeholder="Search groceries, sabzi, dairy..."
