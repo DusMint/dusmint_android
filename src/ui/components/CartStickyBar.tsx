@@ -7,8 +7,10 @@ import {
   Image,
   ViewStyle,
   Animated,
+  Easing,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useIsFocused } from '@react-navigation/native';
 import { useCartStore } from '../../state/useCartStore';
 
 export interface CartStickyBarProps {
@@ -48,7 +50,32 @@ export const CartStickyBar: React.FC<CartStickyBarProps> = ({
   };
 
   const bounceAnim = useRef(new Animated.Value(1)).current;
+  const riseAnim = useRef(new Animated.Value(0)).current;
+  const expandAnim = useRef(new Animated.Value(0)).current;
   const prevItemsCount = useRef(totalItems);
+
+  const isFocused = useIsFocused();
+
+  useEffect(() => {
+    if (isFocused && totalItems > 0) {
+      riseAnim.setValue(0);
+      expandAnim.setValue(0);
+      Animated.sequence([
+        Animated.timing(riseAnim, {
+          toValue: 1,
+          duration: 620,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(expandAnim, {
+          toValue: 1,
+          duration: 340,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  }, [isFocused]);
 
   useEffect(() => {
     if (isRemoveRevealed) {
@@ -78,15 +105,67 @@ export const CartStickyBar: React.FC<CartStickyBarProps> = ({
   const last2Items = storeItems.slice(-2).reverse();
   const remainingCount = Math.max(0, storeItems.length - 2);
 
+  const translateY = riseAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [60, 0],
+  });
+  const animatedScaleX = expandAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.22, 1],
+  });
+  const contentOpacity = expandAnim.interpolate({
+    inputRange: [0, 0.45, 1],
+    outputRange: [0, 0, 1],
+  });
+
+  const pillOpacity = expandAnim.interpolate({
+    inputRange: [0, 0.2, 1],
+    outputRange: [0, 1, 1],
+  });
+  const circleOpacity = expandAnim.interpolate({
+    inputRange: [0, 0.25, 1],
+    outputRange: [1, 0, 0],
+  });
+  const lastItemThumb = last2Items[0]?.item?.photoUrl;
+
   return (
     <Animated.View
       style={[
         styles.container,
         style,
-        { transform: [{ scale: bounceAnim }] },
+        {
+          opacity: riseAnim,
+          transform: [{ translateY }, { scale: bounceAnim }],
+        },
       ]}
     >
-      <View style={styles.pillWrapper}>
+      {/* Crisp un-stretched circular icon of the very last item during rise */}
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.riseCircle, { opacity: circleOpacity }]}
+      >
+        {lastItemThumb ? (
+          <Image
+            source={{ uri: lastItemThumb }}
+            style={styles.riseCircleImg}
+            resizeMode="cover"
+          />
+        ) : (
+          <Ionicons name="bag-handle" size={22} color="#FFFFFF" />
+        )}
+      </Animated.View>
+
+      <Animated.View
+        style={[
+          styles.pillWrapper,
+          {
+            width: 302,
+            alignSelf: 'center',
+            opacity: pillOpacity,
+            transform: [{ scaleX: animatedScaleX }],
+          },
+        ]}
+      >
         {/* Revealed Remove Button on Slide */}
         <TouchableOpacity
           activeOpacity={0.85}
@@ -143,19 +222,19 @@ export const CartStickyBar: React.FC<CartStickyBarProps> = ({
                   </View>
                 ))}
                 {remainingCount > 0 && (
-                  <View style={[styles.thumbWrap, styles.moreBadge, { marginLeft: -12 }]}>
+                  <Animated.View style={[styles.thumbWrap, styles.moreBadge, { marginLeft: -12, opacity: contentOpacity }]}>
                     <Text style={styles.moreBadgeText}>+{remainingCount}</Text>
-                  </View>
+                  </Animated.View>
                 )}
               </View>
 
-              <Text style={styles.summaryText} numberOfLines={1}>
-                {totalItems} {totalItems === 1 ? 'item' : 'items'} • ₹{totalRupees}
-              </Text>
+              <Animated.Text style={[styles.summaryText, { opacity: contentOpacity }]} numberOfLines={1}>
+                {totalItems} {totalItems === 1 ? 'item' : 'items'}
+              </Animated.Text>
             </View>
 
             {/* Right: Crisp White View Cart Pill + Cross Trigger */}
-            <View style={styles.rightGroup}>
+            <Animated.View style={[styles.rightGroup, { opacity: contentOpacity }]}>
               <View style={styles.viewCartPill}>
                 <Text style={styles.viewCartText}>View Cart</Text>
                 <Ionicons name="arrow-forward" size={13} color="#047A36" />
@@ -170,10 +249,10 @@ export const CartStickyBar: React.FC<CartStickyBarProps> = ({
               >
                 <Ionicons name="close" size={16} color="#FFFFFF" />
               </TouchableOpacity>
-            </View>
+            </Animated.View>
           </TouchableOpacity>
         </Animated.View>
-      </View>
+      </Animated.View>
     </Animated.View>
   );
 };
@@ -182,6 +261,26 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  riseCircle: {
+    position: 'absolute',
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: '#047A36',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    zIndex: 10,
+    elevation: 8,
+  },
+  riseCircleImg: {
+    width: '100%',
+    height: '100%',
   },
   pillWrapper: {
     position: 'relative',
