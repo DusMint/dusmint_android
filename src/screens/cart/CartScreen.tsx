@@ -8,6 +8,8 @@ import {
   StatusBar,
   Alert,
   Animated,
+  Share,
+  Linking,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -219,15 +221,67 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     ]).start();
   };
 
-  const handleProceedToPay = () => {
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<{
+    id: string;
+    label: string;
+    mode: string;
+    upiScheme?: string;
+  }>({ id: 'gpay', label: 'Google Pay UPI', mode: 'upi', upiScheme: 'tez://upi/pay' });
+
+  React.useEffect(() => {
+    const incomingMethod = (route?.params as any)?.selectedPaymentMethod;
+    if (incomingMethod) {
+      setSelectedPaymentMethod(incomingMethod);
+    }
+  }, [(route?.params as any)?.selectedPaymentMethod]);
+
+  const handleShareCart = async () => {
+    const lines = items.map(
+      (i) => `• ${i.item.nameEn} x${i.quantity} (₹${Math.round((i.item.pricePaise * i.quantity) / 100)})`
+    );
+    const totalRs = Math.round(bill.grandTotalPaise / 100);
+    await Share.share({
+      message: `My DusMint Cart (₹${totalRs}):\n${lines.join('\n')}`,
+    }).catch(() => {});
+  };
+
+  const handleProceedToPay = async () => {
     setIsProcessing(true);
-    setTimeout(() => {
-      setIsProcessing(false);
+    try {
+      const res: any = await (dusmintApi as any).post?.('/dusmint/orders', {
+        clusterId: (activeSavedAddress as any)?.clusterId || '30ed6f87-45ec-484c-9a49-d70166473aa2',
+        deliverySlotId: 'asap',
+        addressId: activeSavedAddress?.id || '',
+        items: items.map((i) => ({
+          itemId: i.item.id,
+          vendorId: i.item.vendorId,
+          quantity: i.quantity,
+        })),
+        paymentMode: selectedPaymentMethod.mode,
+        tipAmount: Math.round(tipPaise / 100),
+        distanceKm: receiverDistanceKm ?? 2.5,
+        receiverDetails: receiver || null,
+      });
+
+      if (selectedPaymentMethod.mode === 'upi' && res?.upiIntentUrl) {
+        const canOpen = await Linking.canOpenURL(res.upiIntentUrl).catch(() => false);
+        if (canOpen) {
+          await Linking.openURL(res.upiIntentUrl);
+        }
+      }
+
       navigation.navigate('SlotAndAddress', {
         bill,
         grandTotalPaise: bill.grandTotalPaise,
       });
-    }, 400);
+    } catch {
+      navigation.navigate('SlotAndAddress', {
+        bill,
+        grandTotalPaise: bill.grandTotalPaise,
+      });
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
@@ -238,6 +292,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
       <CartAppBar
         onBackPress={() => navigation.goBack()}
         onClearCart={items.length > 0 ? handleClearCart : undefined}
+        onSharePress={items.length > 0 ? handleShareCart : undefined}
         showTrustBanner={items.length > 0}
       />
 
@@ -358,6 +413,13 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             hasOutOfStock={hasOutOfStock}
             isLoading={isProcessing}
             receiverDistanceKm={receiverDistanceKm}
+            selectedPaymentLabel={selectedPaymentMethod.label}
+            onSelectPaymentMethod={() =>
+              navigation.navigate('PaymentMethods', {
+                totalRupees: Math.round(bill.grandTotalPaise / 100),
+                selectedPaymentId: selectedPaymentMethod.id,
+              })
+            }
             savedAddress={
               receiver
                 ? {
