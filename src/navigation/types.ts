@@ -37,9 +37,10 @@ export type RootStackParamList = {
     initialSearchQuery?: string;
   };
   Search: undefined;
-  Cart: { selectedReceiver?: any } | undefined;
+  Cart: { selectedReceiver?: any; selectedPaymentMethod?: any } | undefined;
   Coupons: undefined;
   ReceiverLocation: { initialReceiver?: any } | undefined;
+  PaymentMethods: { totalRupees?: string | number; selectedPaymentId?: string } | undefined;
   Wishlist: undefined;
   SlotAndAddress?: {
     bill?: BillSummary;
