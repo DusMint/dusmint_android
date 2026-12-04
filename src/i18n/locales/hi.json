@@ -56,5 +56,19 @@
     "delivery_otp_label": "राइडर को यह 4-अंकों का कोड बताएं",
     "scan_seal_btn": "थैला खोलने के लिए सील QR स्कैन करें",
     "report_problem": "तौल या गुणवत्ता में समस्या दर्ज करें"
+  },
+  "coming_soon": {
+    "headline_line1": "COMING SOON",
+    "headline_line2": "TO YOUR",
+    "headline_line3": "NEIGHBOURHOOD",
+    "headline_full": "Coming soon to your neighbourhood",
+    "medical_subline": "DusMint Pharmacy is live in select areas. We're getting to yours soon.",
+    "request_cta": "Request Medical in your area",
+    "request_sent": "Request sent. We'll let you know",
+    "request_error": "Couldn't send request. Please try again.",
+    "shop_groceries_instead": "Shop groceries instead",
+    "need_help": "Need help?",
+    "unserviceable_title": "Unserviceable area",
+    "current_location_fallback": "Your current location"
   }
 }

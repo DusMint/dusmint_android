@@ -29,7 +29,7 @@ const CATEGORY_ACCENT_COLORS: Record<string, string> = {
   dairy: '#0369A1',
   meat: '#B91C1C',
   restaurant: '#C2410C',
-  medicine: '#0F766E',
+  medicine: '#0F6B5C',
 };
 
 interface StoreTypeStripProps {
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   activeUnderline: {
     position: 'absolute',
     bottom: 0,
-    height: 2.5,
+    height: 2,
     borderRadius: 2,
     backgroundColor: '#047A36',
     zIndex: 2,

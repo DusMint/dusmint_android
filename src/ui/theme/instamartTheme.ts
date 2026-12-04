@@ -40,6 +40,28 @@ export const InstamartColors = {
   priceRed: '#D32F2F',
 } as const;
 
+export const CategoryComingSoonColors = {
+  darkTeal: '#0F6B5C',
+  primaryButton: '#0E8A72',
+  greenAccent: '#1BAA8C',
+  text: '#10302B',
+  secondaryText: '#5B6F6B',
+  border: '#E6EEEC',
+  headlineGrey: '#B9C3C0',
+  background: '#FFFFFF',
+  skylineSoft: '#EEF2F1',
+  skylineLight: '#F1F5F4',
+  mapPin: '#D5DDDB',
+  boxBody: '#0F6B5C',
+  boxLid: '#0A5A4C',
+  scooter: '#2FC4A2',
+  jacket: '#1BAA8C',
+  seat: '#0A4F44',
+  wheel: '#1F2D2A',
+  wheelHub: '#C9D3D0',
+  headlight: '#FFE27A',
+} as const;
+
 export const InstamartRadii = {
   card: 14,
   tile: 16,
