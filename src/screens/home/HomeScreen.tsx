@@ -41,10 +41,11 @@ import { StoreArchCards } from './widgets/StoreArchCards';
 import { ZomatoShopCard } from './widgets/ZomatoShopCard';
 import { BrandBannerCarousel } from './widgets/BrandBannerCarousel';
 import { FreeDeliveryStrip } from './widgets/FreeDeliveryStrip';
-import { MedicalComingSoonView } from './widgets/MedicalComingSoonView';
+import { CategoryComingSoon } from '../../components/CategoryComingSoon';
 import {
   ENABLE_LIVE_MEDICINE_ORDERS,
   isMedicineOnlyShop,
+  resolveIsMedicalServiceable,
 } from '../../config/features';
 
 // Data
@@ -102,6 +103,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
   const scrollY = useRef(new Animated.Value(0)).current;
 
+  const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isVegOnly = useAuthStore((s) => s.isVegOnly);
   const isOffline = useNetworkStore((s) => s.isOffline);
@@ -112,9 +114,6 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const [selectedStoreType, setSelectedStoreType] = useState<string>('vegetables_fruits');
   const [activeFilter, setActiveFilter] = useState<'none' | 'fast' | 'rating' | 'offers' | 'veg'>('none');
   const [sortBy, setSortBy] = useState<'default' | 'speed' | 'rating' | 'distance'>('default');
-
-  const isMedicalComingSoon =
-    selectedStoreType === 'medicine' && !ENABLE_LIVE_MEDICINE_ORDERS;
 
   // Cart Store State
   const totalItemsCount = useCartStore((s) => s.getTotalItemsCount());
@@ -130,6 +129,8 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const storePincode = useLocationStore((s) => s.pincode);
   const hasPermission = useLocationStore((s) => s.hasPermission);
   const currentAddress = useLocationStore((s) => s.currentAddress);
+  const currentCluster = useLocationStore((s) => s.currentCluster);
+  const isCheckingServiceability = useLocationStore((s) => s.isCheckingServiceability);
 
   const locationLabel = currentAddress?.label
     ? currentAddress.label.charAt(0).toUpperCase() + currentAddress.label.slice(1)
@@ -216,6 +217,18 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   }, [shops, selectedStoreType, selectedCategory, activeFilter, sortBy, isVegOnly]);
 
   const [isLoadingStores, setIsLoadingStores] = useState(true);
+
+  const isMedicalSelected = selectedStoreType === 'medicine';
+  const isMedicalLoading =
+    isMedicalSelected && (isLoadingStores || isCheckingServiceability);
+  // TODO: Replace/pass your cluster-level `medicalServiceable` flag from backend serviceability API
+  const isMedicalServiceable = resolveIsMedicalServiceable({
+    hasLiveMedicalShops: filteredShops.length > 0,
+    clusterMedicalServiceable: (currentCluster as { medicalServiceable?: boolean } | null)
+      ?.medicalServiceable,
+  });
+  const isMedicalComingSoon =
+    isMedicalSelected && !isMedicalLoading && !isMedicalServiceable;
 
   const loadShops = useCallback(async () => {
     try {
@@ -400,6 +413,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         contentContainerStyle={[
           styles.scrollContent,
           { paddingTop: HEADER_MAX_HEIGHT },
+          isMedicalComingSoon && { paddingBottom: 0, backgroundColor: '#FFFFFF', flexGrow: 1 },
         ]}
       >
         {/* 0. Myntra-style Main Store Category Strip */}
@@ -408,27 +422,44 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           onSelectType={setSelectedStoreType}
         />
 
-              {/* 1. What's On Your Mind (Hidden when Medical is in Coming Soon mode) */ }
-              {
-                !isMedicalComingSoon && (
-                  <CategoryChips
-                    selectedCategoryId={selectedCategory}
-                    selectedStoreType={selectedStoreType}
-                    isVegOnly={isVegOnly}
-                    showViewAllTile
-                    onSelectProduceItem={(item) =>
-                      navigation.navigate('CategoryShops', {
-                        categoryId: item.id,
-                        title: item.label,
-                      })
-                    }
-        onViewAllPress={() => setShowAllCategoriesSheet(true)}
+        {/* 1. What's On Your Mind (Hidden on Medical loading / Coming Soon state) */}
+        {!(isMedicalSelected && (!isMedicalServiceable || isMedicalLoading)) && (
+          <CategoryChips
+            selectedCategoryId={selectedCategory}
+            selectedStoreType={selectedStoreType}
+            isVegOnly={isVegOnly}
+            showViewAllTile
+            onSelectProduceItem={(item) =>
+              navigation.navigate('CategoryShops', {
+                categoryId: item.id,
+                title: item.label,
+              })
+            }
+            onViewAllPress={() => setShowAllCategoriesSheet(true)}
           />
         )}
 
-        {isMedicalComingSoon ? (
-          <MedicalComingSoonView
-            onExploreGroceries={() => setSelectedStoreType('vegetables_fruits')}
+        {isMedicalLoading ? (
+          <View style={{ paddingTop: 14, backgroundColor: '#FFFFFF', minHeight: 420 }}>
+            <StoreCardSkeleton />
+            <StoreCardSkeleton />
+            <StoreCardSkeleton />
+          </View>
+        ) : isMedicalComingSoon ? (
+          <CategoryComingSoon
+            category="medical"
+            locationData={{
+              userId: user?.id,
+              latitude: userLatitude,
+              longitude: userLongitude,
+              address: displayAddress,
+              pincode: currentAddress?.pincode || storePincode || '',
+              areaName: locality || city || 'Indore',
+            }}
+            topChromeHeight={HEADER_MAX_HEIGHT + 44 + insets.bottom}
+            bottomChromeHeight={86 + (totalItemsCount > 0 ? 64 : 0)}
+            onShopInstead={() => setSelectedStoreType('general_store')}
+            onNeedHelp={() => navigation.navigate('HelpSupport')}
           />
         ) : (
           <>
@@ -645,7 +676,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         )}
 
         {/* Extra bottom padding to scroll completely clear of the floating Zomato bottom bar */}
-        <View style={{ height: 110 }} />
+        {!isMedicalComingSoon && <View style={{ height: 110 }} />}
       </Animated.ScrollView>
 
       {/* Bottom Floating Cart Pill (Only shown when items exist) */}

@@ -30,10 +30,12 @@ import { useWishlistStore } from '../../state/useWishlistStore';
 import { LOCAL_SHOPS } from '../home/data/homeData';
 import { AppTypography, AppTextColors } from '../../ui/theme/appTypography';
 import { subscribeVendorInventory } from '../../services/realtimeInventory';
-import { MedicalComingSoonView } from '../home/widgets/MedicalComingSoonView';
+import { useLocationStore } from '../../state/useLocationStore';
+import { useAuthStore } from '../../state/useAuthStore';
+import { CategoryComingSoon } from '../../components/CategoryComingSoon';
 import {
-  ENABLE_LIVE_MEDICINE_ORDERS,
   isMedicineOnlyShop,
+  resolveIsMedicalServiceable,
 } from '../../config/features';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'VendorShop'>;
@@ -75,7 +77,27 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     };
   }, [vendorId, initialShop]);
 
-  const isMedicineComingSoon = !ENABLE_LIVE_MEDICINE_ORDERS && isMedicineOnlyShop(shop);
+  const user = useAuthStore((s) => s.user);
+  const {
+    userLatitude,
+    userLongitude,
+    userAddress,
+    shortAddress,
+    locality,
+    city,
+    pincode,
+    currentAddress,
+    currentCluster,
+    isCheckingServiceability,
+  } = useLocationStore();
+
+  const isMedicalServiceable = resolveIsMedicalServiceable({
+    hasLiveMedicalShops: true,
+    clusterMedicalServiceable: (currentCluster as { medicalServiceable?: boolean } | null)
+      ?.medicalServiceable,
+  });
+  const isMedicineShop = isMedicineOnlyShop(shop);
+  const isMedicineComingSoon = isMedicineShop && !isCheckingServiceability && !isMedicalServiceable;
 
   // 2. State
   const [items, setItems] = useState<CatalogueItem[]>([]);
@@ -365,10 +387,27 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
         </View>
 
         {/* Search / Catalog OR Medical Coming Soon Showcase */}
-        {isMedicineComingSoon ? (
-          <MedicalComingSoonView
-            shopName={shop.shopName}
-            onExploreGroceries={() => navigation.goBack()}
+        {isMedicineShop && isCheckingServiceability ? (
+          <View style={{ padding: 16 }}>
+            <ProductRowSkeleton />
+            <ProductRowSkeleton />
+            <ProductRowSkeleton />
+          </View>
+        ) : isMedicineComingSoon ? (
+          <CategoryComingSoon
+            category="medical"
+            locationData={{
+              userId: user?.id,
+              latitude: userLatitude,
+              longitude: userLongitude,
+              address: shortAddress || userAddress || shop.addressText || '',
+              pincode: currentAddress?.pincode || pincode || '',
+              areaName: locality || city || shop.areaName || 'Indore',
+            }}
+            topChromeHeight={240}
+            bottomChromeHeight={Math.max(insets.bottom, 20) + 16}
+            onShopInstead={() => navigation.goBack()}
+            onNeedHelp={() => navigation.navigate('HelpSupport')}
           />
         ) : (
           <>

@@ -134,11 +134,11 @@ export const CategoryComingSoon: React.FC<CategoryComingSoonProps> = ({
         Math.max(24, Math.floor((screenWidth - sidePad) * 0.088))
       );
       const computedLineHeight = Math.round(computedHeadline * 1.07);
-      const viewportHeight = Math.max(360, screenHeight - topChromeHeight - bottomChromeHeight);
+      const viewportHeight = Math.max(380, screenHeight - topChromeHeight);
 
-      // Keep crisp 340:300 ratio up to 340x300 while leaving comfortable room for headline + subline + CTA
-      const reservedForTextAndCta = 258;
-      const maxHByViewport = Math.min(300, Math.max(175, viewportHeight - reservedForTextAndCta));
+      // Keep crisp 340:300 ratio up to 340x300 while leaving comfortable room for headline + subline + CTA + links
+      const reservedForTextAndCta = 302 + bottomChromeHeight;
+      const maxHByViewport = Math.min(300, Math.max(155, viewportHeight - reservedForTextAndCta));
       const maxWByScreen = Math.min(340, screenWidth - sidePad);
       const wFromH = Math.round(maxHByViewport * (340 / 300));
       const finalW = Math.min(maxWByScreen, wFromH);
@@ -185,7 +185,7 @@ export const CategoryComingSoon: React.FC<CategoryComingSoonProps> = ({
         styles.root,
         {
           minHeight: availableMinHeight,
-          paddingBottom: bottomChromeHeight + 28,
+          paddingBottom: bottomChromeHeight,
         },
       ]}
     >

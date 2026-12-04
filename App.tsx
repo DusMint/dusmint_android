@@ -9,6 +9,8 @@ import { RootNavigator } from './src/navigation/RootNavigator';
 import { OfflineTopBanner } from './src/ui/components/OfflineTopBanner';
 import { CartDropOverlay } from './src/ui/components/CartDropOverlay';
 import { initNetworkMonitoring } from './src/state/useNetworkStore';
+import { initI18n } from './src/i18n';
+import { useAuthStore } from './src/state/useAuthStore';
 
 // Clamp system font scale between 0.9 and 1.15 to prevent text overflow breaks on small screens (360px)
 // @ts-ignore
@@ -73,6 +75,7 @@ export default function App() {
   });
 
   useEffect(() => {
+    initI18n(useAuthStore.getState().preferredLanguage);
     const cleanup = initNetworkMonitoring();
     return () => cleanup?.();
   }, []);
