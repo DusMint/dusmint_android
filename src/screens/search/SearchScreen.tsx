@@ -8,7 +8,6 @@ import {
   ScrollView,
   Platform,
   StatusBar,
-  Alert,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -88,7 +87,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
   const isMedicalComingSoon =
     selectedStoreType === 'medicine' && !ENABLE_LIVE_MEDICINE_ORDERS;
   const popularSearches =
-    POPULAR_SEARCHES_BY_TYPE[selectedStoreType] ||
+    (!isMedicalComingSoon && POPULAR_SEARCHES_BY_TYPE[selectedStoreType]) ||
     POPULAR_SEARCHES_BY_TYPE.vegetables_fruits;
   const insets = useSafeAreaInsets();
   const isVegOnly = useAuthStore((s) => s.isVegOnly);
@@ -122,8 +121,8 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
                   catSlug === 'fruits' ||
                   nameLower.includes('tomato') ||
                   nameLower.includes('onion')
-                ? 'fresh'
-                : 'groceries';
+                  ? 'fresh'
+                  : 'groceries';
 
             const resolvedShop = resolveProductVendor({
               vendorId: i.vendorId,
@@ -152,7 +151,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
           setLiveProducts(mapped);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
@@ -169,25 +168,25 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
   const matchingShops =
     query.trim().length > 0
       ? LOCAL_SHOPS.filter((s) => {
-          if (!ENABLE_LIVE_MEDICINE_ORDERS && isMedicineOnlyShop(s)) {
-            return false;
-          }
-          const q = query.toLowerCase();
-          return (
-            s.shopName.toLowerCase().includes(q) ||
-            s.category.toLowerCase().includes(q) ||
-            (s.tags && s.tags.some((t) => t.toLowerCase().includes(q)))
-          );
-        })
+        if (!ENABLE_LIVE_MEDICINE_ORDERS && isMedicineOnlyShop(s)) {
+          return false;
+        }
+        const q = query.toLowerCase();
+        return (
+          s.shopName.toLowerCase().includes(q) ||
+          s.category.toLowerCase().includes(q) ||
+          (s.tags && s.tags.some((t) => t.toLowerCase().includes(q)))
+        );
+      })
       : [];
 
   const filteredProducts =
     query.trim().length > 0
       ? liveProducts.filter(
-          (p) =>
-            p.name.toLowerCase().includes(query.toLowerCase()) ||
-            p.category.toLowerCase().includes(query.toLowerCase())
-        )
+        (p) =>
+          p.name.toLowerCase().includes(query.toLowerCase()) ||
+          p.category.toLowerCase().includes(query.toLowerCase())
+      )
       : [];
 
   return (
@@ -247,16 +246,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
                   <TouchableOpacity
                     key={tag}
                     style={styles.pill}
-                    onPress={() => {
-                      if (isMedicalComingSoon) {
-                        Alert.alert(
-                          'Pharmacy Launching Soon',
-                          `${tag} & prescription orders will open soon on DusMint.`
-                        );
-                        return;
-                      }
-                      setQuery(tag);
-                    }}
+                    onPress={() => setQuery(tag)}
                     activeOpacity={0.75}
                   >
                     <Ionicons
@@ -271,38 +261,25 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
               </View>
             </View>
 
-            {/* Section 2: Categories (Exact "What's On Your Mind" Strip) */}
-            <View style={styles.categoriesSection}>
-              <CategoryChips
-                title="What's On Your Mind?"
-                selectedStoreType={selectedStoreType}
-                isVegOnly={isVegOnly}
-                showViewAllTile
-                onSelectProduceItem={(item) => {
-                  if (isMedicalComingSoon) {
-                    Alert.alert(
-                      'Pharmacy Launching Soon',
-                      `${item.label} & medicine categories are launching soon on DusMint.`
-                    );
-                    return;
-                  }
-                  navigation.navigate('CategoryShops', {
-                    categoryId: item.id,
-                    title: item.label,
-                  });
-                }}
-                onViewAllPress={() => {
-                  if (isMedicalComingSoon) {
-                    Alert.alert(
-                      'Pharmacy Launching Soon',
-                      'Medicine & prescription delivery will launch in your area soon.'
-                    );
-                    return;
-                  }
-                  navigation.navigate('WhatsOnYourMind');
-                }}
-              />
+                    {/* Section 2: Categories (Hidden for Medical during Coming Soon mode) */ }
+                    {
+                      !isMedicalComingSoon && (
+                        <View style={styles.categoriesSection}>
+                          <CategoryChips
+                            title="What's On Your Mind?"
+                            selectedStoreType={selectedStoreType}
+                            isVegOnly={isVegOnly}
+                            showViewAllTile
+                            onSelectProduceItem={(item) =>
+                              navigation.navigate('CategoryShops', {
+                                categoryId: item.id,
+                                title: item.label,
+                              })
+                            }
+                  onViewAllPress = {() => navigation.navigate('WhatsOnYourMind')}
+                />
             </View>
+            )}
           </View>
         ) : (
           <View style={styles.resultsContainer}>

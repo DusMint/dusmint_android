@@ -110,19 +110,11 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const [shops, setShops] = useState<VendorShop[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedStoreType, setSelectedStoreType] = useState<string>('vegetables_fruits');
-  const [medicalPreviewTopic, setMedicalPreviewTopic] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<'none' | 'fast' | 'rating' | 'offers' | 'veg'>('none');
   const [sortBy, setSortBy] = useState<'default' | 'speed' | 'rating' | 'distance'>('default');
 
   const isMedicalComingSoon =
     selectedStoreType === 'medicine' && !ENABLE_LIVE_MEDICINE_ORDERS;
-
-  const handleSelectStoreType = useCallback((nextType: string) => {
-    setSelectedStoreType(nextType);
-    if (nextType !== 'medicine') {
-      setMedicalPreviewTopic(null);
-    }
-  }, []);
 
   // Cart Store State
   const totalItemsCount = useCartStore((s) => s.getTotalItemsCount());
@@ -353,7 +345,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           onAddressPress={handleAddressPress}
           onProfilePress={handleProfilePress}
           onBookmarkPress={() => navigation.navigate('Wishlist')}
-        onCartPress={() => navigation.navigate('Cart')}
+          onCartPress={() => navigation.navigate('Cart')}
           onSearchPress={() => navigation.navigate('Search' as any, { selectedStoreType })}
           onVoicePress={() => navigation.navigate('SmartFeed', { autoStartVoice: true })}
         />
@@ -413,33 +405,30 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         {/* 0. Myntra-style Main Store Category Strip */}
         <StoreTypeStrip
           selectedType={selectedStoreType}
-          onSelectType={handleSelectStoreType}
+          onSelectType={setSelectedStoreType}
         />
 
-        {/* 1. What's On Your Mind (Dynamic Subcategories per Main Category) */}
-        <CategoryChips
-          title={isMedicalComingSoon ? 'Upcoming Medicine Categories' : undefined}
-          selectedCategoryId={selectedCategory}
-          selectedStoreType={selectedStoreType}
-          isVegOnly={isVegOnly}
-          showViewAllTile
-          onSelectProduceItem={(item) => {
-            if (isMedicalComingSoon) {
-              setMedicalPreviewTopic(item.label);
-              return;
-            }
-            navigation.navigate('CategoryShops', {
-              categoryId: item.id,
-              title: item.label,
-            });
-          }}
-          onViewAllPress={() => setShowAllCategoriesSheet(true)}
-        />
+              {/* 1. What's On Your Mind (Hidden when Medical is in Coming Soon mode) */ }
+              {
+                !isMedicalComingSoon && (
+                  <CategoryChips
+                    selectedCategoryId={selectedCategory}
+                    selectedStoreType={selectedStoreType}
+                    isVegOnly={isVegOnly}
+                    showViewAllTile
+                    onSelectProduceItem={(item) =>
+                      navigation.navigate('CategoryShops', {
+                        categoryId: item.id,
+                        title: item.label,
+                      })
+                    }
+        onViewAllPress={() => setShowAllCategoriesSheet(true)}
+          />
+        )}
 
         {isMedicalComingSoon ? (
           <MedicalComingSoonView
-            previewTopic={medicalPreviewTopic}
-            onExploreGroceries={() => handleSelectStoreType('vegetables_fruits')}
+            onExploreGroceries={() => setSelectedStoreType('vegetables_fruits')}
           />
         ) : (
           <>
@@ -468,189 +457,189 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
             {/* 4. Tier-1 Quick Commerce "Stores Delivering to You" Feed */}
             <View style={styles.storesSectionContainer}>
-          <View style={styles.storesSectionHeader}>
-            <View style={styles.headerTitleRow}>
-              <Text style={styles.storesSectionTitle}>All Stores</Text>
-              <View style={styles.storeCountBadge}>
-                <Text style={styles.storeCountBadgeText}>
-                  {filteredShops.length} {filteredShops.length === 1 ? 'store' : 'stores'} near you
-                </Text>
+              <View style={styles.storesSectionHeader}>
+                <View style={styles.headerTitleRow}>
+                  <Text style={styles.storesSectionTitle}>All Stores</Text>
+                  <View style={styles.storeCountBadge}>
+                    <Text style={styles.storeCountBadgeText}>
+                      {filteredShops.length} {filteredShops.length === 1 ? 'store' : 'stores'} near you
+                    </Text>
+                  </View>
+                </View>
               </View>
-            </View>
-          </View>
 
-          {/* Quick Filter Horizontal Scroll Bar */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filterPillsScroll}
-            style={styles.filterPillsContainer}
-          >
-            {/* Sort by pill */}
-            <TouchableOpacity
-              style={[
-                styles.filterPill,
-                sortBy !== 'default' && styles.filterPillActive,
-              ]}
-              onPress={() => {
-                setSortBy((prev) =>
-                  prev === 'default'
-                    ? 'speed'
-                    : prev === 'speed'
-                      ? 'rating'
-                      : 'default'
-                );
-              }}
-              activeOpacity={0.8}
-            >
-              <Text
-                style={[
-                  styles.filterPillText,
-                  sortBy !== 'default' && styles.filterPillTextActive,
-                ]}
+              {/* Quick Filter Horizontal Scroll Bar */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterPillsScroll}
+                style={styles.filterPillsContainer}
               >
-                Sort by {sortBy === 'speed' ? '• Speed' : sortBy === 'rating' ? '• Rating' : ''}
-              </Text>
-              <Ionicons
-                name="chevron-down"
-                size={12}
-                color={sortBy !== 'default' ? '#15803D' : '#64748B'}
-                style={{ marginLeft: 3 }}
-              />
-            </TouchableOpacity>
+                {/* Sort by pill */}
+                <TouchableOpacity
+                  style={[
+                    styles.filterPill,
+                    sortBy !== 'default' && styles.filterPillActive,
+                  ]}
+                  onPress={() => {
+                    setSortBy((prev) =>
+                      prev === 'default'
+                        ? 'speed'
+                        : prev === 'speed'
+                          ? 'rating'
+                          : 'default'
+                    );
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text
+                    style={[
+                      styles.filterPillText,
+                      sortBy !== 'default' && styles.filterPillTextActive,
+                    ]}
+                  >
+                    Sort by {sortBy === 'speed' ? '• Speed' : sortBy === 'rating' ? '• Rating' : ''}
+                  </Text>
+                  <Ionicons
+                    name="chevron-down"
+                    size={12}
+                    color={sortBy !== 'default' ? '#15803D' : '#64748B'}
+                    style={{ marginLeft: 3 }}
+                  />
+                </TouchableOpacity>
 
-            {/* Fast Delivery (< 15 mins) */}
-            <TouchableOpacity
-              style={[
-                styles.filterPill,
-                activeFilter === 'fast' && styles.filterPillActive,
-              ]}
-              onPress={() => {
-                setActiveFilter((prev) => (prev === 'fast' ? 'none' : 'fast'));
-              }}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="flash"
-                size={11}
-                color={activeFilter === 'fast' ? '#15803D' : '#64748B'}
-                style={{ marginRight: 4 }}
-              />
-              <Text
-                style={[
-                  styles.filterPillText,
-                  activeFilter === 'fast' && styles.filterPillTextActive,
-                ]}
-              >
-                Under 15 Mins
-              </Text>
-            </TouchableOpacity>
+                {/* Fast Delivery (< 15 mins) */}
+                <TouchableOpacity
+                  style={[
+                    styles.filterPill,
+                    activeFilter === 'fast' && styles.filterPillActive,
+                  ]}
+                  onPress={() => {
+                    setActiveFilter((prev) => (prev === 'fast' ? 'none' : 'fast'));
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name="flash"
+                    size={11}
+                    color={activeFilter === 'fast' ? '#15803D' : '#64748B'}
+                    style={{ marginRight: 4 }}
+                  />
+                  <Text
+                    style={[
+                      styles.filterPillText,
+                      activeFilter === 'fast' && styles.filterPillTextActive,
+                    ]}
+                  >
+                    Under 15 Mins
+                  </Text>
+                </TouchableOpacity>
 
-            {/* Rating 4.8+ */}
-            <TouchableOpacity
-              style={[
-                styles.filterPill,
-                activeFilter === 'rating' && styles.filterPillActive,
-              ]}
-              onPress={() => {
-                setActiveFilter((prev) => (prev === 'rating' ? 'none' : 'rating'));
-              }}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="star"
-                size={11}
-                color={activeFilter === 'rating' ? '#15803D' : '#64748B'}
-                style={{ marginRight: 4 }}
-              />
-              <Text
-                style={[
-                  styles.filterPillText,
-                  activeFilter === 'rating' && styles.filterPillTextActive,
-                ]}
-              >
-                Rating 4.8+
-              </Text>
-            </TouchableOpacity>
+                {/* Rating 4.8+ */}
+                <TouchableOpacity
+                  style={[
+                    styles.filterPill,
+                    activeFilter === 'rating' && styles.filterPillActive,
+                  ]}
+                  onPress={() => {
+                    setActiveFilter((prev) => (prev === 'rating' ? 'none' : 'rating'));
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name="star"
+                    size={11}
+                    color={activeFilter === 'rating' ? '#15803D' : '#64748B'}
+                    style={{ marginRight: 4 }}
+                  />
+                  <Text
+                    style={[
+                      styles.filterPillText,
+                      activeFilter === 'rating' && styles.filterPillTextActive,
+                    ]}
+                  >
+                    Rating 4.8+
+                  </Text>
+                </TouchableOpacity>
 
-            {/* Pure Veg / Mandi Fresh */}
-            <TouchableOpacity
-              style={[
-                styles.filterPill,
-                activeFilter === 'veg' && styles.filterPillActive,
-              ]}
-              onPress={() => {
-                setActiveFilter((prev) => (prev === 'veg' ? 'none' : 'veg'));
-              }}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="leaf"
-                size={11}
-                color={activeFilter === 'veg' ? '#15803D' : '#64748B'}
-                style={{ marginRight: 4 }}
-              />
-              <Text
-                style={[
-                  styles.filterPillText,
-                  activeFilter === 'veg' && styles.filterPillTextActive,
-                ]}
-              >
-                Pure Veg
-              </Text>
-            </TouchableOpacity>
-          </ScrollView>
+                {/* Pure Veg / Mandi Fresh */}
+                <TouchableOpacity
+                  style={[
+                    styles.filterPill,
+                    activeFilter === 'veg' && styles.filterPillActive,
+                  ]}
+                  onPress={() => {
+                    setActiveFilter((prev) => (prev === 'veg' ? 'none' : 'veg'));
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name="leaf"
+                    size={11}
+                    color={activeFilter === 'veg' ? '#15803D' : '#64748B'}
+                    style={{ marginRight: 4 }}
+                  />
+                  <Text
+                    style={[
+                      styles.filterPillText,
+                      activeFilter === 'veg' && styles.filterPillTextActive,
+                    ]}
+                  >
+                    Pure Veg
+                  </Text>
+                </TouchableOpacity>
+              </ScrollView>
 
-          {/* Shops Grid / Cards */}
-          {filteredShops.map((shop) => (
-            <ZomatoShopCard
-              key={shop.id}
-              shop={shop}
-              onPress={(s) =>
-                navigation.navigate('VendorShop', {
-                  vendorId: s.id,
-                  shop: s,
-                })
-              }
-            />
-          ))}
+              {/* Shops Grid / Cards */}
+              {filteredShops.map((shop) => (
+                <ZomatoShopCard
+                  key={shop.id}
+                  shop={shop}
+                  onPress={(s) =>
+                    navigation.navigate('VendorShop', {
+                      vendorId: s.id,
+                      shop: s,
+                    })
+                  }
+                />
+              ))}
 
-          {/* Loading Skeleton */}
-          {isLoadingStores && filteredShops.length === 0 && (
-            <View style={{ paddingTop: 8 }}>
-              <StoreCardSkeleton />
-              <StoreCardSkeleton />
-              <StoreCardSkeleton />
-            </View>
-          )}
+              {/* Loading Skeleton */}
+              {isLoadingStores && filteredShops.length === 0 && (
+                <View style={{ paddingTop: 8 }}>
+                  <StoreCardSkeleton />
+                  <StoreCardSkeleton />
+                  <StoreCardSkeleton />
+                </View>
+              )}
 
-          {/* Empty filter state */}
-          {!isLoadingStores && filteredShops.length === 0 && (
-            <View style={styles.emptyFilterContainer}>
-              <Ionicons
-                name="heart-dislike-outline"
-                size={38}
-                color="#94A3B8"
-                style={{ marginBottom: 10 }}
-              />
-              <Text style={styles.emptyFilterTitle}>No stores in this category 😔</Text>
-              <Text style={styles.emptyFilterSubtitle}>
-                New local partners are joining soon.
-              </Text>
-              <TouchableOpacity
-                style={[styles.resetFilterButton, { backgroundColor: '#047A36' }]}
-                onPress={() => {
-                  setSelectedStoreType('vegetables_fruits');
-                  setSelectedCategory('all');
-                  setActiveFilter('none');
-                  setSortBy('default');
-                }}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.resetFilterButtonText}>Reset All Filters</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+              {/* Empty filter state */}
+              {!isLoadingStores && filteredShops.length === 0 && (
+                <View style={styles.emptyFilterContainer}>
+                  <Ionicons
+                    name="heart-dislike-outline"
+                    size={38}
+                    color="#94A3B8"
+                    style={{ marginBottom: 10 }}
+                  />
+                  <Text style={styles.emptyFilterTitle}>No stores in this category 😔</Text>
+                  <Text style={styles.emptyFilterSubtitle}>
+                    New local partners are joining soon.
+                  </Text>
+                  <TouchableOpacity
+                    style={[styles.resetFilterButton, { backgroundColor: '#047A36' }]}
+                    onPress={() => {
+                      setSelectedStoreType('vegetables_fruits');
+                      setSelectedCategory('all');
+                      setActiveFilter('none');
+                      setSortBy('default');
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.resetFilterButtonText}>Reset All Filters</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
           </>
         )}
@@ -681,7 +670,6 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         onClose={() => setShowAllCategoriesSheet(false)}
         onSelectCategory={(item) => {
           if (isMedicalComingSoon) {
-            setMedicalPreviewTopic(item.label);
             return;
           }
           navigation.navigate('CategoryShops', {
