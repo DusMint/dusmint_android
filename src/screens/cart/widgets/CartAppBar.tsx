@@ -13,12 +13,14 @@ import { Ionicons } from '@expo/vector-icons';
 interface Props {
   onBackPress: () => void;
   onClearCart?: () => void;
+  onSharePress?: () => void;
   showTrustBanner?: boolean;
 }
 
 export const CartAppBar: React.FC<Props> = ({
   onBackPress,
   onClearCart,
+  onSharePress,
   showTrustBanner = false,
 }) => {
   const insets = useSafeAreaInsets();
@@ -40,7 +42,17 @@ export const CartAppBar: React.FC<Props> = ({
           <Text style={styles.headerTitle}>Your Cart</Text>
         </View>
 
-        
+        {onSharePress ? (
+          <TouchableOpacity
+            onPress={onSharePress}
+            activeOpacity={0.75}
+            style={styles.shareBtn}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Ionicons name="share-social-outline" size={18} color="#0F172A" />
+            <Text style={styles.shareText}>Share</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       {/* Attached Trust Banner: flush with top bar, only bottom curved */}
@@ -84,6 +96,22 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: '#0F172A',
     letterSpacing: -0.3,
+  },
+  shareBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  shareText: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 12.5,
+    color: '#0F172A',
   },
   clearBtn: {
     width: 36,

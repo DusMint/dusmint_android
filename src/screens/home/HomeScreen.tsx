@@ -632,7 +632,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         <View
           style={[
             styles.floatingCartContainer,
-            { bottom: Math.max(insets.bottom, 14) + 64 },
+            { bottom: Math.max(insets.bottom, 14) + 76 },
           ]}
         >
           <CartStickyBar

@@ -18,6 +18,8 @@ interface Props {
   isLoading?: boolean;
   savedAddress?: SavedAddressItem | null;
   receiverDistanceKm?: number | null;
+  selectedPaymentLabel?: string;
+  onSelectPaymentMethod?: () => void;
   onChangeAddress?: () => void;
   onAddAddress?: () => void;
   onViewDetailedBill?: () => void;
@@ -30,6 +32,8 @@ export const CartBottomBar: React.FC<Props> = ({
   isLoading = false,
   savedAddress,
   receiverDistanceKm,
+  selectedPaymentLabel = 'Google Pay UPI',
+  onSelectPaymentMethod,
   onChangeAddress,
   onAddAddress,
   onViewDetailedBill,
@@ -132,27 +136,24 @@ export const CartBottomBar: React.FC<Props> = ({
 
       {savedAddress ? <View style={styles.divider} /> : null}
 
-      {/* Row 2: Total Price with inline TOTAL & View Bill on Left, Action Button on Right */}
+      {/* Row 2: PAY USING selector on Left, Place Order with Total on Right (Blinkit SS3) */}
       <View style={styles.bottomRow}>
-        <View style={styles.priceCol}>
-          <View style={styles.priceRowInline}>
-            <Text style={styles.priceText}>₹{totalRupees}</Text>
-            <View style={styles.totalBadge}>
-              <Text style={styles.totalBadgeText}>TOTAL</Text>
+        <TouchableOpacity
+          onPress={onSelectPaymentMethod}
+          activeOpacity={0.75}
+          style={styles.payUsingCol}
+        >
+          <View style={styles.payUsingTop}>
+            <View style={styles.payIconBox}>
+              <Ionicons name="wallet-outline" size={14} color="#047A36" />
             </View>
+            <Text style={styles.payUsingLabel}>PAY USING</Text>
+            <Ionicons name="caret-up" size={11} color="#475569" />
           </View>
-          {onViewDetailedBill ? (
-            <TouchableOpacity
-              onPress={onViewDetailedBill}
-              style={styles.viewBillRow}
-              activeOpacity={0.7}
-              hitSlop={{ top: 6, bottom: 6, left: 4, right: 6 }}
-            >
-              <Text style={styles.viewBillText}>View Detailed Bill</Text>
-              <Ionicons name="chevron-down" size={12} color="#047A36" />
-            </TouchableOpacity>
-          ) : null}
-        </View>
+          <Text style={styles.payMethodName} numberOfLines={1}>
+            {selectedPaymentLabel}
+          </Text>
+        </TouchableOpacity>
 
         {savedAddress ? (
           <TouchableOpacity
@@ -167,10 +168,16 @@ export const CartBottomBar: React.FC<Props> = ({
             {isLoading ? (
               <ActivityIndicator color="#FFFFFF" size="small" />
             ) : (
-              <>
-                <Text style={styles.actionBtnText}>Proceed to Pay</Text>
-                <Ionicons name="arrow-forward" size={16} color="#FFFFFF" style={{ marginLeft: 6 }} />
-              </>
+              <View style={styles.placeOrderInner}>
+                <View style={styles.placeOrderPriceCol}>
+                  <Text style={styles.placeOrderPrice}>₹{totalRupees}</Text>
+                  <Text style={styles.placeOrderTotalLabel}>TOTAL</Text>
+                </View>
+                <View style={styles.placeOrderCtaRow}>
+                  <Text style={styles.actionBtnText}>Place Order</Text>
+                  <Ionicons name="caret-forward" size={14} color="#FFFFFF" />
+                </View>
+              </View>
             )}
           </TouchableOpacity>
         ) : (
@@ -302,6 +309,64 @@ const styles = StyleSheet.create({
   priceCol: {
     justifyContent: 'center',
     flexShrink: 0,
+  },
+  payUsingCol: {
+    flex: 0.9,
+    justifyContent: 'center',
+    paddingRight: 10,
+  },
+  payUsingTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  payIconBox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  payUsingLabel: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 10.5,
+    color: '#64748B',
+    letterSpacing: 0.5,
+  },
+  payMethodName: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 13.5,
+    color: '#0F172A',
+    marginTop: 2,
+  },
+  placeOrderInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 14,
+  },
+  placeOrderPriceCol: {
+    alignItems: 'flex-start',
+  },
+  placeOrderPrice: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 15,
+    color: '#FFFFFF',
+    lineHeight: 18,
+  },
+  placeOrderTotalLabel: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 9.5,
+    color: '#DCFCE7',
+    letterSpacing: 0.4,
+  },
+  placeOrderCtaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   priceRowInline: {
     flexDirection: 'row',
