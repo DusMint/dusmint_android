@@ -191,7 +191,11 @@ export const PaymentMethodsScreen: React.FC<Props> = ({ route }) => {
             >
               <View style={styles.rowLeft}>
                 <View style={styles.iconBox}>
-                  <Ionicons name="flash-outline" size={18} color="#047A36" />
+                  {UPI_ICONS[opt.id] ? (
+                    <Image source={UPI_ICONS[opt.id]} style={styles.upiIconImg} resizeMode="contain" />
+                  ) : (
+                    <Ionicons name="flash-outline" size={18} color="#047A36" />
+                  )}
                 </View>
                 <Text style={styles.rowLabel}>{opt.label}</Text>
               </View>

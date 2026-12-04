@@ -107,6 +107,8 @@ const styles = StyleSheet.create({
   shareText: {
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 14,
+    lineHeight: 18,
+    includeFontPadding: false,
     color: '#0F172A',
   },
   clearBtn: {

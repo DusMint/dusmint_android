@@ -204,9 +204,12 @@ export const CartBottomBar: React.FC<Props> = ({
               <ActivityIndicator color="#FFFFFF" size="small" />
             ) : selectedPaymentLabel ? (
               <View style={styles.placeOrderInner}>
-                <Text style={styles.placeOrderPrice}>₹{totalRupees}</Text>
+                <View style={styles.placeOrderPriceCol}>
+                  <Text style={styles.placeOrderPrice}>₹{totalRupees}</Text>
+                  <Text style={styles.placeOrderTotalLabel}>TOTAL</Text>
+                </View>
                 <View style={styles.placeOrderCtaRow}>
-                  <Text style={styles.actionBtnText}>Place Order</Text>
+                  <Text style={[styles.actionBtnText, { paddingBottom: 2 }]}>Place Order</Text>
                   <Ionicons name="caret-forward" size={14} color="#FFFFFF" />
                 </View>
               </View>
@@ -387,7 +390,7 @@ const styles = StyleSheet.create({
   },
   placeOrderPriceCol: {
     justifyContent: 'center',
-    alignItems: 'flex-start',
+    alignItems: 'center',
   },
   placeOrderPrice: {
     fontFamily: 'PlusJakartaSans-Bold',
@@ -409,7 +412,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 5,
   },
   priceRowInline: {
     flexDirection: 'row',
