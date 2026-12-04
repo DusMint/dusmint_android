@@ -57,10 +57,23 @@ export interface VendorShop {
   shopName: string;
   ownerName: string;
   ownerPhone?: string;
-  category: 'vegetables' | 'fruits' | 'dairy' | 'meat' | 'staples' | 'groceries' | 'bakery' | 'sweets';
+  category:
+    | 'vegetables'
+    | 'fruits'
+    | 'dairy'
+    | 'meat'
+    | 'staples'
+    | 'groceries'
+    | 'bakery'
+    | 'sweets'
+    | 'medicine';
   categories?: string[];
   addressText: string;
   fssaiLicenseNo?: string;
+  drugLicenseNo?: string;
+  pharmacistName?: string;
+  isDrugLicenseVerified?: boolean;
+  rxEnabled?: boolean;
   score: number;
   isOpen: boolean;
   lat?: number | null;

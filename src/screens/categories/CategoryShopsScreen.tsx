@@ -31,6 +31,10 @@ import { useAuthStore } from '../../state/useAuthStore';
 import { useCartStore } from '../../state/useCartStore';
 import { CartStickyBar } from '../../ui/components/CartStickyBar';
 import { AppTextColors, AppTypography } from '../../ui/theme/appTypography';
+import {
+  ENABLE_LIVE_MEDICINE_ORDERS,
+  isMedicineOnlyShop,
+} from '../../config/features';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CategoryShops'>;
 
@@ -69,17 +73,24 @@ function getPriceCapThreshold(basePrice: number): number {
 }
 
 function mergeVendorsWithFallback(liveShops: VendorShop[]): VendorShop[] {
-  if (!liveShops || liveShops.length === 0) {
-    return LOCAL_SHOPS;
+  const safeFallback = ENABLE_LIVE_MEDICINE_ORDERS
+    ? LOCAL_SHOPS
+    : LOCAL_SHOPS.filter((s) => !isMedicineOnlyShop(s));
+  const safeLive = ENABLE_LIVE_MEDICINE_ORDERS
+    ? liveShops
+    : (liveShops || []).filter((s) => !isMedicineOnlyShop(s));
+
+  if (!safeLive || safeLive.length === 0) {
+    return safeFallback;
   }
-  const seenIds = new Set(liveShops.map((s) => s.id));
-  const seenNames = new Set(liveShops.map((s) => s.shopName.trim().toLowerCase()));
-  const extraFallback = LOCAL_SHOPS.filter(
+  const seenIds = new Set(safeLive.map((s) => s.id));
+  const seenNames = new Set(safeLive.map((s) => s.shopName.trim().toLowerCase()));
+  const extraFallback = safeFallback.filter(
     (s) =>
       !seenIds.has(s.id) &&
       !seenNames.has(s.shopName.trim().toLowerCase())
   );
-  return [...liveShops, ...extraFallback];
+  return [...safeLive, ...extraFallback];
 }
 
 export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
@@ -117,7 +128,7 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
   const [sortMode, setSortMode] = useState<SortMode>('recommended');
   const [sortModalVisible, setSortModalVisible] = useState(false);
 
-  const [vendors, setVendors] = useState<VendorShop[]>(LOCAL_SHOPS);
+  const [vendors, setVendors] = useState<VendorShop[]>(() => mergeVendorsWithFallback([]));
   const [liveItems, setLiveItems] = useState<CatalogueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);

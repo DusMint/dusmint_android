@@ -30,6 +30,11 @@ import { useWishlistStore } from '../../state/useWishlistStore';
 import { LOCAL_SHOPS } from '../home/data/homeData';
 import { AppTypography, AppTextColors } from '../../ui/theme/appTypography';
 import { subscribeVendorInventory } from '../../services/realtimeInventory';
+import { MedicalComingSoonView } from '../home/widgets/MedicalComingSoonView';
+import {
+  ENABLE_LIVE_MEDICINE_ORDERS,
+  isMedicineOnlyShop,
+} from '../../config/features';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'VendorShop'>;
 
@@ -69,6 +74,8 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
       tags: ['Local Partner', 'FSSAI Verified'],
     };
   }, [vendorId, initialShop]);
+
+  const isMedicineComingSoon = !ENABLE_LIVE_MEDICINE_ORDERS && isMedicineOnlyShop(shop);
 
   // 2. State
   const [items, setItems] = useState<CatalogueItem[]>([]);
@@ -357,6 +364,14 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
           </View>
         </View>
 
+        {/* Search / Catalog OR Medical Coming Soon Showcase */}
+        {isMedicineComingSoon ? (
+          <MedicalComingSoonView
+            shopName={shop.shopName}
+            onExploreGroceries={() => navigation.goBack()}
+          />
+        ) : (
+          <>
         {/* In-Store Search Bar */}
         <View style={styles.searchBarWrapper}>
           <Ionicons name="search" size={18} color="#047A36" />
@@ -528,6 +543,8 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
             )}
           </View>
         )}
+          </>
+        )}
 
         <View style={{ height: 120 }} />
       </ScrollView>
@@ -579,7 +596,7 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
       )}
 
       {/* Floating Bottom Cart Pill */}
-      {totalItemsCount > 0 && (
+      {totalItemsCount > 0 && !isMedicineComingSoon && (
         <View
           style={[
             styles.floatingCartContainer,

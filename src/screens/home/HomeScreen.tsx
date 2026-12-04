@@ -41,6 +41,11 @@ import { StoreArchCards } from './widgets/StoreArchCards';
 import { ZomatoShopCard } from './widgets/ZomatoShopCard';
 import { BrandBannerCarousel } from './widgets/BrandBannerCarousel';
 import { FreeDeliveryStrip } from './widgets/FreeDeliveryStrip';
+import { MedicalComingSoonView } from './widgets/MedicalComingSoonView';
+import {
+  ENABLE_LIVE_MEDICINE_ORDERS,
+  isMedicineOnlyShop,
+} from '../../config/features';
 
 // Data
 import {
@@ -105,8 +110,19 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const [shops, setShops] = useState<VendorShop[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedStoreType, setSelectedStoreType] = useState<string>('vegetables_fruits');
+  const [medicalPreviewTopic, setMedicalPreviewTopic] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<'none' | 'fast' | 'rating' | 'offers' | 'veg'>('none');
   const [sortBy, setSortBy] = useState<'default' | 'speed' | 'rating' | 'distance'>('default');
+
+  const isMedicalComingSoon =
+    selectedStoreType === 'medicine' && !ENABLE_LIVE_MEDICINE_ORDERS;
+
+  const handleSelectStoreType = useCallback((nextType: string) => {
+    setSelectedStoreType(nextType);
+    if (nextType !== 'medicine') {
+      setMedicalPreviewTopic(null);
+    }
+  }, []);
 
   // Cart Store State
   const totalItemsCount = useCartStore((s) => s.getTotalItemsCount());
@@ -146,7 +162,9 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
   // Filter & sort shops by category & active quick filter pill (Zomato/Swiggy Style)
   const filteredShops = useMemo(() => {
-    let list = shops;
+    let list = ENABLE_LIVE_MEDICINE_ORDERS
+      ? shops
+      : shops.filter((shop) => !isMedicineOnlyShop(shop));
 
     // Filter by active main Store Type tab (default legacy/empty category to 'vegetables_fruits')
     if (selectedStoreType) {
@@ -395,49 +413,61 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         {/* 0. Myntra-style Main Store Category Strip */}
         <StoreTypeStrip
           selectedType={selectedStoreType}
-          onSelectType={setSelectedStoreType}
+          onSelectType={handleSelectStoreType}
         />
 
         {/* 1. What's On Your Mind (Dynamic Subcategories per Main Category) */}
         <CategoryChips
+          title={isMedicalComingSoon ? 'Upcoming Medicine Categories' : undefined}
           selectedCategoryId={selectedCategory}
           selectedStoreType={selectedStoreType}
           isVegOnly={isVegOnly}
           showViewAllTile
-          onSelectProduceItem={(item) =>
+          onSelectProduceItem={(item) => {
+            if (isMedicalComingSoon) {
+              setMedicalPreviewTopic(item.label);
+              return;
+            }
             navigation.navigate('CategoryShops', {
               categoryId: item.id,
               title: item.label,
-            })
-          }
+            });
+          }}
           onViewAllPress={() => setShowAllCategoriesSheet(true)}
         />
 
-        {/* 1.5 Slim Zero Fee Banner with left/right breathing space */}
-        <View style={{ paddingHorizontal: 16, marginTop: -4, marginBottom: -2 }}>
-          <Image
-            source={require('../../../assets/images/zero_fee_banner.jpg')}
-            style={{ width: '100%', height: 54 }}
-            resizeMode="contain"
+        {isMedicalComingSoon ? (
+          <MedicalComingSoonView
+            previewTopic={medicalPreviewTopic}
+            onExploreGroceries={() => handleSelectStoreType('vegetables_fruits')}
           />
-        </View>
+        ) : (
+          <>
+            {/* 1.5 Slim Zero Fee Banner with left/right breathing space */}
+            <View style={{ paddingHorizontal: 16, marginTop: -4, marginBottom: -2 }}>
+              <Image
+                source={require('../../../assets/images/zero_fee_banner.jpg')}
+                style={{ width: '100%', height: 54 }}
+                resizeMode="contain"
+              />
+            </View>
 
-        {/* 2. Top Offers & Promo Banners Carousel */}
-        <BrandBannerCarousel onBannerPress={handleBannerPress} />
+            {/* 2. Top Offers & Promo Banners Carousel */}
+            <BrandBannerCarousel onBannerPress={handleBannerPress} />
 
-        {/* 3. "Shop by Store" Quick Arch Tiles */}
-        <StoreArchCards
-          shops={filteredShops}
-          onStorePress={(store) => {
-            navigation.navigate('VendorShop', {
-              vendorId: store.id,
-              shop: store,
-            });
-          }}
-        />
+            {/* 3. "Shop by Store" Quick Arch Tiles */}
+            <StoreArchCards
+              shops={filteredShops}
+              onStorePress={(store) => {
+                navigation.navigate('VendorShop', {
+                  vendorId: store.id,
+                  shop: store,
+                });
+              }}
+            />
 
-        {/* 4. Tier-1 Quick Commerce "Stores Delivering to You" Feed */}
-        <View style={styles.storesSectionContainer}>
+            {/* 4. Tier-1 Quick Commerce "Stores Delivering to You" Feed */}
+            <View style={styles.storesSectionContainer}>
           <View style={styles.storesSectionHeader}>
             <View style={styles.headerTitleRow}>
               <Text style={styles.storesSectionTitle}>All Stores</Text>
@@ -621,7 +651,9 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
               </TouchableOpacity>
             </View>
           )}
-        </View>
+            </View>
+          </>
+        )}
 
         {/* Extra bottom padding to scroll completely clear of the floating Zomato bottom bar */}
         <View style={{ height: 110 }} />
@@ -647,12 +679,16 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         isVegOnly={isVegOnly}
         selectedStoreType={selectedStoreType}
         onClose={() => setShowAllCategoriesSheet(false)}
-        onSelectCategory={(item) =>
+        onSelectCategory={(item) => {
+          if (isMedicalComingSoon) {
+            setMedicalPreviewTopic(item.label);
+            return;
+          }
           navigation.navigate('CategoryShops', {
             categoryId: item.id,
             title: item.label,
-          })
-        }
+          });
+        }}
       />
     </View>
   );

@@ -8,6 +8,7 @@ import {
   ScrollView,
   Platform,
   StatusBar,
+  Alert,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -27,6 +28,10 @@ import { useCartStore } from '../../state/useCartStore';
 import { useAuthStore } from '../../state/useAuthStore';
 import { CartStickyBar } from '../../ui/components/CartStickyBar';
 import { dusmintApi } from '@dusmint/api-client';
+import {
+  ENABLE_LIVE_MEDICINE_ORDERS,
+  isMedicineOnlyShop,
+} from '../../config/features';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Search'>;
 
@@ -80,6 +85,8 @@ const POPULAR_SEARCHES_BY_TYPE: Record<string, string[]> = {
 
 export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
   const selectedStoreType: string = (route?.params as any)?.selectedStoreType || 'vegetables_fruits';
+  const isMedicalComingSoon =
+    selectedStoreType === 'medicine' && !ENABLE_LIVE_MEDICINE_ORDERS;
   const popularSearches =
     POPULAR_SEARCHES_BY_TYPE[selectedStoreType] ||
     POPULAR_SEARCHES_BY_TYPE.vegetables_fruits;
@@ -162,6 +169,9 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
   const matchingShops =
     query.trim().length > 0
       ? LOCAL_SHOPS.filter((s) => {
+          if (!ENABLE_LIVE_MEDICINE_ORDERS && isMedicineOnlyShop(s)) {
+            return false;
+          }
           const q = query.toLowerCase();
           return (
             s.shopName.toLowerCase().includes(q) ||
@@ -220,6 +230,15 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
       >
         {query.trim().length === 0 ? (
           <View style={styles.emptySearchContainer}>
+            {isMedicalComingSoon && (
+              <View style={styles.medicalComingSoonBanner}>
+                <Ionicons name="medkit-outline" size={18} color="#0F766E" />
+                <Text style={styles.medicalComingSoonText}>
+                  DusMint Pharmacy &amp; medicine orders are launching soon in your area.
+                </Text>
+              </View>
+            )}
+
             {/* Section 1: Popular Searches */}
             <View style={styles.popularSection}>
               <Text style={styles.sectionTitle}>Popular Searches</Text>
@@ -228,7 +247,16 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
                   <TouchableOpacity
                     key={tag}
                     style={styles.pill}
-                    onPress={() => setQuery(tag)}
+                    onPress={() => {
+                      if (isMedicalComingSoon) {
+                        Alert.alert(
+                          'Pharmacy Launching Soon',
+                          `${tag} & prescription orders will open soon on DusMint.`
+                        );
+                        return;
+                      }
+                      setQuery(tag);
+                    }}
                     activeOpacity={0.75}
                   >
                     <Ionicons
@@ -250,13 +278,29 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
                 selectedStoreType={selectedStoreType}
                 isVegOnly={isVegOnly}
                 showViewAllTile
-                onSelectProduceItem={(item) =>
+                onSelectProduceItem={(item) => {
+                  if (isMedicalComingSoon) {
+                    Alert.alert(
+                      'Pharmacy Launching Soon',
+                      `${item.label} & medicine categories are launching soon on DusMint.`
+                    );
+                    return;
+                  }
                   navigation.navigate('CategoryShops', {
                     categoryId: item.id,
                     title: item.label,
-                  })
-                }
-                onViewAllPress={() => navigation.navigate('WhatsOnYourMind')}
+                  });
+                }}
+                onViewAllPress={() => {
+                  if (isMedicalComingSoon) {
+                    Alert.alert(
+                      'Pharmacy Launching Soon',
+                      'Medicine & prescription delivery will launch in your area soon.'
+                    );
+                    return;
+                  }
+                  navigation.navigate('WhatsOnYourMind');
+                }}
               />
             </View>
           </View>
@@ -397,6 +441,26 @@ const styles = StyleSheet.create({
   },
   emptySearchContainer: {
     paddingTop: 4,
+  },
+  medicalComingSoonBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    backgroundColor: '#F0FDFA',
+    borderWidth: 1,
+    borderColor: '#99F6E4',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  medicalComingSoonText: {
+    flex: 1,
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 13,
+    color: '#0F766E',
+    lineHeight: 18,
   },
   popularSection: {
     paddingHorizontal: 16,
