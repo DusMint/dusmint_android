@@ -79,7 +79,7 @@ const DusMintStamp: React.FC = () => (
     importantForAccessibility="no-hide-descendants"
     accessibilityElementsHidden
   >
-    <Svg width={54} height={54} viewBox="0 0 54 54">
+    <Svg width={52} height={52} viewBox="0 0 54 54">
       <Circle
         cx={27}
         cy={27}
@@ -448,102 +448,104 @@ export const StoreShowcaseCard: React.FC<StoreShowcaseCardProps> = ({
 
   return (
     <View style={[styles.card, isClosed && styles.cardClosed]}>
-      {/* 1. Header */}
-      <TouchableOpacity
-        style={styles.header}
-        onPress={() => onPressStore(store)}
-        activeOpacity={0.8}
-        accessibilityRole="button"
-        accessibilityLabel={`Open ${store.shopName}`}
-      >
-        <DusMintStamp />
-
-        <Text
-          style={[styles.eyebrow, isClosed && styles.eyebrowClosed]}
-          numberOfLines={1}
+      <View style={styles.cardInner}>
+        {/* 1. Header */}
+        <TouchableOpacity
+          style={styles.header}
+          onPress={() => onPressStore(store)}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${store.shopName}`}
         >
-          {eyebrowLabel}
-        </Text>
+          <DusMintStamp />
 
-        <Text
-          style={[styles.storeName, isClosed && styles.storeNameMuted]}
-          numberOfLines={1}
-          ellipsizeMode="tail"
-        >
-          {store.shopName}
-        </Text>
-
-        {showInfoRow ? (
-          <View style={styles.infoRow}>
-            {ratingValue ? (
-              <View style={styles.ratingPair}>
-                <View
-                  style={[
-                    styles.ratingCircle,
-                    isClosed && styles.ratingCircleMuted,
-                  ]}
-                >
-                  <Ionicons name="star" size={9} color={StoreShowcaseTokens.white} />
-                </View>
-                <Text style={styles.ratingValue}>{ratingValue}</Text>
-              </View>
-            ) : null}
-
-            {textMetaSegments.map((segment, index) => {
-              const needsBullet = Boolean(ratingValue) || index > 0;
-              return (
-                <React.Fragment key={`${segment}-${index}`}>
-                  {needsBullet ? <Text style={styles.metaBullet}>•</Text> : null}
-                  <Text style={styles.metaText} numberOfLines={1}>
-                    {segment}
-                  </Text>
-                </React.Fragment>
-              );
-            })}
-          </View>
-        ) : null}
-
-        {minPriceRupees !== null ? (
-          <View style={styles.offerRow}>
-            <OfferRosetteIcon muted={isClosed} />
-            <Text style={styles.offerText}>Items from ₹{minPriceRupees}</Text>
-          </View>
-        ) : null}
-      </TouchableOpacity>
-
-      {/* 2. Product Strip */}
-      {items.length > 0 ? (
-        items.length > 10 ? (
-          <FlatList
-            data={items}
-            horizontal
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => renderProductTile(item)}
-            showsHorizontalScrollIndicator={false}
-            nestedScrollEnabled
-            decelerationRate="fast"
-            overScrollMode="never"
-            contentContainerStyle={styles.stripContent}
-            ItemSeparatorComponent={() => <View style={styles.tileSeparator} />}
-            style={isClosed ? styles.stripMuted : undefined}
-          />
-        ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            nestedScrollEnabled
-            decelerationRate="fast"
-            overScrollMode="never"
-            contentContainerStyle={[
-              styles.stripContent,
-              styles.stripGap,
-              isClosed && styles.stripMuted,
-            ]}
+          <Text
+            style={[styles.eyebrow, isClosed && styles.eyebrowClosed]}
+            numberOfLines={1}
           >
-            {items.map((item) => renderProductTile(item))}
-          </ScrollView>
-        )
-      ) : null}
+            {eyebrowLabel}
+          </Text>
+
+          <Text
+            style={[styles.storeName, isClosed && styles.storeNameMuted]}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
+            {store.shopName}
+          </Text>
+
+          {showInfoRow ? (
+            <View style={styles.infoRow}>
+              {ratingValue ? (
+                <View style={styles.ratingPair}>
+                  <View
+                    style={[
+                      styles.ratingCircle,
+                      isClosed && styles.ratingCircleMuted,
+                    ]}
+                  >
+                    <Ionicons name="star" size={9} color={StoreShowcaseTokens.white} />
+                  </View>
+                  <Text style={styles.ratingValue}>{ratingValue}</Text>
+                </View>
+              ) : null}
+
+              {textMetaSegments.map((segment, index) => {
+                const needsBullet = Boolean(ratingValue) || index > 0;
+                return (
+                  <React.Fragment key={`${segment}-${index}`}>
+                    {needsBullet ? <Text style={styles.metaBullet}>•</Text> : null}
+                    <Text style={styles.metaText} numberOfLines={1}>
+                      {segment}
+                    </Text>
+                  </React.Fragment>
+                );
+              })}
+            </View>
+          ) : null}
+
+          {minPriceRupees !== null ? (
+            <View style={styles.offerRow}>
+              <OfferRosetteIcon muted={isClosed} />
+              <Text style={styles.offerText}>Items from ₹{minPriceRupees}</Text>
+            </View>
+          ) : null}
+        </TouchableOpacity>
+
+        {/* 2. Product Strip */}
+        {items.length > 0 ? (
+          items.length > 10 ? (
+            <FlatList
+              data={items}
+              horizontal
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => renderProductTile(item)}
+              showsHorizontalScrollIndicator={false}
+              nestedScrollEnabled
+              decelerationRate="fast"
+              overScrollMode="never"
+              contentContainerStyle={styles.stripContent}
+              ItemSeparatorComponent={() => <View style={styles.tileSeparator} />}
+              style={isClosed ? styles.stripMuted : undefined}
+            />
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              nestedScrollEnabled
+              decelerationRate="fast"
+              overScrollMode="never"
+              contentContainerStyle={[
+                styles.stripContent,
+                styles.stripGap,
+                isClosed && styles.stripMuted,
+              ]}
+            >
+              {items.map((item) => renderProductTile(item))}
+            </ScrollView>
+          )
+        ) : null}
+      </View>
     </View>
   );
 };
@@ -555,12 +557,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: StoreShowcaseTokens.cardBorder,
     marginBottom: 14,
-    paddingBottom: 14,
     shadowColor: StoreShowcaseTokens.cardShadowColor,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 10,
     elevation: 2,
+  },
+  cardInner: {
+    borderRadius: StoreShowcaseTokens.cardRadius,
+    overflow: 'hidden',
+    paddingBottom: 14,
   },
   cardClosed: {
     borderColor: StoreShowcaseTokens.closedBorder,
@@ -572,10 +578,10 @@ const styles = StyleSheet.create({
   },
   stampContainer: {
     position: 'absolute',
-    top: -4,
-    right: -2,
-    width: 54,
-    height: 54,
+    top: 10,
+    right: 12,
+    width: 52,
+    height: 52,
     transform: [{ rotate: '-14deg' }],
   },
   eyebrow: {
@@ -584,14 +590,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     color: StoreShowcaseTokens.darkGreenText,
     textTransform: 'uppercase',
-    paddingRight: 58,
+    paddingRight: 64,
   },
   eyebrowClosed: {
     color: StoreShowcaseTokens.closedEyebrow,
   },
   storeName: {
     marginTop: 4,
-    paddingRight: 58,
+    paddingRight: 64,
     fontFamily: 'PlusJakartaSans-ExtraBold',
     fontSize: 18,
     lineHeight: 23,
