@@ -67,6 +67,8 @@ export default function App() {
     'Poppins_600SemiBold': require('./assets/font/PlusJakartaSans-SemiBold.ttf'),
     'Poppins_700Bold': require('./assets/font/PlusJakartaSans-Bold.ttf'),
     'Poppins_800ExtraBold': require('./assets/font/PlusJakartaSans-Bold.ttf'),
+    'SplashPoppins_800ExtraBold': require('@expo-google-fonts/poppins/800ExtraBold/Poppins_800ExtraBold.ttf'),
+    'SplashPoppins_800ExtraBoldItalic': require('@expo-google-fonts/poppins/800ExtraBold_Italic/Poppins_800ExtraBold_Italic.ttf'),
     'Okra-Regular': require('./assets/font/PlusJakartaSans-Regular.ttf'),
     'Okra-Medium': require('./assets/font/PlusJakartaSans-Medium.ttf'),
     'Okra-SemiBold': require('./assets/font/PlusJakartaSans-SemiBold.ttf'),

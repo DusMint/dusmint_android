@@ -90,6 +90,8 @@ export const Colors = {
  */
 export const AuthSplashTheme = {
   darkGreen: '#0B4D2E',
+  brandGreen: '#22A858',
+  headlineGreen: '#2EDB6A',
   teal: '#0F6B5C',
   primaryButton: '#0E8A72',
   disabledButton: '#A8DFC2',
@@ -97,13 +99,16 @@ export const AuthSplashTheme = {
   secondaryText: '#5B6F6B',
   labelInk: '#3B514C',
   fieldBorder: '#CFE0DA',
+  phoneDivider: '#DCE8E4',
   accentYellow: '#F5A800',
   error: '#C62828',
-  posterMintStart: '#CDF3DF',
-  posterMintEnd: '#8DDCAF',
-  cardShadowColor: '#10302B',
+  logoPillBg: '#F2F2EF',
+  skipBg: 'rgba(255, 255, 255, 0.90)',
+  posterMintStart: '#0D1F17',
+  posterMintEnd: '#091510',
+  cardShadowColor: '#000000',
   badgeWhite88: 'rgba(255, 255, 255, 0.88)',
-  skipWhite92: 'rgba(255, 255, 255, 0.92)',
+  skipWhite92: 'rgba(255, 255, 255, 0.90)',
 } as const;
 
 export type ColorType = typeof Colors;
