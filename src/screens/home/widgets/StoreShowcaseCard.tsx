@@ -376,42 +376,28 @@ export const StoreShowcaseCard: React.FC<StoreShowcaseCardProps> = ({
 
         {/* Price Row First */}
         <View style={styles.priceRow}>
+          <View
+            style={[
+              styles.pricePill,
+              isOutOfStock && styles.pricePillMuted,
+            ]}
+          >
+            <Text
+              style={[
+                styles.pricePillText,
+                isOutOfStock && styles.priceTextMuted,
+              ]}
+            >
+              ₹{priceRupees}
+            </Text>
+          </View>
           {hasDeal ? (
-            <>
-              <View
-                style={[
-                  styles.dealPriceBadge,
-                  isOutOfStock && styles.dealPriceBadgeMuted,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.priceText,
-                    isOutOfStock && styles.priceTextMuted,
-                  ]}
-                >
-                  ₹{priceRupees}
-                </Text>
-              </View>
-              <Text style={styles.mrpStrike}>₹{mrpRupees}</Text>
-            </>
-          ) : (
-            <>
-              <Text
-                style={[
-                  styles.priceText,
-                  isOutOfStock && styles.priceTextMuted,
-                ]}
-              >
-                ₹{priceRupees}
-              </Text>
-              {unitText ? (
-                <Text style={styles.unitText} numberOfLines={1}>
-                  {unitText}
-                </Text>
-              ) : null}
-            </>
-          )}
+            <Text style={styles.mrpStrike}>₹{mrpRupees}</Text>
+          ) : unitText ? (
+            <Text style={styles.unitText} numberOfLines={1}>
+              / {unitText}
+            </Text>
+          ) : null}
         </View>
 
         {/* Product Name Row (with explicit diet dot only if backend field exists) */}
@@ -787,22 +773,22 @@ const styles = StyleSheet.create({
   priceRow: {
     marginTop: 8,
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     gap: 5,
   },
-  dealPriceBadge: {
-    backgroundColor: StoreShowcaseTokens.dealHighlightYellow,
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
-    borderRadius: 4,
+  pricePill: {
+    backgroundColor: StoreShowcaseTokens.darkGreenText,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
   },
-  dealPriceBadgeMuted: {
+  pricePillMuted: {
     backgroundColor: StoreShowcaseTokens.disabledSurface,
   },
-  priceText: {
-    fontFamily: 'PlusJakartaSans-ExtraBold',
-    fontSize: 15,
-    color: StoreShowcaseTokens.textPrimary,
+  pricePillText: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 12.5,
+    color: StoreShowcaseTokens.white,
     fontVariant: ['tabular-nums'],
   },
   priceTextMuted: {
@@ -817,7 +803,7 @@ const styles = StyleSheet.create({
   },
   unitText: {
     fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 11,
+    fontSize: 11.5,
     color: StoreShowcaseTokens.textUnit,
     flexShrink: 1,
   },
