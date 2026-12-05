@@ -17,8 +17,8 @@ interface SplashPosterBackdropProps {
 }
 
 /**
- * Instant mint-gradient + optional first-frame poster rendered underneath/before video.
- * Ensures the background is never black or blank during decoder warm-up, errors, or reduce-motion.
+ * Instant botanical backdrop + first-frame poster rendered underneath/before video.
+ * Ensures the screen is never blank or flashing black during decoder warm-up, errors, or reduce-motion.
  */
 export const SplashPosterBackdrop: React.FC<SplashPosterBackdropProps> = ({
   posterSource,
@@ -46,7 +46,7 @@ export const SplashPosterBackdrop: React.FC<SplashPosterBackdropProps> = ({
           preserveAspectRatio="none"
         >
           <Defs>
-            <LinearGradient id="splashPosterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <LinearGradient id="splashPosterGrad" x1="0%" y1="0%" x2="0%" y2="100%">
               <Stop offset="0%" stopColor={gradientColors[0]} stopOpacity="1" />
               <Stop offset="100%" stopColor={gradientColors[1]} stopOpacity="1" />
             </LinearGradient>
@@ -61,6 +61,7 @@ export const SplashPosterBackdrop: React.FC<SplashPosterBackdropProps> = ({
             source={posterSource}
             style={styles.posterImage}
             resizeMode="cover"
+            fadeDuration={0}
             onError={() => setPosterFailed(true)}
           />
         </View>

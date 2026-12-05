@@ -17,9 +17,11 @@ import { AuthSplashTheme } from '../ui/theme/colors';
 export interface LoopingVideoBackgroundProps {
   /** Local asset module id (`require(...)`) or stream URI, or `null` to show poster fallback only. */
   videoSource: number | string | null;
+  /** Optional 720p fallback asset if primary 1080p decoding errors on low-end devices. */
+  fallbackVideoSource?: number | string | null;
   /** First-frame poster image shown immediately while video buffers or on fallback. */
   posterSource?: ImageSourcePropType | null;
-  /** Fallback gradient colors matching first category (`#CDF3DF` -> `#8DDCAF`). */
+  /** Solid/gradient base color while poster decodes. */
   fallbackGradientColors?: readonly [string, string];
   style?: StyleProp<ViewStyle>;
 }
@@ -123,7 +125,7 @@ const ExpoVideoPlayerLayer: React.FC<InnerPlayerProps> = ({
       style={StyleSheet.absoluteFill}
       contentFit="cover"
       nativeControls={false}
-      allowsFullscreen={false}
+      fullscreenOptions={{ enable: false }}
       allowsPictureInPicture={false}
       surfaceType="textureView"
       useExoShutter={false}
@@ -134,10 +136,12 @@ const ExpoVideoPlayerLayer: React.FC<InnerPlayerProps> = ({
 
 /**
  * Reusable full-bleed muted looping background video with instant poster,
- * AppState + navigation lifecycle pause/resume, reduce-motion support, and graceful error fallback.
+ * optional 720p fallback, AppState + navigation lifecycle pause/resume,
+ * reduce-motion support, and graceful error fallback.
  */
 export const LoopingVideoBackground: React.FC<LoopingVideoBackgroundProps> = ({
   videoSource,
+  fallbackVideoSource = null,
   posterSource = null,
   fallbackGradientColors = [
     AuthSplashTheme.posterMintStart,
@@ -148,6 +152,7 @@ export const LoopingVideoBackground: React.FC<LoopingVideoBackgroundProps> = ({
   const isFocused = useIsFocused();
   const [appState, setAppState] = useState<AppStateStatus>(AppState.currentState);
   const [reduceMotion, setReduceMotion] = useState(false);
+  const [usingFallbackVideo, setUsingFallbackVideo] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [firstFrameReady, setFirstFrameReady] = useState(false);
   const mountedRef = useRef(true);
@@ -159,7 +164,7 @@ export const LoopingVideoBackground: React.FC<LoopingVideoBackgroundProps> = ({
     if (!expoVideoModule && !warnedMissingNativeRef.current && __DEV__) {
       warnedMissingNativeRef.current = true;
       console.warn(
-        '[LoopingVideoBackground] ExpoVideo native module not linked in this APK; displaying poster fallback. Run "npx expo run:android" and restart Metro with "npx expo start -c" to enable video playback.'
+        '[LoopingVideoBackground] ExpoVideo native module not linked; displaying poster fallback.'
       );
     }
   }, [expoVideoModule]);
@@ -203,11 +208,13 @@ export const LoopingVideoBackground: React.FC<LoopingVideoBackgroundProps> = ({
     };
   }, []);
 
-  // Reset error & first-frame state whenever video source changes
   useEffect(() => {
+    setUsingFallbackVideo(false);
     setHasError(false);
     setFirstFrameReady(false);
   }, [videoSource]);
+
+  const activeSource = usingFallbackVideo ? fallbackVideoSource : videoSource;
 
   const handleFirstFrame = useCallback(() => {
     if (mountedRef.current) {
@@ -216,14 +223,22 @@ export const LoopingVideoBackground: React.FC<LoopingVideoBackgroundProps> = ({
   }, []);
 
   const handlePlaybackError = useCallback(() => {
-    if (mountedRef.current) {
-      setHasError(true);
+    if (!mountedRef.current) return;
+    if (
+      !usingFallbackVideo &&
+      fallbackVideoSource &&
+      fallbackVideoSource !== videoSource
+    ) {
+      setUsingFallbackVideo(true);
       setFirstFrameReady(false);
+      return;
     }
-  }, []);
+    setHasError(true);
+    setFirstFrameReady(false);
+  }, [usingFallbackVideo, fallbackVideoSource, videoSource]);
 
   const canRenderVideo =
-    Boolean(videoSource) && Boolean(expoVideoModule) && !reduceMotion && !hasError;
+    Boolean(activeSource) && Boolean(expoVideoModule) && !reduceMotion && !hasError;
   const shouldPlay = canRenderVideo && isFocused && appState === 'active';
 
   return (
@@ -234,11 +249,14 @@ export const LoopingVideoBackground: React.FC<LoopingVideoBackgroundProps> = ({
       accessibilityElementsHidden
       pointerEvents="none"
     >
-      {canRenderVideo && expoVideoModule && videoSource !== null ? (
-        <VideoLayerErrorBoundary onError={handlePlaybackError}>
+      {canRenderVideo && expoVideoModule && activeSource !== null ? (
+        <VideoLayerErrorBoundary
+          key={usingFallbackVideo ? 'fallback' : 'primary'}
+          onError={handlePlaybackError}
+        >
           <ExpoVideoPlayerLayer
             expoVideo={expoVideoModule}
-            videoSource={videoSource}
+            videoSource={activeSource}
             shouldPlay={shouldPlay}
             onFirstFrame={handleFirstFrame}
             onPlaybackError={handlePlaybackError}

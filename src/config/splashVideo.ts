@@ -3,25 +3,23 @@ import type { ImageSourcePropType } from 'react-native';
 /**
  * Single source of truth for the Splash/Login looping background media.
  *
- * Strategy: Bundle the compact (3.39 MB) MP4 directly in app assets via `require(...)`
- * rather than downloading on startup so cold launches work offline with zero delay
- * and no network stall on the auth screen.
- *
- * Swap `SPLASH_VIDEO_SOURCE` below (e.g. `splash_loop_1080.mp4` or `splash_loop_720.mp4`)
- * and `SPLASH_POSTER_SOURCE` without touching any screen or player component.
+ * Strategy: Bundle the clean portrait website video directly in app assets via `require(...)`
+ * rather than streaming over the network at startup so cold launches work offline immediately.
  */
 
-// TODO: Swap `splash_loop_1080.mp4` (3.39 MB) or `splash_loop_720.mp4` (1.94 MB) here whenever updated.
-export const SPLASH_VIDEO_SOURCE: number | string | null = require('../../assets/video/splash_loop_1080.mp4');
+// Bundled 1080x1920 H.264 High portrait video (upscaled via Lanczos+CAS from the 720x1280 website file); swap in a native 1080x1920 camera master if available.
+export const SPLASH_VIDEO_SOURCE: number | string | null = require('../../assets/video/mobile-video.mp4');
 
-// TODO: Swap `splash_poster.jpg` (frame 0 still poster) here whenever updated.
-export const SPLASH_POSTER_SOURCE: ImageSourcePropType | null = require('../../assets/video/splash_poster.jpg');
+// Optional 720p fallback used automatically if primary 1080p decoding fails on low-end devices.
+export const SPLASH_VIDEO_FALLBACK_SOURCE: number | string | null = null;
+
+// First frame extracted from mobile-video.mp4 (assets/images/splash_poster.jpg) shown before first video frame renders.
+export const SPLASH_POSTER_SOURCE: ImageSourcePropType | null = require('../../assets/images/splash_poster.jpg');
 
 // TODO: Swap `dusmint_wordmark.png` here if official brand logo imagery changes.
 export const SPLASH_WORDMARK_LOGO: ImageSourcePropType = require('../../assets/images/dusmint_wordmark.png');
 
 export const LEGAL_LINKS = {
-  // Matches dusmint_web/components/Footer.tsx legal routes
   termsOfService: 'https://dusmint.com/terms',
   privacyPolicy: 'https://dusmint.com/privacy',
 } as const;
