@@ -146,10 +146,6 @@ export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
     'auth.hero_headline_a11y',
     "Fresh has an address, it's yours"
   );
-  const heroSubline = translateWithFallback(
-    'auth.hero_subline',
-    'Veggies, dairy, meat, medicines and more, from shops you know.'
-  );
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -300,8 +296,6 @@ export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
                 </View>
               </View>
             </View>
-
-            <Text style={styles.subline}>{heroSubline}</Text>
           </ScrollView>
 
           <Animated.View
@@ -451,18 +445,6 @@ const styles = StyleSheet.create({
     backgroundColor: AuthSplashTheme.headlineGreen,
     borderRadius: 2,
     marginTop: 1,
-  },
-  subline: {
-    marginTop: 14,
-    maxWidth: 300,
-    fontSize: 15,
-    lineHeight: 21,
-    fontFamily: Typography.fontFamily.medium,
-    color: 'rgba(255, 255, 255, 0.92)',
-    textAlign: 'center',
-    textShadowColor: 'rgba(0, 0, 0, 0.45)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 10,
   },
   animatedSheetContainer: {
     width: '100%',
