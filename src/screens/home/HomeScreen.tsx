@@ -516,7 +516,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             {/* 3. "Shop by Store" — Top 3 Nearest Stores (ss1 card format) */}
             {nearestTop3Shops.length > 0 && (
               <View style={styles.shopByStoreSection}>
-                <Text style={styles.shopByStoreTitle}>Shop by Store</Text>
+                {/* <Text style={styles.shopByStoreTitle}>Shop by Store</Text> */}
                 {nearestTop3Shops.map((store) => {
                   const storeItems = (itemsByVendor.get(store.id) || []).slice(0, 10);
                   const catKey = (

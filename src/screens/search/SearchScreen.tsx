@@ -25,7 +25,7 @@ import {
   CATEGORY_QUICK_CHIPS,
 } from '../home/data/homeData';
 import { CategoryChips, EXTRA_CATEGORY_SUBCATEGORIES } from '../home/widgets/CategoryChips';
-import { getDashboardHeroCategories } from '../home/data/produceCategories';
+import { PRODUCE_CATEGORIES } from '../home/data/produceCategories';
 import { ProductCard } from '../home/widgets/ProductCard';
 import { useCartStore } from '../../state/useCartStore';
 import { useAuthStore } from '../../state/useAuthStore';
@@ -231,9 +231,29 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
       : [];
 
   const allSubcategories = React.useMemo(() => {
-    const heroItems = getDashboardHeroCategories(false).map((item) => ({
+    const mapShopCategoryToLabel = (shopCat?: string) => {
+      switch (shopCat) {
+        case 'dairy':
+          return 'Dairy';
+        case 'general':
+        case 'general_store':
+          return 'Store';
+        case 'restaurant':
+          return 'Dish';
+        case 'meat':
+          return 'Meat & Fish';
+        case 'medicine':
+          return 'Medicine';
+        default:
+          return 'Veg & Fruits';
+      }
+    };
+
+    const produceItems = PRODUCE_CATEGORIES.filter(
+      (item) => ENABLE_LIVE_MEDICINE_ORDERS || item.shopCategory !== 'medicine'
+    ).map((item) => ({
       ...item,
-      mainCategoryLabel: 'Veg & Fruits',
+      mainCategoryLabel: mapShopCategoryToLabel(item.shopCategory),
     }));
     const dairyItems = (EXTRA_CATEGORY_SUBCATEGORIES.dairy || []).map((item) => ({
       ...item,
@@ -241,7 +261,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
     }));
     const generalItems = (EXTRA_CATEGORY_SUBCATEGORIES.general_store || []).map((item) => ({
       ...item,
-      mainCategoryLabel: 'Daily Essentials',
+      mainCategoryLabel: 'Store',
     }));
     const restaurantItems = (EXTRA_CATEGORY_SUBCATEGORIES.restaurant || []).map((item) => ({
       ...item,
@@ -254,13 +274,19 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
         }))
       : [];
 
-    return [
-      ...heroItems,
+    const combined = [
+      ...produceItems,
       ...dairyItems,
       ...generalItems,
       ...restaurantItems,
       ...medicineItems,
     ];
+    const seen = new Set<string>();
+    return combined.filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
   }, []);
 
   const matchingSubcategories =
