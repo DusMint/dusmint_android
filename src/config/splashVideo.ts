@@ -7,7 +7,7 @@ import type { ImageSourcePropType } from 'react-native';
  * rather than streaming over the network at startup so cold launches work offline immediately.
  */
 
-// TODO: Drop your 1080x1920 clean master MP4 at assets/video/mobile-video.mp4 if you upgrade from the 720x1280 website file.
+// Bundled 1080x1920 H.264 High portrait video (upscaled via Lanczos+CAS from the 720x1280 website file); swap in a native 1080x1920 camera master if available.
 export const SPLASH_VIDEO_SOURCE: number | string | null = require('../../assets/video/mobile-video.mp4');
 
 // Optional 720p fallback used automatically if primary 1080p decoding fails on low-end devices.
