@@ -11,19 +11,28 @@ import {
   ActivityIndicator,
   Animated,
   useWindowDimensions,
+  Dimensions,
+  Image,
   LayoutChangeEvent,
   Clipboard,
   AppState,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
-import { Colors, Typography } from '@dusmint/ui';
+import { AuthSplashTheme, Colors, Typography } from '@dusmint/ui';
 import { dusmintApi } from '@dusmint/api-client';
 import { useAuthStore } from '../../state/useAuthStore';
-import { LoginBackground } from './widgets/LoginBackground';
+import { LoopingVideoBackground } from '../../components/LoopingVideoBackground';
+import {
+  SPLASH_POSTER_SOURCE,
+  SPLASH_VIDEO_FALLBACK_SOURCE,
+  SPLASH_VIDEO_SOURCE,
+  SPLASH_WORDMARK_LOGO,
+} from '../../config/splashVideo';
 import { OtpInputBoxes } from './widgets/OtpInputBoxes';
 import { PrimaryButton } from './widgets/PrimaryButton';
 import { startGoogleSmsConsent } from '../../utils/GoogleSmsConsent';
@@ -33,10 +42,29 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Otp'>;
 export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
   const { phone } = route.params;
   const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [containerHeight, setContainerHeight] = useState(windowHeight);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const keyboardOffsetAnim = useRef(new Animated.Value(0)).current;
+
+  // Lock background video dimensions so keyboard open/close never resizes, jumps, or restarts playback.
+  const [lockedBgSize, setLockedBgSize] = useState(() => {
+    const screen = Dimensions.get('screen');
+    return {
+      width: Math.max(windowWidth, screen.width),
+      height: Math.max(windowHeight, screen.height),
+    };
+  });
+
+  useEffect(() => {
+    if (!isKeyboardVisible) {
+      const screen = Dimensions.get('screen');
+      setLockedBgSize({
+        width: Math.max(windowWidth, screen.width),
+        height: Math.max(windowHeight, screen.height),
+      });
+    }
+  }, [windowWidth, windowHeight, isKeyboardVisible]);
 
   const [otp, setOtp] = useState('');
   const [timer, setTimer] = useState(25);
@@ -231,20 +259,89 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
     }
   };
 
+  const topPadding = insets.top + (Platform.OS === 'android' ? 12 : 8);
+  const focusDimOpacity = keyboardOffsetAnim.interpolate({
+    inputRange: [0, 350],
+    outputRange: [0, 0.28],
+    extrapolate: 'clamp',
+  });
+
   const bottomPadding = isKeyboardVisible
     ? 14
     : Math.max(insets.bottom, Platform.OS === 'android' ? 24 : 16);
 
   return (
     <View style={styles.container} onLayout={onLayout}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" translucent />
 
-      {/* 1. Full-bleed background image with Instamart-style parallax shift */}
-      <LoginBackground animatedOffset={keyboardOffsetAnim} />
+      {/* 1. Fixed full-bleed looping website video + light readability scrim */}
+      <View
+        style={[
+          styles.lockedBackground,
+          {
+            width: lockedBgSize.width,
+            height: lockedBgSize.height,
+          },
+        ]}
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        pointerEvents="none"
+      >
+        <LoopingVideoBackground
+          videoSource={SPLASH_VIDEO_SOURCE}
+          fallbackVideoSource={SPLASH_VIDEO_FALLBACK_SOURCE}
+          posterSource={SPLASH_POSTER_SOURCE}
+          style={StyleSheet.absoluteFill}
+        />
+
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          style={StyleSheet.absoluteFill}
+        >
+          <Defs>
+            <LinearGradient id="otpHeroScrim" x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0%" stopColor="#000000" stopOpacity="0.34" />
+              <Stop offset="36%" stopColor="#000000" stopOpacity="0.06" />
+              <Stop offset="62%" stopColor="#000000" stopOpacity="0" />
+              <Stop offset="100%" stopColor="#000000" stopOpacity="0.30" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100" height="100" fill="url(#otpHeroScrim)" />
+        </Svg>
+
+        <Animated.View
+          style={[
+            styles.focusDimOverlay,
+            {
+              opacity: focusDimOpacity,
+            },
+          ]}
+        />
+      </View>
 
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <View style={styles.backdropDismissArea} />
       </TouchableWithoutFeedback>
+
+      {/* Top-left Logo Pill matching LoginScreen */}
+      <View style={[styles.topBar, { paddingTop: topPadding }]} pointerEvents="box-none">
+        <View
+          style={styles.logoPill}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel="Dusmint"
+        >
+          <Image
+            source={SPLASH_WORDMARK_LOGO}
+            style={styles.logoImage}
+            resizeMode="contain"
+          />
+        </View>
+      </View>
 
       {/* 2. Floating bottom sheet pinned cleanly above keyboard */}
       <View style={styles.sheetWrapper} pointerEvents="box-none">
@@ -412,7 +509,44 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F6EFDD',
+    backgroundColor: AuthSplashTheme.posterMintStart,
+    overflow: 'hidden',
+  },
+  lockedBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+  },
+  focusDimOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: '#0F172A',
+  },
+  topBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+  },
+  logoPill: {
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: AuthSplashTheme.logoPillBg,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.14,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  logoImage: {
+    width: 102,
+    height: 26,
   },
   backdropDismissArea: {
     position: 'absolute',
@@ -426,7 +560,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'flex-end',
     width: '100%',
-    zIndex: 2,
+    zIndex: 4,
   },
   animatedSheetContainer: {
     width: '100%',
