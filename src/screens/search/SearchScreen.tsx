@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect } from 'react-native-svg';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 import { InstamartColors } from '../../ui/theme/instamartTheme';
@@ -124,6 +125,31 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
       return next;
     });
   };
+
+  const clearRecentSearches = () => {
+    setRecentSearches([]);
+    AsyncStorage.removeItem('@dusmint_recent_searches').catch(() => {});
+  };
+
+  const FadingDivider = ({ id }: { id: string }) => {
+    const gradId = `fadeLine-${id}`;
+    return (
+      <View style={styles.taperedDivider}>
+        <Svg height="2" width="100%">
+          <Defs>
+            <SvgLinearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+              <Stop offset="15%" stopColor="#CBD5E1" stopOpacity="0.45" />
+              <Stop offset="50%" stopColor="#64748B" stopOpacity="0.85" />
+              <Stop offset="85%" stopColor="#CBD5E1" stopOpacity="0.45" />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+            </SvgLinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="2" fill={`url(#${gradId})`} />
+        </Svg>
+      </View>
+    );
+  };
   const [liveProducts, setLiveProducts] = useState<ProductItem[]>(DUMMY_PRODUCTS);
 
   useEffect(() => {
@@ -204,7 +230,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
   }, []);
 
   const trimmedQuery = query.trim();
-  const hasMinSearchChars = trimmedQuery.length >= 3;
+  const hasMinSearchChars = trimmedQuery.length >= 1;
 
   const matchingShops =
     hasMinSearchChars
@@ -250,7 +276,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
     };
 
     const produceItems = PRODUCE_CATEGORIES.filter(
-      (item) => ENABLE_LIVE_MEDICINE_ORDERS || item.shopCategory !== 'medicine'
+      (item) => ENABLE_LIVE_MEDICINE_ORDERS || (item.shopCategory as string) !== 'medicine'
     ).map((item) => ({
       ...item,
       mainCategoryLabel: mapShopCategoryToLabel(item.shopCategory),
@@ -291,15 +317,47 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const matchingSubcategories =
     hasMinSearchChars
-      ? allSubcategories.filter((item) => {
-          const q = trimmedQuery.toLowerCase();
-          return (
-            (item.label || '').toLowerCase().includes(q) ||
-            (item.matchKeywords &&
-              item.matchKeywords.some((k: string) => k.toLowerCase().includes(q)))
-          );
-        })
+      ? allSubcategories
+          .map((item) => {
+            const q = trimmedQuery.toLowerCase();
+            const labelLower = (item.label || '').toLowerCase();
+            const words = labelLower.split(/[\s,&()-]+/);
+            let rank = 99;
+            if (labelLower.startsWith(q)) {
+              rank = 0;
+            } else if (words.some((w: string) => w.startsWith(q))) {
+              rank = 1;
+            } else if (q.length >= 2 && labelLower.includes(q)) {
+              rank = 2;
+            } else if (
+              q.length >= 2 &&
+              item.matchKeywords &&
+              item.matchKeywords.some((k: string) => k.toLowerCase().includes(q))
+            ) {
+              rank = 3;
+            }
+            return { item, rank };
+          })
+          .filter((entry) => entry.rank < 99)
+          .sort((a, b) => a.rank - b.rank)
+          .map((entry) => entry.item)
       : [];
+
+  const renderHighlightedText = (text: string, q: string) => {
+    if (!q) return text;
+    const idx = text.toLowerCase().indexOf(q.toLowerCase());
+    if (idx === -1) return text;
+    const before = text.slice(0, idx);
+    const match = text.slice(idx, idx + q.length);
+    const after = text.slice(idx + q.length);
+    return (
+      <>
+        {before}
+        <Text style={styles.autocompleteTitleBold}>{match}</Text>
+        {after}
+      </>
+    );
+  };
 
   return (
     <View style={styles.container}>
@@ -353,11 +411,17 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
             {/* Section 0: Recent Search (only if user clicked a subcategory from dropdown) */}
             {recentSearches.length > 0 && (
               <View style={styles.popularSection}>
-                <Text style={styles.sectionTitle}>Recent Search</Text>
+                <View style={styles.sectionHeaderRow}>
+                  <Text style={styles.sectionTitle}>Recent Searches</Text>
+                  <TouchableOpacity onPress={clearRecentSearches} activeOpacity={0.7}>
+                    <Text style={styles.clearAllText}>Clear</Text>
+                  </TouchableOpacity>
+                </View>
                 <View style={styles.pillsRow}>
                   {recentSearches.map((item) => (
                     <View key={item.id} style={styles.recentPill}>
                       <TouchableOpacity
+                        style={styles.recentPillTap}
                         onPress={() =>
                           navigation.navigate('CategoryShops', {
                             categoryId: item.id,
@@ -366,6 +430,12 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
                         }
                         activeOpacity={0.75}
                       >
+                        <Ionicons
+                          name="time-outline"
+                          size={13}
+                          color="#64748B"
+                          style={{ marginRight: 5 }}
+                        />
                         <Text style={styles.recentPillText}>{item.label}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
@@ -373,7 +443,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
                         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                         activeOpacity={0.7}
                       >
-                        <Ionicons name="close" size={14} color="#0F172A" />
+                        <Ionicons name="close" size={14} color="#64748B" />
                       </TouchableOpacity>
                     </View>
                   ))}
@@ -427,41 +497,51 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
         ) : (
           <View style={styles.resultsContainer}>
             {/* 1. Priority: Matching Subcategories */}
-            {matchingSubcategories.map((sub: any) => (
-              <TouchableOpacity
-                key={sub.id}
-                style={styles.autocompleteRow}
-                onPress={() => {
-                  addRecentSearch({ id: sub.id, label: sub.label });
-                  navigation.navigate('CategoryShops', {
-                    categoryId: sub.id,
-                    title: sub.label,
-                  });
-                }}
-                activeOpacity={0.7}
-              >
-                <View style={styles.subcatCircle}>
-                  {sub.image ? (
-                    <Image
-                      source={sub.image}
-                      style={styles.subcatImg}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <Ionicons name="leaf-outline" size={20} color="#047A36" />
-                  )}
-                </View>
-                <View style={styles.autocompleteTextCol}>
-                  <Text style={styles.autocompleteTitle} numberOfLines={1}>
-                    {sub.label}
-                  </Text>
-                  <Text style={styles.autocompleteSub}>{sub.mainCategoryLabel}</Text>
-                </View>
-              </TouchableOpacity>
+            {matchingSubcategories.map((sub: any, idx: number) => (
+              <React.Fragment key={sub.id}>
+                <TouchableOpacity
+                  style={styles.autocompleteRow}
+                  onPress={() => {
+                    addRecentSearch({ id: sub.id, label: sub.label });
+                    navigation.navigate('CategoryShops', {
+                      categoryId: sub.id,
+                      title: sub.label,
+                    });
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <View style={styles.subcatCircle}>
+                    {sub.image ? (
+                      <Image
+                        source={sub.image}
+                        style={styles.subcatImg}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <Ionicons name="leaf-outline" size={20} color="#047A36" />
+                    )}
+                  </View>
+                  <View style={styles.autocompleteTextCol}>
+                    <Text style={styles.autocompleteTitle} numberOfLines={1}>
+                      {renderHighlightedText(sub.label, trimmedQuery)}
+                    </Text>
+                    <Text style={styles.autocompleteSub}>{sub.mainCategoryLabel}</Text>
+                  </View>
+                  <Ionicons
+                    name="arrow-up-outline"
+                    size={16}
+                    color="#94A3B8"
+                    style={{ transform: [{ rotate: '45deg' }] }}
+                  />
+                </TouchableOpacity>
+                {(idx < matchingSubcategories.length - 1 || matchingShops.length > 0) && (
+                  <FadingDivider id={`sub-${sub.id}`} />
+                )}
+              </React.Fragment>
             ))}
 
             {/* 2. Matching Real Stores */}
-            {matchingShops.map((shop) => {
+            {matchingShops.map((shop, idx) => {
               const shopPhoto =
                 shop.bannerPhotoUrl ||
                 (shop as any).logoUrl ||
@@ -469,8 +549,8 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
                 (shop as any).bannerUrl ||
                 (shop as any).imageUrl;
               return (
+              <React.Fragment key={shop.id}>
               <TouchableOpacity
-                key={shop.id}
                 style={styles.autocompleteRow}
                 onPress={() =>
                   navigation.navigate('VendorShop', {
@@ -493,13 +573,23 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
                 </View>
                 <View style={styles.autocompleteTextCol}>
                   <Text style={styles.autocompleteTitle} numberOfLines={1}>
-                    {shop.shopName}
+                    {renderHighlightedText(shop.shopName, trimmedQuery)}
                   </Text>
                   <Text style={styles.autocompleteSub} numberOfLines={1} ellipsizeMode="tail">
                     {shop.addressText || shop.areaName || 'Nearby Store'}
                   </Text>
                 </View>
+                <Ionicons
+                  name="arrow-up-outline"
+                  size={16}
+                  color="#94A3B8"
+                  style={{ transform: [{ rotate: '45deg' }] }}
+                />
               </TouchableOpacity>
+              {idx < matchingShops.length - 1 && (
+                <FadingDivider id={`shop-${shop.id}`} />
+              )}
+              </React.Fragment>
               );
             })}
 
@@ -592,7 +682,18 @@ const styles = StyleSheet.create({
   },
   popularSection: {
     paddingHorizontal: 16,
-    marginBottom: 20,
+    marginBottom: 24,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  clearAllText: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 12.5,
+    color: '#047A36',
   },
   categoriesSection: {
     marginBottom: 16,
@@ -630,15 +731,19 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#0F172A',
+    borderColor: '#CBD5E1',
     borderRadius: 20,
-    paddingVertical: 6,
+    paddingVertical: 7,
     paddingHorizontal: 12,
+  },
+  recentPillTap: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   recentPillText: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12.5,
-    color: '#0F172A',
+    color: '#334155',
   },
   resultsContainer: {
     flex: 1,
@@ -691,6 +796,15 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 15,
     color: '#0F172A',
+  },
+  autocompleteTitleBold: {
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    color: '#0F172A',
+  },
+  taperedDivider: {
+    marginHorizontal: 16,
+    height: 1.5,
+    justifyContent: 'center',
   },
   autocompleteSub: {
     fontFamily: 'PlusJakartaSans-Regular',
