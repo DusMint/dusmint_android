@@ -73,24 +73,10 @@ function getPriceCapThreshold(basePrice: number): number {
 }
 
 function mergeVendorsWithFallback(liveShops: VendorShop[]): VendorShop[] {
-  const safeFallback = ENABLE_LIVE_MEDICINE_ORDERS
-    ? LOCAL_SHOPS
-    : LOCAL_SHOPS.filter((s) => !isMedicineOnlyShop(s));
   const safeLive = ENABLE_LIVE_MEDICINE_ORDERS
     ? liveShops
     : (liveShops || []).filter((s) => !isMedicineOnlyShop(s));
-
-  if (!safeLive || safeLive.length === 0) {
-    return safeFallback;
-  }
-  const seenIds = new Set(safeLive.map((s) => s.id));
-  const seenNames = new Set(safeLive.map((s) => s.shopName.trim().toLowerCase()));
-  const extraFallback = safeFallback.filter(
-    (s) =>
-      !seenIds.has(s.id) &&
-      !seenNames.has(s.shopName.trim().toLowerCase())
-  );
-  return [...safeLive, ...extraFallback];
+  return safeLive || [];
 }
 
 export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
@@ -128,7 +114,7 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
   const [sortMode, setSortMode] = useState<SortMode>('recommended');
   const [sortModalVisible, setSortModalVisible] = useState(false);
 
-  const [vendors, setVendors] = useState<VendorShop[]>(() => mergeVendorsWithFallback([]));
+  const [vendors, setVendors] = useState<VendorShop[]>([]);
   const [liveItems, setLiveItems] = useState<CatalogueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -157,13 +143,13 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
       if (vendorsRes.status === 'fulfilled') {
         setVendors(mergeVendorsWithFallback(vendorsRes.value || []));
       } else {
-        setVendors(LOCAL_SHOPS);
+        setVendors([]);
       }
       if (itemsRes.status === 'fulfilled' && Array.isArray(itemsRes.value)) {
         setLiveItems(itemsRes.value);
       }
     } catch {
-      setVendors(LOCAL_SHOPS);
+      setVendors([]);
     } finally {
       setLoading(false);
       setRefreshing(false);

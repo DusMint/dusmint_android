@@ -8,6 +8,7 @@ import {
   ScrollView,
   Platform,
   StatusBar,
+  Image,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,6 +21,7 @@ import {
   ProductItem,
   LOCAL_SHOPS,
   resolveProductVendor,
+  CATEGORY_QUICK_CHIPS,
 } from '../home/data/homeData';
 import { CategoryChips } from '../home/widgets/CategoryChips';
 import { ProductCard } from '../home/widgets/ProductCard';
@@ -151,7 +153,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
           setLiveProducts(mapped);
         }
       })
-      .catch(() => { });
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -165,19 +167,25 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
     Platform.OS === 'android' ? StatusBar.currentHeight || 24 : 0
   );
 
+  const [liveVendors, setLiveVendors] = useState<any[]>([]);
+
+  React.useEffect(() => {
+    dusmintApi.getAllVendors().then((v) => setLiveVendors(v || [])).catch(() => {});
+  }, []);
+
   const matchingShops =
     query.trim().length > 0
-      ? LOCAL_SHOPS.filter((s) => {
-        if (!ENABLE_LIVE_MEDICINE_ORDERS && isMedicineOnlyShop(s)) {
-          return false;
-        }
-        const q = query.toLowerCase();
-        return (
-          s.shopName.toLowerCase().includes(q) ||
-          s.category.toLowerCase().includes(q) ||
-          (s.tags && s.tags.some((t) => t.toLowerCase().includes(q)))
-        );
-      })
+      ? liveVendors.filter((s) => {
+          if (!ENABLE_LIVE_MEDICINE_ORDERS && isMedicineOnlyShop(s)) {
+            return false;
+          }
+          const q = query.toLowerCase();
+          return (
+            (s.shopName || '').toLowerCase().includes(q) ||
+            (s.category || '').toLowerCase().includes(q) ||
+            (s.tags && s.tags.some((t: string) => t.toLowerCase().includes(q)))
+          );
+        })
       : [];
 
   const filteredProducts =
@@ -187,6 +195,13 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
           p.name.toLowerCase().includes(query.toLowerCase()) ||
           p.category.toLowerCase().includes(query.toLowerCase())
       )
+      : [];
+
+  const matchingSubcategories =
+    query.trim().length > 0
+      ? (CATEGORY_QUICK_CHIPS || []).filter((item: any) =>
+          (item.label || '').toLowerCase().includes(query.trim().toLowerCase())
+        )
       : [];
 
   return (
@@ -283,88 +298,87 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
           </View>
         ) : (
           <View style={styles.resultsContainer}>
-            {/* Matching Stores / Vendors */}
-            {matchingShops.length > 0 && (
-              <View style={styles.shopsSection}>
-                <Text style={styles.sectionTitle}>
-                  Stores & Vendors ({matchingShops.length})
-                </Text>
-                {matchingShops.map((shop) => (
-                  <TouchableOpacity
-                    key={shop.id}
-                    style={styles.shopRow}
-                    onPress={() =>
-                      navigation.navigate('VendorShop', {
-                        vendorId: shop.id,
-                        shop,
-                      })
-                    }
-                    activeOpacity={0.7}
-                  >
-                    <View style={styles.shopRowInfo}>
-                      <Text style={styles.shopRowName}>{shop.shopName}</Text>
-                      <Text style={styles.shopRowMeta}>
-                        {shop.deliveryTimeMins} mins • {shop.distanceKm} km • ★ {shop.score}
-                      </Text>
-                      <Text style={styles.shopRowAddress} numberOfLines={1}>
-                        {shop.addressText}
-                      </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={20} color="#94A3B8" />
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-
-            <Text
-              style={[
-                styles.sectionTitle,
-                { marginTop: matchingShops.length > 0 ? 16 : 0, paddingHorizontal: 16 },
-              ]}
-            >
-              {filteredProducts.length} Items for &quot;{query}&quot;
-            </Text>
-
-            {filteredProducts.length === 0 && matchingShops.length === 0 ? (
-              <View style={styles.noResults}>
-                <Ionicons name="search-outline" size={48} color={InstamartColors.inkMuted} />
-                <Text style={styles.noResultsText}>
-                  No stores or items found matching your search
-                </Text>
-              </View>
-            ) : (
-              <View style={styles.grid}>
-                {filteredProducts.map((p) => (
-                  <View key={p.id} style={{ marginBottom: 14 }}>
-                    <ProductCard
-                      product={p}
-                      onPress={() =>
-                        navigation.navigate('ProductDetail', {
-                          productId: p.id,
-                          vendorId: p.vendorId,
-                        })
-                      }
+            {/* 1. Priority: Matching Subcategories */}
+            {matchingSubcategories.map((sub: any) => (
+              <TouchableOpacity
+                key={sub.id}
+                style={styles.autocompleteRow}
+                onPress={() =>
+                  navigation.navigate('CategoryShops', {
+                    categoryId: sub.id,
+                    title: sub.label,
+                  })
+                }
+                activeOpacity={0.7}
+              >
+                <View style={styles.subcatCircle}>
+                  {sub.imageUrl ? (
+                    <Image
+                      source={{ uri: sub.imageUrl }}
+                      style={styles.subcatImg}
+                      resizeMode="cover"
                     />
-                  </View>
-                ))}
+                  ) : (
+                    <Ionicons name="leaf-outline" size={20} color="#047A36" />
+                  )}
+                </View>
+                <View style={styles.autocompleteTextCol}>
+                  <Text style={styles.autocompleteTitle} numberOfLines={1}>
+                    {sub.label}
+                  </Text>
+                  <Text style={styles.autocompleteSub}>Category</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+
+            {/* 2. Matching Real Stores */}
+            {matchingShops.map((shop) => (
+              <TouchableOpacity
+                key={shop.id}
+                style={styles.autocompleteRow}
+                onPress={() =>
+                  navigation.navigate('VendorShop', {
+                    vendorId: shop.id,
+                    shop,
+                  })
+                }
+                activeOpacity={0.7}
+              >
+                <View style={styles.storeSquare}>
+                  {shop.coverImageUrl ? (
+                    <Image
+                      source={{ uri: shop.coverImageUrl }}
+                      style={styles.storeImg}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <Ionicons name="storefront-outline" size={20} color="#047A36" />
+                  )}
+                </View>
+                <View style={styles.autocompleteTextCol}>
+                  <Text style={styles.autocompleteTitle} numberOfLines={1}>
+                    {shop.shopName}
+                  </Text>
+                  <Text style={styles.autocompleteSub} numberOfLines={1}>
+                    ★ {shop.score || '4.8'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+
+            {matchingSubcategories.length === 0 && matchingShops.length === 0 && (
+              <View style={styles.noResults}>
+                <Ionicons name="search-outline" size={44} color={InstamartColors.inkMuted} />
+                <Text style={styles.noResultsText}>
+                  No categories or stores found
+                </Text>
               </View>
             )}
           </View>
         )}
 
-        <View style={{ height: 100 }} />
+        <View style={{ height: 40 }} />
       </ScrollView>
-
-      {/* Cart Bar if any items */}
-      {totalItemsCount > 0 && (
-        <View style={styles.cartBarContainer}>
-          <CartStickyBar
-            totalItems={totalItemsCount}
-            totalPaise={totalPaise}
-            onPressViewCart={() => navigation.navigate('Cart')}
-          />
-        </View>
-      )}
     </View>
   );
 };
@@ -474,7 +488,62 @@ const styles = StyleSheet.create({
     color: '#334155',
   },
   resultsContainer: {
-    marginTop: 8,
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    paddingTop: 6,
+  },
+  autocompleteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    gap: 14,
+    backgroundColor: '#FFFFFF',
+  },
+  subcatCircle: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  subcatImg: {
+    width: '100%',
+    height: '100%',
+  },
+  storeSquare: {
+    width: 46,
+    height: 46,
+    borderRadius: 12,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  storeImg: {
+    width: '100%',
+    height: '100%',
+  },
+  autocompleteTextCol: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  autocompleteTitle: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 15,
+    color: '#0F172A',
+  },
+  autocompleteSub: {
+    fontFamily: 'PlusJakartaSans-Regular',
+    fontSize: 12.5,
+    color: '#64748B',
+    marginTop: 2,
   },
   shopsSection: {
     marginBottom: 20,
