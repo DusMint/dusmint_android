@@ -34,6 +34,7 @@ import { useDropAnimationStore } from '../../state/useDropAnimationStore';
 import { calculateDistanceKm, getOlaDistanceMatrix } from '../../services/locationService';
 import { CartStickyBar } from '../../ui/components/CartStickyBar';
 import { AppTextColors, AppTypography } from '../../ui/theme/appTypography';
+import { StoreShowcaseTokens } from '../../ui/theme/instamartTheme';
 import {
   ENABLE_LIVE_MEDICINE_ORDERS,
   isMedicineOnlyShop,
@@ -673,9 +674,18 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
                   const districtLabel =
                     parts[parts.length - 1] || (entry.shop as any).areaName || 'Nearby';
                   const distanceLabel =
-                    typeof entry.shop.distanceKm === 'number'
+                    typeof entry.shop.distanceKm === 'number' &&
+                    Number.isFinite(entry.shop.distanceKm) &&
+                    entry.shop.distanceKm >= 0
                       ? `${entry.shop.distanceKm.toFixed(1)} km`
-                      : '-- km';
+                      : null;
+                  const metaLine = [districtLabel, distanceLabel].filter(Boolean).join(' • ');
+                  const shopRating =
+                    typeof entry.shop.score === 'number' &&
+                    Number.isFinite(entry.shop.score) &&
+                    entry.shop.score > 0
+                      ? Number(entry.shop.score).toFixed(1)
+                      : null;
                   const primaryItem = entry.primaryItem;
                   const itemId = primaryItem?.id || entry.shop.id;
                   const cartEntry = cartItems.find(
@@ -711,15 +721,23 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
                               {entry.shop.shopName}
                             </Text>
                           </TouchableOpacity>
-                          <Text style={styles.productResultMetaText} numberOfLines={1}>
-                            {districtLabel} • {distanceLabel}
-                          </Text>
-                          <View style={styles.productResultRatingRow}>
-                            <Ionicons name="star" size={12} color="#15803D" />
-                            <Text style={styles.productResultRatingText}>
-                              {entry.shop.score || '4.8'}
+                          {metaLine ? (
+                            <Text style={styles.productResultMetaText} numberOfLines={1}>
+                              {metaLine}
                             </Text>
-                          </View>
+                          ) : null}
+                          {shopRating ? (
+                            <View style={styles.productResultRatingRow}>
+                              <Ionicons
+                                name="star"
+                                size={12}
+                                color={StoreShowcaseTokens.primaryGreen}
+                              />
+                              <Text style={styles.productResultRatingText}>
+                                {shopRating}
+                              </Text>
+                            </View>
+                          ) : null}
                         </View>
                       </View>
 
@@ -742,7 +760,7 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
                               onPress={() => decrementItem(resolvedCartItemId)}
                               activeOpacity={0.7}
                             >
-                              <Ionicons name="remove" size={16} color="#EC4899" />
+                              <Ionicons name="remove" size={16} color={StoreShowcaseTokens.white} />
                             </TouchableOpacity>
                             <Text style={styles.productResultStepperQty}>{qty}</Text>
                             <TouchableOpacity
@@ -759,7 +777,7 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
                               }}
                               activeOpacity={0.7}
                             >
-                              <Ionicons name="add" size={16} color="#EC4899" />
+                              <Ionicons name="add" size={16} color={StoreShowcaseTokens.white} />
                             </TouchableOpacity>
                           </View>
                         ) : (
@@ -793,7 +811,7 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
                             activeOpacity={0.8}
                           >
                             <Text style={styles.productResultAddText}>ADD</Text>
-                            <Ionicons name="add" size={14} color="#EC4899" />
+                            <Ionicons name="add" size={14} color={StoreShowcaseTokens.primaryGreen} />
                           </TouchableOpacity>
                         )}
                       </View>
@@ -972,19 +990,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: StoreShowcaseTokens.cardSurface,
     marginHorizontal: 14,
     marginBottom: 14,
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 18,
-    borderRadius: 18,
+    borderRadius: StoreShowcaseTokens.cardRadius,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-    shadowColor: '#0F172A',
+    borderColor: StoreShowcaseTokens.cardBorder,
+    shadowColor: StoreShowcaseTokens.cardShadowColor,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
     elevation: 2,
   },
   productResultLeft: {
@@ -1054,9 +1072,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-    backgroundColor: '#FDF2F8',
-    borderWidth: 1,
-    borderColor: '#EC4899',
+    backgroundColor: StoreShowcaseTokens.cardSurface,
+    borderWidth: 1.5,
+    borderColor: StoreShowcaseTokens.primaryGreen,
     borderRadius: 10,
     paddingHorizontal: 18,
     paddingVertical: 6,
@@ -1069,7 +1087,7 @@ const styles = StyleSheet.create({
   productResultAddText: {
     fontFamily: 'PlusJakartaSans-ExtraBold',
     fontSize: 13,
-    color: '#EC4899',
+    color: StoreShowcaseTokens.primaryGreen,
     letterSpacing: 0.4,
   },
   productResultStepper: {
@@ -1078,9 +1096,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#FDF2F8',
-    borderWidth: 1,
-    borderColor: '#EC4899',
+    backgroundColor: StoreShowcaseTokens.primaryGreen,
     borderRadius: 10,
     paddingHorizontal: 6,
     paddingVertical: 4,
@@ -1098,7 +1114,7 @@ const styles = StyleSheet.create({
   productResultStepperQty: {
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 14,
-    color: '#0F172A',
+    color: StoreShowcaseTokens.white,
     minWidth: 18,
     textAlign: 'center',
   },
@@ -1159,7 +1175,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingTop: 10,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: StoreShowcaseTokens.feedBackground,
     minHeight: '100%',
   },
   sectionBlock: {
