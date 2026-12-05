@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   logoutText: {
-    ...AppTypography.buttonText,
+    ...AppTypography.bodyText,
     fontSize: 13,
     color: '#D32F2F',
   },

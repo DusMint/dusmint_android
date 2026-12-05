@@ -59,6 +59,8 @@ export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   }, [windowWidth, windowHeight, containerHeight, isKeyboardVisible]);
 
+  const [otpStepPhone, setOtpStepPhone] = useState<string | null>(null);
+
   const {
     phone,
     error,
@@ -68,7 +70,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
     handleBlur,
     handleContinue,
   } = useLoginController((validPhone) => {
-    navigation.navigate('Otp', { phone: validPhone });
+    setOtpStepPhone(validPhone);
   });
 
   const handleSkip = () => {
@@ -153,17 +155,6 @@ export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
                 <Ionicons name="arrow-back" size={20} color={AuthSplashTheme.textInk} />
               </TouchableOpacity>
             ) : null}
-
-            <View
-              style={styles.deliveryBadge}
-              accessible
-              accessibilityLabel={translateWithFallback('auth.delivered_in_minutes', 'Delivered in minutes')}
-            >
-              <Ionicons name="flash" size={14} color={AuthSplashTheme.teal} />
-              <Text style={styles.deliveryBadgeText} numberOfLines={1}>
-                {translateWithFallback('auth.delivered_in_minutes', 'Delivered in minutes')}
-              </Text>
-            </View>
           </View>
 
           <TouchableOpacity
@@ -208,6 +199,19 @@ export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
               isValid={isValid}
               onContinue={handleContinue}
               isKeyboardVisible={isKeyboardVisible}
+              otpPhone={otpStepPhone}
+              onChangeOtpPhone={() => setOtpStepPhone(null)}
+              onVerifyOtpSuccess={(sessionData) => {
+                if (sessionData?.token && sessionData?.user) {
+                  useAuthStore.getState().setAuth(sessionData.token, sessionData.user);
+                }
+                useAuthStore.getState().setGuest(false);
+                if (canGoBack) {
+                  navigation.goBack();
+                } else {
+                  navigation.replace('MainTabs', { screen: 'HomeTab' });
+                }
+              }}
             />
           </Animated.View>
         </View>
