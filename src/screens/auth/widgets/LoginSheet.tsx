@@ -2,6 +2,7 @@ import React, { useCallback } from 'react';
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   Platform,
   Linking,
@@ -11,7 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { translateWithFallback } from '../../../i18n';
 import { AuthSplashTheme, Typography } from '@dusmint/ui';
-import { LEGAL_LINKS } from '../../../config/splashVideo';
+import { LEGAL_LINKS, SPLASH_WORDMARK_LOGO } from '../../../config/splashVideo';
 import { PhoneInputField } from './PhoneInputField';
 import { PrimaryButton } from './PrimaryButton';
 
@@ -66,6 +67,18 @@ export const LoginSheet: React.FC<LoginSheetProps> = ({
         isKeyboardVisible && styles.cardKeyboard,
       ]}
     >
+      {/* Official DusMint Wordmark Logo Asset inside card */}
+      <View style={[styles.wordLogoRow, { marginLeft: -10 }]}>
+        <Image
+          source={SPLASH_WORDMARK_LOGO}
+          style={styles.wordmarkImage}
+          resizeMode="contain"
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel="Dusmint"
+        />
+      </View>
+
       {/* Card heading */}
       <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
         {translateWithFallback(
@@ -167,6 +180,14 @@ const styles = StyleSheet.create({
   cardKeyboard: {
     paddingTop: 18,
     paddingBottom: 14,
+  },
+  wordLogoRow: {
+    marginBottom: 4,
+    alignItems: 'flex-start',
+  },
+  wordmarkImage: {
+    width: 124,
+    height: 36,
   },
   title: {
     fontSize: 15,

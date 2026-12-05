@@ -12,7 +12,6 @@ import {
   Animated,
   useWindowDimensions,
   Dimensions,
-  Image,
   LayoutChangeEvent,
   Clipboard,
   AppState,
@@ -31,7 +30,6 @@ import {
   SPLASH_POSTER_SOURCE,
   SPLASH_VIDEO_FALLBACK_SOURCE,
   SPLASH_VIDEO_SOURCE,
-  SPLASH_WORDMARK_LOGO,
 } from '../../config/splashVideo';
 import { OtpInputBoxes } from './widgets/OtpInputBoxes';
 import { PrimaryButton } from './widgets/PrimaryButton';
@@ -259,7 +257,6 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
     }
   };
 
-  const topPadding = insets.top + (Platform.OS === 'android' ? 12 : 8);
   const focusDimOpacity = keyboardOffsetAnim.interpolate({
     inputRange: [0, 350],
     outputRange: [0, 0.28],
@@ -326,22 +323,6 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <View style={styles.backdropDismissArea} />
       </TouchableWithoutFeedback>
-
-      {/* Top-left Logo Pill matching LoginScreen */}
-      <View style={[styles.topBar, { paddingTop: topPadding }]} pointerEvents="box-none">
-        <View
-          style={styles.logoPill}
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel="Dusmint"
-        >
-          <Image
-            source={SPLASH_WORDMARK_LOGO}
-            style={styles.logoImage}
-            resizeMode="contain"
-          />
-        </View>
-      </View>
 
       {/* 2. Floating bottom sheet pinned cleanly above keyboard */}
       <View style={styles.sheetWrapper} pointerEvents="box-none">
@@ -520,33 +501,6 @@ const styles = StyleSheet.create({
   focusDimOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: '#0F172A',
-  },
-  topBar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-  },
-  logoPill: {
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: AuthSplashTheme.logoPillBg,
-    paddingHorizontal: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.14,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  logoImage: {
-    width: 102,
-    height: 26,
   },
   backdropDismissArea: {
     position: 'absolute',
