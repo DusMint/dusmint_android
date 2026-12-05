@@ -25,16 +25,30 @@ interface StoreShowcaseCardProps {
   onDecrementItem: (itemId: string) => void;
 }
 
-const STAMP_RING_LABEL = 'LOCAL SHOP • DAILY FRESH • ';
+const STAMP_CX = 29;
+const STAMP_CY = 29;
 
-const STAMP_GLYPHS = Array.from(STAMP_RING_LABEL).map((char, idx, arr) => {
-  const angleRad = -Math.PI / 2 + (idx / arr.length) * (Math.PI * 2);
-  const radius = 21;
-  const x = 27 + radius * Math.cos(angleRad);
-  const y = 27 + radius * Math.sin(angleRad);
-  const rotateDeg = (angleRad * 180) / Math.PI + 90;
-  return { char, x, y, rotateDeg, key: `${idx}-${char}` };
-});
+function buildArcGlyphs(
+  label: string,
+  startDeg: number,
+  endDeg: number,
+  radius: number,
+  topSide: boolean
+) {
+  const chars = Array.from(label);
+  const count = Math.max(1, chars.length - 1);
+  return chars.map((char, idx) => {
+    const angleDeg = startDeg + (idx / count) * (endDeg - startDeg);
+    const angleRad = (angleDeg * Math.PI) / 180;
+    const x = STAMP_CX + radius * Math.cos(angleRad);
+    const y = STAMP_CY + radius * Math.sin(angleRad);
+    const rotateDeg = topSide ? angleDeg + 90 : angleDeg - 90;
+    return { char, x, y, rotateDeg, key: `${topSide ? 't' : 'b'}-${idx}-${char}` };
+  });
+}
+
+const STAMP_TOP_GLYPHS = buildArcGlyphs('LOCAL SHOP', -152, -28, 21.2, true);
+const STAMP_BOTTOM_GLYPHS = buildArcGlyphs('DAILY FRESH', 155, 25, 23.0, false);
 
 function formatTagLabel(raw: string): string {
   const cleaned = raw.trim().replace(/[_-]+/g, ' ');
@@ -71,61 +85,85 @@ function getExplicitItemRating(item: CatalogueItem): number | null {
   return null;
 }
 
-const DusMintStamp: React.FC = () => (
-  <View
-    style={styles.stampContainer}
-    pointerEvents="none"
-    accessible={false}
-    importantForAccessibility="no-hide-descendants"
-    accessibilityElementsHidden
-  >
-    <Svg width={52} height={52} viewBox="0 0 54 54">
-      <Circle
-        cx={27}
-        cy={27}
-        r={26}
-        fill="none"
-        stroke={StoreShowcaseTokens.stampRingTint}
-        strokeWidth={1.2}
-        strokeDasharray="2 2.5"
-      />
-      <Circle
-        cx={27}
-        cy={27}
-        r={16}
-        fill="none"
-        stroke={StoreShowcaseTokens.stampRingTint}
-        strokeWidth={1}
-      />
-      {STAMP_GLYPHS.map((glyph) => (
+const DusMintStamp: React.FC<{ muted?: boolean }> = ({ muted }) => {
+  const fillTint = muted ? 'rgba(100, 116, 139, 0.05)' : StoreShowcaseTokens.stampFillTint;
+  const ringTint = muted ? StoreShowcaseTokens.stampMutedRingTint : StoreShowcaseTokens.stampRingTint;
+  const textTint = muted ? StoreShowcaseTokens.stampMutedTextTint : StoreShowcaseTokens.stampTextTint;
+  const centerTint = muted ? StoreShowcaseTokens.stampMutedTextTint : StoreShowcaseTokens.stampCenterTint;
+
+  return (
+    <View
+      style={styles.stampContainer}
+      pointerEvents="none"
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+    >
+      <Svg width={56} height={56} viewBox="0 0 58 58">
+        <Circle
+          cx={STAMP_CX}
+          cy={STAMP_CY}
+          r={27}
+          fill={fillTint}
+          stroke={ringTint}
+          strokeWidth={1.4}
+          strokeDasharray="2.6 2"
+        />
+        <Circle
+          cx={STAMP_CX}
+          cy={STAMP_CY}
+          r={15.5}
+          fill="none"
+          stroke={ringTint}
+          strokeWidth={1.15}
+        />
+        <Circle cx={STAMP_CX - 21.2} cy={STAMP_CY} r={1.25} fill={textTint} />
+        <Circle cx={STAMP_CX + 21.2} cy={STAMP_CY} r={1.25} fill={textTint} />
+        {STAMP_TOP_GLYPHS.map((glyph) => (
+          <SvgText
+            key={glyph.key}
+            x={glyph.x}
+            y={glyph.y}
+            dy={2}
+            fill={textTint}
+            fontSize={5.8}
+            fontWeight="800"
+            textAnchor="middle"
+            transform={`rotate(${glyph.rotateDeg.toFixed(1)}, ${glyph.x.toFixed(2)}, ${glyph.y.toFixed(2)})`}
+          >
+            {glyph.char}
+          </SvgText>
+        ))}
+        {STAMP_BOTTOM_GLYPHS.map((glyph) => (
+          <SvgText
+            key={glyph.key}
+            x={glyph.x}
+            y={glyph.y}
+            dy={1.8}
+            fill={textTint}
+            fontSize={5.8}
+            fontWeight="800"
+            textAnchor="middle"
+            transform={`rotate(${glyph.rotateDeg.toFixed(1)}, ${glyph.x.toFixed(2)}, ${glyph.y.toFixed(2)})`}
+          >
+            {glyph.char}
+          </SvgText>
+        ))}
         <SvgText
-          key={glyph.key}
-          x={glyph.x}
-          y={glyph.y}
-          dy={1.6}
-          fill={StoreShowcaseTokens.stampTextTint}
-          fontSize={5.4}
+          x={STAMP_CX}
+          y={STAMP_CY + 2.2}
+          fill={centerTint}
+          fontSize={6.2}
           fontWeight="800"
+          letterSpacing={0.4}
           textAnchor="middle"
-          transform={`rotate(${glyph.rotateDeg.toFixed(1)}, ${glyph.x.toFixed(2)}, ${glyph.y.toFixed(2)})`}
         >
-          {glyph.char}
+          DUSMINT
         </SvgText>
-      ))}
-      <SvgText
-        x={27}
-        y={29}
-        fill={StoreShowcaseTokens.stampTextTint}
-        fontSize={5.4}
-        fontWeight="800"
-        letterSpacing={0.3}
-        textAnchor="middle"
-      >
-        DUSMINT
-      </SvgText>
-    </Svg>
-  </View>
-);
+      </Svg>
+    </View>
+  );
+};
 
 const OfferRosetteIcon: React.FC<{ muted?: boolean }> = ({ muted }) => {
   const fill = muted ? StoreShowcaseTokens.disabledText : StoreShowcaseTokens.primaryGreen;
@@ -443,7 +481,7 @@ export const StoreShowcaseCard: React.FC<StoreShowcaseCardProps> = ({
           accessibilityRole="button"
           accessibilityLabel={`Open ${store.shopName}`}
         >
-          <DusMintStamp />
+          <DusMintStamp muted={isClosed} />
 
           <Text
             style={[styles.eyebrow, isClosed && styles.eyebrowClosed]}
@@ -564,11 +602,11 @@ const styles = StyleSheet.create({
   },
   stampContainer: {
     position: 'absolute',
-    top: 10,
-    right: 12,
-    width: 52,
-    height: 52,
-    transform: [{ rotate: '-14deg' }],
+    top: 8,
+    right: 10,
+    width: 56,
+    height: 56,
+    transform: [{ rotate: '-12deg' }],
   },
   eyebrow: {
     fontFamily: 'PlusJakartaSans-ExtraBold',
@@ -576,14 +614,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     color: StoreShowcaseTokens.darkGreenText,
     textTransform: 'uppercase',
-    paddingRight: 64,
+    paddingRight: 68,
   },
   eyebrowClosed: {
     color: StoreShowcaseTokens.closedEyebrow,
   },
   storeName: {
     marginTop: 4,
-    paddingRight: 64,
+    paddingRight: 68,
     fontFamily: 'PlusJakartaSans-ExtraBold',
     fontSize: 18,
     lineHeight: 23,
