@@ -98,7 +98,9 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
           res.user.fullName.toLowerCase() === 'dusmint customer' ||
           res.user.fullName.toLowerCase() === 'dusmint partner';
 
-        if (isNameEmpty) {
+        const isEmailEmpty = !res.user?.email || res.user.email.trim() === '';
+
+        if (isNameEmpty || isEmailEmpty) {
           navigation.reset({
             index: 0,
             routes: [{ name: 'UserOnboarding' }],
@@ -114,8 +116,8 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
         const serverMsg =
           err?.response?.data?.message ||
           (err?.code === 'ECONNREFUSED' ||
-          err?.message?.includes('Network Error') ||
-          err?.message?.includes('timeout')
+            err?.message?.includes('Network Error') ||
+            err?.message?.includes('timeout')
             ? 'Unable to connect to server. Please check your internet connection or try again.'
             : err?.message || 'Invalid OTP code. Please check and try again.');
 
@@ -165,7 +167,7 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
             handleVerify(extractedOtp);
           }
         }
-      } catch {}
+      } catch { }
     };
 
     checkClipboardForOtp();
