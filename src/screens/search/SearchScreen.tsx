@@ -11,6 +11,7 @@ import {
   Image,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
@@ -95,6 +96,34 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
   const isVegOnly = useAuthStore((s) => s.isVegOnly);
   const [query, setQuery] = useState('');
+  const [recentSearches, setRecentSearches] = useState<Array<{ id: string; label: string }>>([]);
+
+  useEffect(() => {
+    AsyncStorage.getItem('@dusmint_recent_searches')
+      .then((raw) => {
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) setRecentSearches(parsed);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const addRecentSearch = (item: { id: string; label: string }) => {
+    setRecentSearches((prev) => {
+      const next = [item, ...prev.filter((p) => p.id !== item.id)].slice(0, 8);
+      AsyncStorage.setItem('@dusmint_recent_searches', JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  };
+
+  const removeRecentSearch = (id: string) => {
+    setRecentSearches((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      AsyncStorage.setItem('@dusmint_recent_searches', JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  };
   const [liveProducts, setLiveProducts] = useState<ProductItem[]>(DUMMY_PRODUCTS);
 
   useEffect(() => {
@@ -295,6 +324,37 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
               </View>
             )}
 
+            {/* Section 0: Recent Search (only if user clicked a subcategory from dropdown) */}
+            {recentSearches.length > 0 && (
+              <View style={styles.popularSection}>
+                <Text style={styles.sectionTitle}>Recent Search</Text>
+                <View style={styles.pillsRow}>
+                  {recentSearches.map((item) => (
+                    <View key={item.id} style={styles.recentPill}>
+                      <TouchableOpacity
+                        onPress={() =>
+                          navigation.navigate('CategoryShops', {
+                            categoryId: item.id,
+                            title: item.label,
+                          })
+                        }
+                        activeOpacity={0.75}
+                      >
+                        <Text style={styles.recentPillText}>{item.label}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => removeRecentSearch(item.id)}
+                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        activeOpacity={0.7}
+                      >
+                        <Ionicons name="close" size={14} color="#0F172A" />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
+
             {/* Section 1: Popular Searches */}
             <View style={styles.popularSection}>
               <Text style={styles.sectionTitle}>Popular Searches</Text>
@@ -345,12 +405,13 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
               <TouchableOpacity
                 key={sub.id}
                 style={styles.autocompleteRow}
-                onPress={() =>
+                onPress={() => {
+                  addRecentSearch({ id: sub.id, label: sub.label });
                   navigation.navigate('CategoryShops', {
                     categoryId: sub.id,
                     title: sub.label,
-                  })
-                }
+                  });
+                }}
                 activeOpacity={0.7}
               >
                 <View style={styles.subcatCircle}>
@@ -536,6 +597,22 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12.5,
     color: '#334155',
+  },
+  recentPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#0F172A',
+    borderRadius: 20,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  recentPillText: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 12.5,
+    color: '#0F172A',
   },
   resultsContainer: {
     flex: 1,

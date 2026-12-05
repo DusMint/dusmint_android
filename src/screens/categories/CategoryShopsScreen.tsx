@@ -29,8 +29,9 @@ import { LOCAL_SHOPS } from '../home/data/homeData';
 import { ZomatoShopCard } from '../home/widgets/ZomatoShopCard';
 import { useAuthStore } from '../../state/useAuthStore';
 import { useCartStore } from '../../state/useCartStore';
+import { useLocationStore } from '../../state/useLocationStore';
 import { useDropAnimationStore } from '../../state/useDropAnimationStore';
-import { calculateDistanceKm } from '../../services/locationService';
+import { calculateDistanceKm, getOlaDistanceMatrix } from '../../services/locationService';
 import { CartStickyBar } from '../../ui/components/CartStickyBar';
 import { AppTextColors, AppTypography } from '../../ui/theme/appTypography';
 import {
@@ -44,6 +45,7 @@ type SortMode = 'recommended' | 'speed' | 'rating' | 'price_low';
 
 interface EnrichedShopResult {
   shop: VendorShop;
+  primaryItem?: CatalogueItem;
   highlightItemLabel: string;
   highlightItemPriceRupees: number;
   highlightItemImageUrl?: string;
@@ -93,10 +95,10 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
   const setVegOnly = useAuthStore((s) => s.setVegOnly);
   const totalItemsCount = useCartStore((s) => s.getTotalItemsCount());
   const totalPaise = useCartStore((s) => s.getTotalPaise());
+  const cartItems = useCartStore((s) => s.items);
   const addItem = useCartStore((s) => s.addItem);
-  const activeLocation = useAuthStore((s: any) => s.activeAddress || s.selectedAddress || s.user);
-  const userLat = activeLocation?.latitude;
-  const userLng = activeLocation?.longitude;
+  const incrementItem = useCartStore((s) => s.incrementItem);
+  const decrementItem = useCartStore((s) => s.decrementItem);
 
   const initialProduce: ProduceCategoryItem | undefined = useMemo(() => {
     if (categoryId) {
@@ -147,7 +149,47 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
         dusmintApi.getAllItems(),
       ]);
       if (vendorsRes.status === 'fulfilled') {
-        setVendors(mergeVendorsWithFallback(vendorsRes.value || []));
+        const merged = mergeVendorsWithFallback(vendorsRes.value || []);
+        const { userLatitude: uLat, userLongitude: uLng } = useLocationStore.getState();
+        if (uLat && uLng && merged.length > 0) {
+          const dests = merged
+            .filter((s: any) => typeof s.lat === 'number' && typeof s.lng === 'number')
+            .map((s: any) => ({ id: s.id, lat: s.lat as number, lng: s.lng as number }));
+          if (dests.length > 0) {
+            try {
+              const olaMatrix = await getOlaDistanceMatrix(uLat, uLng, dests);
+              const enriched = merged.map((s: any) => {
+                const match = olaMatrix[s.id];
+                if (match) {
+                  return {
+                    ...s,
+                    distanceKm: match.distanceKm,
+                    deliveryTimeMins: match.durationMins,
+                  };
+                }
+                if (typeof s.lat === 'number' && typeof s.lng === 'number') {
+                  return {
+                    ...s,
+                    distanceKm: calculateDistanceKm(uLat, uLng, s.lat, s.lng),
+                  };
+                }
+                return s;
+              });
+              setVendors(enriched);
+            } catch {
+              const fallbackEnriched = merged.map((s: any) =>
+                typeof s.lat === 'number' && typeof s.lng === 'number'
+                  ? { ...s, distanceKm: calculateDistanceKm(uLat, uLng, s.lat, s.lng) }
+                  : s
+              );
+              setVendors(fallbackEnriched);
+            }
+          } else {
+            setVendors(merged);
+          }
+        } else {
+          setVendors(merged);
+        }
       } else {
         setVendors([]);
       }
@@ -192,9 +234,8 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
 
     const itemMatchesByVendor = new Map<string, CatalogueItem[]>();
     for (const item of liveItems) {
-      const haystack = `${item.nameEn || ''} ${item.nameHi || ''} ${
-        item.categoryName || ''
-      } ${item.categorySlug || ''}`.toLowerCase();
+      const haystack = `${item.nameEn || ''} ${item.nameHi || ''} ${item.categoryName || ''
+        } ${item.categorySlug || ''}`.toLowerCase();
       const matched = activeSearchTokens.some((tok) => haystack.includes(tok));
       if (matched) {
         const list = itemMatchesByVendor.get(item.vendorId) || [];
@@ -222,7 +263,7 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
 
       const categoryMatched = targetShopCategory
         ? shop.category === targetShopCategory ||
-          (shop.categories || []).includes(targetShopCategory)
+        (shop.categories || []).includes(targetShopCategory)
         : shopCategories.includes((searchText || '').trim().toLowerCase());
 
       if (vendorLiveMatches.length === 0 && !categoryMatched) {
@@ -260,6 +301,7 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
 
       enriched.push({
         shop,
+        primaryItem: primaryLive,
         highlightItemLabel: primaryLive?.nameEn || variantLabel,
         highlightItemPriceRupees,
         highlightItemImageUrl,
@@ -599,33 +641,55 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
                   const itemPrice =
                     entry.highlightItemPriceRupees ?? entry.startingPriceRupees;
                   const rawAddress =
+                    (entry.shop as any).addressText ||
+                    (entry.shop as any).areaName ||
                     (entry.shop as any).district ||
                     (entry.shop as any).city ||
-                    (entry.shop as any).locality ||
                     (entry.shop as any).address ||
                     '';
-                  const districtLabel = rawAddress
-                    ? rawAddress.split(',')[0].trim()
-                    : 'Nearby';
-                  const shopLat = (entry.shop as any).latitude;
-                  const shopLng = (entry.shop as any).longitude;
-                  const computedKm =
-                    typeof userLat === 'number' &&
-                    typeof userLng === 'number' &&
-                    typeof shopLat === 'number' &&
-                    typeof shopLng === 'number'
-                      ? calculateDistanceKm(userLat, userLng, shopLat, shopLng)
-                      : entry.shop.distanceKm;
+                  const INDIAN_STATES = new Set([
+                    'delhi', 'west bengal', 'madhya pradesh', 'maharashtra',
+                    'uttar pradesh', 'karnataka', 'tamil nadu', 'gujarat', 'rajasthan',
+                    'bihar', 'telangana', 'andhra pradesh', 'kerala', 'punjab', 'haryana',
+                    'odisha', 'assam', 'jharkhand', 'chhattisgarh', 'uttarakhand',
+                    'himachal pradesh', 'goa', 'tripura', 'meghalaya', 'manipur',
+                    'nagaland', 'arunachal pradesh', 'mizoram', 'sikkim', 'chandigarh',
+                    'puducherry', 'jammu and kashmir', 'ladakh',
+                  ]);
+                  const BROAD_METROS = new Set([
+                    'new delhi', 'delhi', 'kolkata', 'mumbai', 'bengaluru', 'bangalore',
+                    'hyderabad', 'chennai', 'pune', 'ahmedabad', 'jaipur', 'lucknow',
+                  ]);
+                  const parts = rawAddress
+                    .split(',')
+                    .map((p: string) => p.replace(/\b\d{6}\b/g, '').trim())
+                    .filter((p: string) => p && p.toLowerCase() !== 'india');
+                  while (parts.length > 1 && INDIAN_STATES.has(parts[parts.length - 1].toLowerCase())) {
+                    parts.pop();
+                  }
+                  while (parts.length > 1 && BROAD_METROS.has(parts[parts.length - 1].toLowerCase())) {
+                    parts.pop();
+                  }
+                  const districtLabel =
+                    parts[parts.length - 1] || (entry.shop as any).areaName || 'Nearby';
                   const distanceLabel =
-                    typeof computedKm === 'number'
-                      ? `${computedKm.toFixed(1)} km`
-                      : 'Nearby';
+                    typeof entry.shop.distanceKm === 'number'
+                      ? `${entry.shop.distanceKm.toFixed(1)} km`
+                      : '-- km';
+                  const primaryItem = entry.primaryItem;
+                  const itemId = primaryItem?.id || entry.shop.id;
+                  const cartEntry = cartItems.find(
+                    (ci) =>
+                      ci.item.id === itemId ||
+                      (ci.item.vendorId === entry.shop.id &&
+                        ci.item.nameEn === entry.highlightItemLabel)
+                  );
+                  const resolvedCartItemId = cartEntry?.item.id || itemId;
+                  const qty = cartEntry?.quantity || 0;
                   return (
-                    <TouchableOpacity
+                    <View
                       key={entry.shop.id}
                       style={styles.productResultCard}
-                      onPress={() => handlePressShop(entry)}
-                      activeOpacity={0.85}
                     >
                       <View style={styles.productResultLeft}>
                         <Text style={styles.productResultName} numberOfLines={2}>
@@ -638,9 +702,15 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
                         ) : null}
 
                         <View style={styles.productResultMetaList}>
-                          <Text style={styles.productResultShopName} numberOfLines={1}>
-                            {entry.shop.shopName}
-                          </Text>
+                          <TouchableOpacity
+                            onPress={() => handlePressShop(entry)}
+                            activeOpacity={0.7}
+                            hitSlop={{ top: 4, bottom: 4, left: 2, right: 6 }}
+                          >
+                            <Text style={styles.productResultShopName} numberOfLines={1}>
+                              {entry.shop.shopName}
+                            </Text>
+                          </TouchableOpacity>
                           <Text style={styles.productResultMetaText} numberOfLines={1}>
                             {districtLabel} • {distanceLabel}
                           </Text>
@@ -665,36 +735,69 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
                             <Ionicons name="storefront-outline" size={28} color="#94A3B8" />
                           </View>
                         )}
-                        <TouchableOpacity
-                          style={styles.productResultAddBtn}
-                          onPress={(e) => {
-                            const pageX = e?.nativeEvent?.pageX;
-                            const pageY = e?.nativeEvent?.pageY;
-                            useDropAnimationStore.getState().triggerDrop({
-                              startX: pageX,
-                              startY: pageY,
-                              imageUrl: itemImage,
-                            });
-                            if (itemPrice != null) {
-                              addItem({
-                                id: (entry as any).highlightItemId || entry.shop.id,
-                                name: entry.highlightItemLabel || entry.shop.shopName,
-                                pricePaise: Math.round(itemPrice * 100),
+                        {qty > 0 ? (
+                          <View style={styles.productResultStepper}>
+                            <TouchableOpacity
+                              style={styles.productResultStepperBtn}
+                              onPress={() => decrementItem(resolvedCartItemId)}
+                              activeOpacity={0.7}
+                            >
+                              <Ionicons name="remove" size={16} color="#EC4899" />
+                            </TouchableOpacity>
+                            <Text style={styles.productResultStepperQty}>{qty}</Text>
+                            <TouchableOpacity
+                              style={styles.productResultStepperBtn}
+                              onPress={(e) => {
+                                const pageX = e?.nativeEvent?.pageX;
+                                const pageY = e?.nativeEvent?.pageY;
+                                useDropAnimationStore.getState().triggerDrop({
+                                  startX: pageX,
+                                  startY: pageY,
+                                  imageUrl: itemImage,
+                                });
+                                incrementItem(resolvedCartItemId);
+                              }}
+                              activeOpacity={0.7}
+                            >
+                              <Ionicons name="add" size={16} color="#EC4899" />
+                            </TouchableOpacity>
+                          </View>
+                        ) : (
+                          <TouchableOpacity
+                            style={styles.productResultAddBtn}
+                            onPress={(e) => {
+                              const pageX = e?.nativeEvent?.pageX;
+                              const pageY = e?.nativeEvent?.pageY;
+                              useDropAnimationStore.getState().triggerDrop({
+                                startX: pageX,
+                                startY: pageY,
                                 imageUrl: itemImage,
-                                vendorId: entry.shop.id,
-                                vendorName: entry.shop.shopName,
-                              } as any);
-                            } else {
-                              handlePressShop(entry);
-                            }
-                          }}
-                          activeOpacity={0.8}
-                        >
-                          <Text style={styles.productResultAddText}>ADD</Text>
-                          <Ionicons name="add" size={14} color="#EC4899" />
-                        </TouchableOpacity>
+                              });
+                              if (primaryItem) {
+                                addItem(primaryItem);
+                              } else if (itemPrice != null) {
+                                addItem({
+                                  id: itemId,
+                                  name: entry.highlightItemLabel || entry.shop.shopName,
+                                  nameEn: entry.highlightItemLabel || entry.shop.shopName,
+                                  pricePaise: Math.round(itemPrice * 100),
+                                  photoUrl: itemImage,
+                                  imageUrl: itemImage,
+                                  vendorId: entry.shop.id,
+                                  vendorName: entry.shop.shopName,
+                                } as any);
+                              } else {
+                                handlePressShop(entry);
+                              }
+                            }}
+                            activeOpacity={0.8}
+                          >
+                            <Text style={styles.productResultAddText}>ADD</Text>
+                            <Ionicons name="add" size={14} color="#EC4899" />
+                          </TouchableOpacity>
+                        )}
                       </View>
-                    </TouchableOpacity>
+                    </View>
                   );
                 })}
               </View>
@@ -859,19 +962,22 @@ const styles = StyleSheet.create({
   },
   showingResultsText: {
     paddingHorizontal: 16,
-    paddingTop: 10,
+    paddingTop: 12,
+    paddingBottom: 4,
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     color: '#64748B',
   },
   productResultCard: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     backgroundColor: '#FFFFFF',
     marginHorizontal: 14,
-    marginBottom: 12,
-    padding: 14,
+    marginBottom: 14,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 18,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: '#F1F5F9',
@@ -883,8 +989,8 @@ const styles = StyleSheet.create({
   },
   productResultLeft: {
     flex: 1,
-    paddingRight: 14,
-    justifyContent: 'center',
+    paddingRight: 16,
+    justifyContent: 'flex-start',
   },
   productResultName: {
     fontFamily: 'PlusJakartaSans-Bold',
@@ -893,19 +999,20 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   productResultPrice: {
-    marginTop: 4,
+    marginTop: 5,
     fontFamily: 'PlusJakartaSans-ExtraBold',
-    fontSize: 15,
+    fontSize: 15.5,
     color: '#0F172A',
   },
   productResultMetaList: {
-    marginTop: 10,
-    gap: 3,
+    marginTop: 12,
+    gap: 4,
   },
   productResultShopName: {
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 13,
-    color: '#334155',
+    color: '#0F172A',
+    textDecorationLine: 'underline',
   },
   productResultMetaText: {
     fontFamily: 'PlusJakartaSans-Medium',
@@ -916,7 +1023,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    marginTop: 1,
+    marginTop: 2,
   },
   productResultRatingText: {
     fontFamily: 'PlusJakartaSans-Bold',
@@ -926,7 +1033,7 @@ const styles = StyleSheet.create({
   productResultRight: {
     width: 118,
     alignItems: 'center',
-    paddingBottom: 12,
+    paddingBottom: 16,
   },
   productResultImage: {
     width: 118,
@@ -964,6 +1071,36 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#EC4899',
     letterSpacing: 0.4,
+  },
+  productResultStepper: {
+    position: 'absolute',
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FDF2F8',
+    borderWidth: 1,
+    borderColor: '#EC4899',
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    minWidth: 94,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  productResultStepperBtn: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  productResultStepperQty: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 14,
+    color: '#0F172A',
+    minWidth: 18,
+    textAlign: 'center',
   },
   filterRow2Content: {
     paddingHorizontal: 14,
