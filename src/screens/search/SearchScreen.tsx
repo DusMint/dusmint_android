@@ -212,7 +212,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
     }));
     const generalItems = (EXTRA_CATEGORY_SUBCATEGORIES.general_store || []).map((item) => ({
       ...item,
-      mainCategoryLabel: 'Store',
+      mainCategoryLabel: 'Daily Essentials',
     }));
     const restaurantItems = (EXTRA_CATEGORY_SUBCATEGORIES.restaurant || []).map((item) => ({
       ...item,
@@ -354,9 +354,9 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
                 activeOpacity={0.7}
               >
                 <View style={styles.subcatCircle}>
-                  {sub.imageUrl ? (
+                  {sub.image ? (
                     <Image
-                      source={{ uri: sub.imageUrl }}
+                      source={sub.image}
                       style={styles.subcatImg}
                       resizeMode="cover"
                     />
@@ -376,6 +376,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
             {/* 2. Matching Real Stores */}
             {matchingShops.map((shop) => {
               const shopPhoto =
+                shop.bannerPhotoUrl ||
                 (shop as any).logoUrl ||
                 shop.coverImageUrl ||
                 (shop as any).bannerUrl ||
@@ -407,8 +408,8 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Text style={styles.autocompleteTitle} numberOfLines={1}>
                     {shop.shopName}
                   </Text>
-                  <Text style={styles.autocompleteSub} numberOfLines={1}>
-                    ★ {shop.score || '4.8'}
+                  <Text style={styles.autocompleteSub} numberOfLines={1} ellipsizeMode="tail">
+                    {shop.addressText || shop.areaName || 'Nearby Store'}
                   </Text>
                 </View>
               </TouchableOpacity>

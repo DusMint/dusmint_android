@@ -29,6 +29,8 @@ import { LOCAL_SHOPS } from '../home/data/homeData';
 import { ZomatoShopCard } from '../home/widgets/ZomatoShopCard';
 import { useAuthStore } from '../../state/useAuthStore';
 import { useCartStore } from '../../state/useCartStore';
+import { useDropAnimationStore } from '../../state/useDropAnimationStore';
+import { calculateDistanceKm } from '../../services/locationService';
 import { CartStickyBar } from '../../ui/components/CartStickyBar';
 import { AppTextColors, AppTypography } from '../../ui/theme/appTypography';
 import {
@@ -91,6 +93,10 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
   const setVegOnly = useAuthStore((s) => s.setVegOnly);
   const totalItemsCount = useCartStore((s) => s.getTotalItemsCount());
   const totalPaise = useCartStore((s) => s.getTotalPaise());
+  const addItem = useCartStore((s) => s.addItem);
+  const activeLocation = useAuthStore((s: any) => s.activeAddress || s.selectedAddress || s.user);
+  const userLat = activeLocation?.latitude;
+  const userLng = activeLocation?.longitude;
 
   const initialProduce: ProduceCategoryItem | undefined = useMemo(() => {
     if (categoryId) {
@@ -350,20 +356,21 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
-      {/* 1. Pinned Top Search Pill + Voice Search */}
-      <View style={[styles.topHeader, { paddingTop: topInset + 8 }]}>
+      {/* 1. Pinned Top Search Bar (copied from SearchScreen) */}
+      <View style={[styles.topHeader, { paddingTop: topInset + 6 }]}>
         <View style={styles.searchRow}>
-          <View style={styles.searchPill}>
-            <TouchableOpacity
-              onPress={() => navigation.goBack()}
-              style={styles.backBtn}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="chevron-back" size={22} color="#DC2626" />
-            </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.backBtn}
+            onPress={() => navigation.goBack()}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
+            <Ionicons name="arrow-back" size={24} color="#0F172A" />
+          </TouchableOpacity>
 
+          <View style={styles.inputWrapper}>
+            <Ionicons name="search" size={19} color="#047A36" />
             <TextInput
               style={styles.searchInput}
               value={searchText}
@@ -371,11 +378,10 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
                 setSearchText(val);
                 setSelectedVariantId(null);
               }}
-              placeholder="Search tomatoes, chicken, fish..."
-              placeholderTextColor="#94A3B8"
+              placeholder="Search groceries, sabzi, dairy..."
+              placeholderTextColor="#475569"
               returnKeyType="search"
             />
-
             {searchText.length > 0 ? (
               <TouchableOpacity
                 onPress={() => {
@@ -386,21 +392,16 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
                 accessibilityRole="button"
                 accessibilityLabel="Clear search"
               >
-                <Ionicons name="close" size={19} color="#64748B" />
+                <Ionicons name="close-circle" size={19} color="#94A3B8" />
               </TouchableOpacity>
             ) : null}
           </View>
-
-          <TouchableOpacity
-            onPress={() => navigation.navigate('SmartFeed')}
-            style={styles.micCircle}
-            activeOpacity={0.78}
-            accessibilityRole="button"
-            accessibilityLabel="Voice search"
-          >
-            <Ionicons name="mic-outline" size={20} color="#DC2626" />
-          </TouchableOpacity>
         </View>
+
+        {/* Showing results for '...' (ss1 style) */}
+        <Text style={styles.showingResultsText} numberOfLines={1}>
+          Showing results for &lsquo;{searchText.trim() || title || 'All'}&rsquo;
+        </Text>
 
         {/* 2. Row 1: Filters dropdown + Contextual Sub-Variant Chips with Thumbnails */}
         <ScrollView
@@ -590,17 +591,112 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
             {openShops.length > 0 && (
               <View style={styles.sectionBlock}>
                 <Text style={styles.sectionHeader}>ALL STORES</Text>
-                {openShops.map((entry) => (
-                  <ZomatoShopCard
-                    key={entry.shop.id}
-                    shop={entry.shop}
-                    highlightItemLabel={entry.highlightItemLabel}
-                    highlightItemPriceRupees={entry.highlightItemPriceRupees}
-                    highlightItemImageUrl={entry.highlightItemImageUrl}
-                    startingPriceRupees={entry.startingPriceRupees}
-                    onPress={() => handlePressShop(entry)}
-                  />
-                ))}
+                {openShops.map((entry) => {
+                  const itemImage =
+                    entry.highlightItemImageUrl ||
+                    (entry.shop as any).coverImageUrl ||
+                    (entry.shop as any).logoUrl;
+                  const itemPrice =
+                    entry.highlightItemPriceRupees ?? entry.startingPriceRupees;
+                  const rawAddress =
+                    (entry.shop as any).district ||
+                    (entry.shop as any).city ||
+                    (entry.shop as any).locality ||
+                    (entry.shop as any).address ||
+                    '';
+                  const districtLabel = rawAddress
+                    ? rawAddress.split(',')[0].trim()
+                    : 'Nearby';
+                  const shopLat = (entry.shop as any).latitude;
+                  const shopLng = (entry.shop as any).longitude;
+                  const computedKm =
+                    typeof userLat === 'number' &&
+                    typeof userLng === 'number' &&
+                    typeof shopLat === 'number' &&
+                    typeof shopLng === 'number'
+                      ? calculateDistanceKm(userLat, userLng, shopLat, shopLng)
+                      : entry.shop.distanceKm;
+                  const distanceLabel =
+                    typeof computedKm === 'number'
+                      ? `${computedKm.toFixed(1)} km`
+                      : 'Nearby';
+                  return (
+                    <TouchableOpacity
+                      key={entry.shop.id}
+                      style={styles.productResultCard}
+                      onPress={() => handlePressShop(entry)}
+                      activeOpacity={0.85}
+                    >
+                      <View style={styles.productResultLeft}>
+                        <Text style={styles.productResultName} numberOfLines={2}>
+                          {entry.highlightItemLabel || entry.shop.shopName}
+                        </Text>
+                        {itemPrice != null ? (
+                          <Text style={styles.productResultPrice}>
+                            ₹{itemPrice}
+                          </Text>
+                        ) : null}
+
+                        <View style={styles.productResultMetaList}>
+                          <Text style={styles.productResultShopName} numberOfLines={1}>
+                            {entry.shop.shopName}
+                          </Text>
+                          <Text style={styles.productResultMetaText} numberOfLines={1}>
+                            {districtLabel} • {distanceLabel}
+                          </Text>
+                          <View style={styles.productResultRatingRow}>
+                            <Ionicons name="star" size={12} color="#15803D" />
+                            <Text style={styles.productResultRatingText}>
+                              {entry.shop.score || '4.8'}
+                            </Text>
+                          </View>
+                        </View>
+                      </View>
+
+                      <View style={styles.productResultRight}>
+                        {itemImage ? (
+                          <Image
+                            source={{ uri: itemImage }}
+                            style={styles.productResultImage}
+                            resizeMode="cover"
+                          />
+                        ) : (
+                          <View style={[styles.productResultImage, styles.productResultImageFallback]}>
+                            <Ionicons name="storefront-outline" size={28} color="#94A3B8" />
+                          </View>
+                        )}
+                        <TouchableOpacity
+                          style={styles.productResultAddBtn}
+                          onPress={(e) => {
+                            const pageX = e?.nativeEvent?.pageX;
+                            const pageY = e?.nativeEvent?.pageY;
+                            useDropAnimationStore.getState().triggerDrop({
+                              startX: pageX,
+                              startY: pageY,
+                              imageUrl: itemImage,
+                            });
+                            if (itemPrice != null) {
+                              addItem({
+                                id: (entry as any).highlightItemId || entry.shop.id,
+                                name: entry.highlightItemLabel || entry.shop.shopName,
+                                pricePaise: Math.round(itemPrice * 100),
+                                imageUrl: itemImage,
+                                vendorId: entry.shop.id,
+                                vendorName: entry.shop.shopName,
+                              } as any);
+                            } else {
+                              handlePressShop(entry);
+                            }
+                          }}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={styles.productResultAddText}>ADD</Text>
+                          <Ionicons name="add" size={14} color="#EC4899" />
+                        </TouchableOpacity>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
             )}
 
@@ -727,29 +823,147 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   backBtn: {
-    marginRight: 6,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  inputWrapper: {
+    flex: 1,
+    height: 48,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
   },
   searchInput: {
     flex: 1,
-    fontSize: 15,
-    fontWeight: '600',
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 14.5,
     color: '#0F172A',
     paddingVertical: 0,
-  },
-  micCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
+    marginLeft: 8,
   },
   filterRow1Content: {
     paddingHorizontal: 14,
-    paddingTop: 12,
+    paddingTop: 8,
     gap: 8,
+  },
+  showingResultsText: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 13,
+    color: '#64748B',
+  },
+  productResultCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFFFF',
+    marginHorizontal: 14,
+    marginBottom: 12,
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  productResultLeft: {
+    flex: 1,
+    paddingRight: 14,
+    justifyContent: 'center',
+  },
+  productResultName: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 16,
+    color: '#0F172A',
+    lineHeight: 22,
+  },
+  productResultPrice: {
+    marginTop: 4,
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontSize: 15,
+    color: '#0F172A',
+  },
+  productResultMetaList: {
+    marginTop: 10,
+    gap: 3,
+  },
+  productResultShopName: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 13,
+    color: '#334155',
+  },
+  productResultMetaText: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 12,
+    color: '#64748B',
+  },
+  productResultRatingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 1,
+  },
+  productResultRatingText: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 12,
+    color: '#15803D',
+  },
+  productResultRight: {
+    width: 118,
+    alignItems: 'center',
+    paddingBottom: 12,
+  },
+  productResultImage: {
+    width: 118,
+    height: 118,
+    borderRadius: 16,
+    backgroundColor: '#F8FAFC',
+  },
+  productResultImageFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  productResultAddBtn: {
+    position: 'absolute',
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    backgroundColor: '#FDF2F8',
+    borderWidth: 1,
+    borderColor: '#EC4899',
+    borderRadius: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 6,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  productResultAddText: {
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontSize: 13,
+    color: '#EC4899',
+    letterSpacing: 0.4,
   },
   filterRow2Content: {
     paddingHorizontal: 14,
