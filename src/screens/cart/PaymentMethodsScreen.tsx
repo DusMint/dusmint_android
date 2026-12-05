@@ -11,6 +11,7 @@ import {
   Image,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { isUpiAppInstalled } from '../../utils/UpiLauncher';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -19,6 +20,7 @@ export interface SelectedPaymentOption {
   label: string;
   mode: 'upi' | 'card' | 'wallet' | 'paylater' | 'netbanking' | 'upi_on_delivery';
   upiScheme?: string;
+  packageName?: string;
 }
 
 interface Props {
@@ -42,17 +44,17 @@ export const UPI_ICONS: Record<string, any> = {
 };
 
 const RECOMMENDED_UPI: SelectedPaymentOption[] = [
-  { id: 'gpay', label: 'Google Pay UPI', mode: 'upi', upiScheme: 'tez://upi/pay' },
-  { id: 'phonepe', label: 'PhonePe UPI', mode: 'upi', upiScheme: 'phonepe://pay' },
-  { id: 'paytm', label: 'Paytm UPI', mode: 'upi', upiScheme: 'paytmmp://pay' },
-  { id: 'amazonpay', label: 'Amazon Pay UPI', mode: 'upi', upiScheme: 'amazonpay://pay' },
+  { id: 'gpay', label: 'Google Pay UPI', mode: 'upi', upiScheme: 'tez://upi/pay', packageName: 'com.google.android.apps.nbu.paisa.user' },
+  { id: 'phonepe', label: 'PhonePe UPI', mode: 'upi', upiScheme: 'phonepe://pay', packageName: 'com.phonepe.app' },
+  { id: 'paytm', label: 'Paytm UPI', mode: 'upi', upiScheme: 'paytmmp://pay', packageName: 'net.one97.paytm' },
+  { id: 'amazonpay', label: 'Amazon Pay UPI', mode: 'upi', upiScheme: 'amazonpay://pay', packageName: 'in.amazon.mShop.android.shopping' },
 ];
 
 const OTHER_UPI_APPS: SelectedPaymentOption[] = [
-  { id: 'cred', label: 'CRED Pay', mode: 'upi', upiScheme: 'credpay://upi/pay' },
-  { id: 'whatsapp', label: 'WhatsApp UPI', mode: 'upi', upiScheme: 'whatsapp://pay' },
-  { id: 'bhim', label: 'BHIM UPI', mode: 'upi', upiScheme: 'bhim://upi/pay' },
-  { id: 'supermoney', label: 'Super.money UPI', mode: 'upi', upiScheme: 'upi://pay' },
+  { id: 'cred', label: 'CRED Pay', mode: 'upi', upiScheme: 'credpay://upi/pay', packageName: 'com.dreamplug.androidapp' },
+  { id: 'whatsapp', label: 'WhatsApp UPI', mode: 'upi', upiScheme: 'whatsapp://pay', packageName: 'com.whatsapp' },
+  { id: 'bhim', label: 'BHIM UPI', mode: 'upi', upiScheme: 'bhim://upi/pay', packageName: 'in.org.npci.upiapp' },
+  { id: 'supermoney', label: 'Super.money UPI', mode: 'upi', upiScheme: 'upi://pay', packageName: 'money.super.payments' },
 ];
 
 const WALLETS: SelectedPaymentOption[] = [
@@ -76,13 +78,13 @@ export const PaymentMethodsScreen: React.FC<Props> = ({ route }) => {
       const recResults = await Promise.all(
         RECOMMENDED_UPI.map(async (opt) => ({
           opt,
-          ok: opt.upiScheme ? await Linking.canOpenURL(opt.upiScheme).catch(() => false) : false,
+          ok: await isUpiAppInstalled(opt.packageName, opt.upiScheme),
         }))
       );
       const otherResults = await Promise.all(
         OTHER_UPI_APPS.map(async (opt) => ({
           opt,
-          ok: opt.upiScheme ? await Linking.canOpenURL(opt.upiScheme).catch(() => false) : false,
+          ok: await isUpiAppInstalled(opt.packageName, opt.upiScheme),
         }))
       );
       if (!active) return;

@@ -21,6 +21,7 @@ import { calculateDistanceKm } from '../../services/locationService';
 import { dusmintApi } from '@dusmint/api-client';
 import { getDistrictFromPincode } from '../../services/pincodeLookup';
 import { SavedAddressItem } from '../location/data/locationData';
+import { isUpiAppInstalled, launchUpiApp } from '../../utils/UpiLauncher';
 
 // Data & Widgets
 import {
@@ -226,18 +227,21 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     label: string;
     mode: string;
     upiScheme?: string;
+    packageName?: string;
   } | null>(null);
 
   React.useEffect(() => {
     let active = true;
     const detectDefaultUpi = async () => {
       const candidates = [
-        { id: 'gpay', label: 'Google Pay UPI', mode: 'upi', upiScheme: 'tez://upi/pay' },
-        { id: 'paytm', label: 'Paytm UPI', mode: 'upi', upiScheme: 'paytmmp://pay' },
-        { id: 'amazonpay', label: 'Amazon Pay UPI', mode: 'upi', upiScheme: 'amazonpay://pay' },
+        { id: 'gpay', label: 'Google Pay UPI', mode: 'upi', upiScheme: 'tez://upi/pay', packageName: 'com.google.android.apps.nbu.paisa.user' },
+        { id: 'phonepe', label: 'PhonePe UPI', mode: 'upi', upiScheme: 'phonepe://pay', packageName: 'com.phonepe.app' },
+        { id: 'paytm', label: 'Paytm UPI', mode: 'upi', upiScheme: 'paytmmp://pay', packageName: 'net.one97.paytm' },
+        { id: 'supermoney', label: 'Super.money UPI', mode: 'upi', upiScheme: 'upi://pay', packageName: 'money.super.payments' },
+        { id: 'amazonpay', label: 'Amazon Pay UPI', mode: 'upi', upiScheme: 'amazonpay://pay', packageName: 'in.amazon.mShop.android.shopping' },
       ];
       for (const c of candidates) {
-        const ok = await Linking.canOpenURL(c.upiScheme).catch(() => false);
+        const ok = await isUpiAppInstalled(c.packageName, c.upiScheme);
         if (ok && active) {
           setSelectedPaymentMethod((prev) => prev || c);
           return;
@@ -297,17 +301,14 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           res?.upiIntentUrl ||
           `upi://pay?pa=${encodeURIComponent('anga9763826.rzp@rxairtel')}&pn=${encodeURIComponent('RIKSHO')}&am=${amountRs}&cu=INR&tn=${encodeURIComponent('DusMint Order')}`;
 
-        const targetUrl = selectedPaymentMethod.upiScheme
-          ? rawIntent.replace(/^upi:\/\/pay/, selectedPaymentMethod.upiScheme)
-          : rawIntent;
-
-        const canOpenSpecific = await Linking.canOpenURL(targetUrl).catch(() => false);
-        if (canOpenSpecific) {
-          await Linking.openURL(targetUrl);
-        } else {
-          await Linking.openURL(rawIntent).catch(() => {
-            Alert.alert('UPI App Not Found', `Please install ${selectedPaymentMethod.label} or choose another payment method.`);
-          });
+        try {
+          await launchUpiApp(
+            rawIntent,
+            selectedPaymentMethod.packageName,
+            selectedPaymentMethod.upiScheme
+          );
+        } catch {
+          Alert.alert('UPI App Not Found', `Please install ${selectedPaymentMethod.label} or choose another payment method.`);
         }
       } else if (selectedPaymentMethod.mode === 'upi_on_delivery') {
         Alert.alert('Order Placed!', `Your Pay on Delivery order ${res?.orderCode || ''} has been placed.`);

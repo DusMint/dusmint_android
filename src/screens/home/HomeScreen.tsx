@@ -19,12 +19,13 @@ import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MainTabParamList, RootStackParamList } from '../../navigation/types';
 import { useCartStore } from '../../state/useCartStore';
+import { useDropAnimationStore } from '../../state/useDropAnimationStore';
 import { useLocationStore } from '../../state/useLocationStore';
 import { getOlaDistanceMatrix } from '../../services/locationService';
 import { useAuthStore } from '../../state/useAuthStore';
 import { dusmintApi } from '@dusmint/api-client';
 import { StoreCardSkeleton } from '../../ui/components/SkeletonLoader';
-import { VendorShop } from '../../api-client/types';
+import { CatalogueItem, VendorShop } from '../../api-client/types';
 import { CartStickyBar } from '../../ui/components/CartStickyBar';
 import { InstamartColors } from '../../ui/theme/instamartTheme';
 import { AppTypography, AppTextColors } from '../../ui/theme/appTypography';
@@ -216,6 +217,33 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     return list;
   }, [shops, selectedStoreType, selectedCategory, activeFilter, sortBy, isVegOnly]);
 
+  const [liveItems, setLiveItems] = useState<CatalogueItem[]>([]);
+  const cartItems = useCartStore((s) => s.items);
+  const addItem = useCartStore((s) => s.addItem);
+  const incrementItem = useCartStore((s) => s.incrementItem);
+  const decrementItem = useCartStore((s) => s.decrementItem);
+
+  const itemsByVendor = useMemo(() => {
+    const map = new Map<string, CatalogueItem[]>();
+    for (const item of liveItems) {
+      const arr = map.get(item.vendorId) || [];
+      arr.push(item);
+      map.set(item.vendorId, arr);
+    }
+    return map;
+  }, [liveItems]);
+
+  const nearestTop3Shops = useMemo(() => {
+    return [...filteredShops]
+      .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999))
+      .slice(0, 3);
+  }, [filteredShops]);
+
+  const remainingShops = useMemo(() => {
+    const top3Ids = new Set(nearestTop3Shops.map((s) => s.id));
+    return filteredShops.filter((s) => !top3Ids.has(s.id));
+  }, [filteredShops, nearestTop3Shops]);
+
   const [isLoadingStores, setIsLoadingStores] = useState(true);
 
   const isMedicalSelected = selectedStoreType === 'medicine';
@@ -232,7 +260,17 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
   const loadShops = useCallback(async () => {
     try {
-      const liveShops = await dusmintApi.getAllVendors();
+      const [vendorsRes, itemsRes] = await Promise.allSettled([
+        dusmintApi.getAllVendors(),
+        dusmintApi.getAllItems(),
+      ]);
+      if (itemsRes.status === 'fulfilled' && Array.isArray(itemsRes.value)) {
+        setLiveItems(itemsRes.value);
+      }
+      const liveShops =
+        vendorsRes.status === 'fulfilled' && Array.isArray(vendorsRes.value)
+          ? vendorsRes.value
+          : [];
       const { userLatitude: uLat, userLongitude: uLng } = useLocationStore.getState();
 
       if (uLat && uLng && liveShops.length > 0) {
@@ -472,19 +510,176 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
               />
             </View>
 
-            {/* 2. Top Offers & Promo Banners Carousel */}
-            <BrandBannerCarousel onBannerPress={handleBannerPress} />
+            {/* 2. Top Offers & Promo Banners Carousel (temporarily hidden for layout preview) */}
+            {/* <BrandBannerCarousel onBannerPress={handleBannerPress} /> */}
 
-            {/* 3. "Shop by Store" Quick Arch Tiles */}
-            <StoreArchCards
-              shops={filteredShops}
-              onStorePress={(store) => {
-                navigation.navigate('VendorShop', {
-                  vendorId: store.id,
-                  shop: store,
-                });
-              }}
-            />
+            {/* 3. "Shop by Store" — Top 3 Nearest Stores (ss1 card format) */}
+            {nearestTop3Shops.length > 0 && (
+              <View style={styles.shopByStoreSection}>
+                <Text style={styles.shopByStoreTitle}>Shop by Store</Text>
+                {nearestTop3Shops.map((store) => {
+                  const storeItems = (itemsByVendor.get(store.id) || []).slice(0, 10);
+                  const catKey = (
+                    selectedStoreType && selectedStoreType !== 'all'
+                      ? selectedStoreType
+                      : store.category || ''
+                  ).toLowerCase();
+                  const cardTheme: { bg: string; borderColor: string } =
+                    catKey.includes('veg') || catKey.includes('fruit') || catKey.includes('sabzi')
+                      ? { bg: '#F2FBF5', borderColor: '#BBF7D0' }
+                      : catKey.includes('dairy')
+                      ? { bg: '#F0F7FF', borderColor: '#BFDBFE' }
+                      : catKey.includes('meat') || catKey.includes('fish')
+                      ? { bg: '#FFF1F2', borderColor: '#FECDD3' }
+                      : catKey.includes('rest') || catKey.includes('food')
+                      ? { bg: '#FFF7ED', borderColor: '#FED7AA' }
+                      : catKey.includes('med') || catKey.includes('pharm')
+                      ? { bg: '#F0FDFA', borderColor: '#99F6E4' }
+                      : { bg: '#FEFCE8', borderColor: '#FDE68A' };
+                  return (
+                    <View
+                      key={store.id}
+                      style={[
+                        styles.ss1StoreCard,
+                        { backgroundColor: cardTheme.bg, borderColor: cardTheme.borderColor },
+                      ]}
+                    >
+                      <TouchableOpacity
+                        style={styles.ss1HeaderRow}
+                        onPress={() =>
+                          navigation.navigate('VendorShop', {
+                            vendorId: store.id,
+                            shop: store,
+                          })
+                        }
+                        activeOpacity={0.75}
+                      >
+                        <View style={styles.ss1HeaderLeft}>
+                          <Text style={styles.ss1StoreName} numberOfLines={1}>
+                            {store.shopName}
+                          </Text>
+                          <View style={styles.ss1MetaRow}>
+                            <View style={styles.ss1RatingBadge}>
+                              <Ionicons name="star" size={11} color="#FFFFFF" />
+                              <Text style={styles.ss1RatingBadgeText}>
+                                {store.score || '4.8'}
+                              </Text>
+                            </View>
+                            <Text style={styles.ss1MetaDot}>•</Text>
+                            <Text style={styles.ss1MetaText}>
+                              {store.deliveryTimeMins || 12} mins
+                            </Text>
+                            <Text style={styles.ss1MetaDot}>•</Text>
+                            <Text style={styles.ss1MetaText}>
+                              {typeof store.distanceKm === 'number'
+                                ? `${store.distanceKm.toFixed(1)} km`
+                                : '-- km'}
+                            </Text>
+                          </View>
+                        </View>
+                        <View style={styles.ss1ArrowCircle}>
+                          <Ionicons name="arrow-forward" size={15} color="#0F172A" />
+                        </View>
+                      </TouchableOpacity>
+
+                      <View style={styles.ss1HeaderDivider} />
+
+                      {storeItems.length > 0 && (
+                        <ScrollView
+                          horizontal
+                          showsHorizontalScrollIndicator={false}
+                          nestedScrollEnabled
+                          decelerationRate="fast"
+                          overScrollMode="never"
+                          scrollEventThrottle={16}
+                          style={styles.ss1ProductsScroll}
+                          contentContainerStyle={styles.ss1ProductsRow}
+                        >
+                          {storeItems.map((item) => {
+                            const cartEntry = cartItems.find((ci) => ci.item.id === item.id);
+                            const qty = cartEntry?.quantity || 0;
+                            const priceRupees = Math.max(1, Math.round(item.pricePaise / 100));
+                            return (
+                              <View key={item.id} style={styles.ss1ProductTile}>
+                                <View style={styles.ss1ProductImageWrap}>
+                                  {item.photoUrl ? (
+                                    <Image
+                                      source={{ uri: item.photoUrl }}
+                                      style={styles.ss1ProductImage}
+                                      resizeMode="cover"
+                                    />
+                                  ) : (
+                                    <View style={[styles.ss1ProductImage, styles.ss1ProductImageFallback]}>
+                                      <Ionicons name="basket-outline" size={24} color="#94A3B8" />
+                                    </View>
+                                  )}
+
+                                  {qty > 0 ? (
+                                    <View style={styles.ss1StepperPill}>
+                                      <TouchableOpacity
+                                        onPress={() => decrementItem(item.id)}
+                                        style={styles.ss1StepperBtn}
+                                        activeOpacity={0.7}
+                                      >
+                                        <Ionicons name="remove" size={14} color="#0F172A" />
+                                      </TouchableOpacity>
+                                      <Text style={styles.ss1StepperQty}>{qty}</Text>
+                                      <TouchableOpacity
+                                        onPress={(e) => {
+                                          useDropAnimationStore.getState().triggerDrop({
+                                            startX: e?.nativeEvent?.pageX,
+                                            startY: e?.nativeEvent?.pageY,
+                                            imageUrl: item.photoUrl,
+                                          });
+                                          incrementItem(item.id);
+                                        }}
+                                        style={styles.ss1StepperBtn}
+                                        activeOpacity={0.7}
+                                      >
+                                        <Ionicons name="add" size={14} color="#0F172A" />
+                                      </TouchableOpacity>
+                                    </View>
+                                  ) : (
+                                    <TouchableOpacity
+                                      style={styles.ss1PlusCircle}
+                                      onPress={(e) => {
+                                        useDropAnimationStore.getState().triggerDrop({
+                                          startX: e?.nativeEvent?.pageX,
+                                          startY: e?.nativeEvent?.pageY,
+                                          imageUrl: item.photoUrl,
+                                        });
+                                        addItem(item);
+                                      }}
+                                      activeOpacity={0.8}
+                                    >
+                                      <Ionicons name="add" size={18} color="#0F172A" />
+                                    </TouchableOpacity>
+                                  )}
+                                </View>
+
+                                <Text style={styles.ss1ProductName} numberOfLines={2}>
+                                  {item.nameEn}
+                                </Text>
+                                <View style={styles.ss1PriceRow}>
+                                  <View style={styles.ss1PricePill}>
+                                    <Text style={styles.ss1PriceText}>₹{priceRupees}</Text>
+                                  </View>
+                                  {item.unit ? (
+                                    <Text style={styles.ss1UnitText} numberOfLines={1}>
+                                      / {item.unit}
+                                    </Text>
+                                  ) : null}
+                                </View>
+                              </View>
+                            );
+                          })}
+                        </ScrollView>
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+            )}
 
             {/* 4. Tier-1 Quick Commerce "Stores Delivering to You" Feed */}
             <View style={styles.storesSectionContainer}>
@@ -493,7 +688,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
                   <Text style={styles.storesSectionTitle}>All Stores</Text>
                   <View style={styles.storeCountBadge}>
                     <Text style={styles.storeCountBadgeText}>
-                      {filteredShops.length} {filteredShops.length === 1 ? 'store' : 'stores'} near you
+                      {remainingShops.length} {remainingShops.length === 1 ? 'store' : 'stores'} near you
                     </Text>
                   </View>
                 </View>
@@ -621,8 +816,8 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
                 </TouchableOpacity>
               </ScrollView>
 
-              {/* Shops Grid / Cards */}
-              {filteredShops.map((shop) => (
+              {/* Shops Grid / Cards (other than top 3 nearest) */}
+              {remainingShops.map((shop) => (
                 <ZomatoShopCard
                   key={shop.id}
                   shop={shop}
@@ -845,5 +1040,193 @@ const styles = StyleSheet.create({
   rikshoRibbonImage: {
     width: 66,
     height: 20,
+  },
+  shopByStoreSection: {
+    marginTop: 14,
+    paddingHorizontal: 14,
+  },
+  shopByStoreTitle: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 17,
+    color: '#0F172A',
+    marginBottom: 10,
+    letterSpacing: -0.2,
+  },
+  ss1StoreCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    paddingTop: 15,
+    paddingBottom: 16,
+    paddingHorizontal: 14,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  ss1HeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  ss1HeaderLeft: {
+    flex: 1,
+    paddingRight: 10,
+  },
+  ss1StoreName: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 16.5,
+    color: '#0F172A',
+    letterSpacing: -0.2,
+  },
+  ss1MetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 5,
+    gap: 6,
+  },
+  ss1RatingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#047A36',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  ss1RatingBadgeText: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 11,
+    color: '#FFFFFF',
+  },
+  ss1MetaDot: {
+    fontSize: 12,
+    color: '#94A3B8',
+  },
+  ss1MetaText: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 12,
+    color: '#475569',
+  },
+  ss1ArrowCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ss1HeaderDivider: {
+    height: 1,
+    backgroundColor: '#F1F5F9',
+    marginBottom: 12,
+  },
+  ss1ProductsScroll: {
+    marginHorizontal: -14,
+  },
+  ss1ProductsRow: {
+    paddingHorizontal: 14,
+    gap: 12,
+  },
+  ss1ProductTile: {
+    width: 126,
+  },
+  ss1ProductImageWrap: {
+    width: 126,
+    height: 126,
+    borderRadius: 16,
+    overflow: 'visible',
+    position: 'relative',
+  },
+  ss1ProductImage: {
+    width: 126,
+    height: 126,
+    borderRadius: 16,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+  },
+  ss1ProductImageFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  ss1PlusCircle: {
+    position: 'absolute',
+    right: 7,
+    bottom: 7,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#FDF2F8',
+    borderWidth: 1.5,
+    borderColor: '#EC4899',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.16,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  ss1StepperPill: {
+    position: 'absolute',
+    right: 7,
+    bottom: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FDF2F8',
+    borderWidth: 1.5,
+    borderColor: '#EC4899',
+    borderRadius: 16,
+    paddingHorizontal: 7,
+    height: 30,
+    gap: 6,
+    elevation: 4,
+  },
+  ss1StepperBtn: {
+    paddingHorizontal: 2,
+    paddingVertical: 2,
+  },
+  ss1StepperQty: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 13,
+    color: '#0F172A',
+  },
+  ss1ProductName: {
+    marginTop: 8,
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 13,
+    color: '#0F172A',
+    lineHeight: 17,
+    minHeight: 34,
+  },
+  ss1PriceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 6,
+    gap: 5,
+  },
+  ss1PricePill: {
+    backgroundColor: '#047A36',
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  ss1PriceText: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 12,
+    color: '#FFFFFF',
+  },
+  ss1UnitText: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 11.5,
+    color: '#64748B',
+    flexShrink: 1,
   },
 });
