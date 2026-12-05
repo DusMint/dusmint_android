@@ -674,149 +674,149 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
                   const districtLabel =
                     parts[parts.length - 1] || (entry.shop as any).areaName || 'Nearby';
                   const distanceLabel =
-                    typeof entry.shop.distanceKm === 'number' &&
+                  typeof entry.shop.distanceKm === 'number' &&
                     Number.isFinite(entry.shop.distanceKm) &&
                     entry.shop.distanceKm >= 0
-                      ? `${entry.shop.distanceKm.toFixed(1)} km`
+                    ? `${entry.shop.distanceKm.toFixed(1)} km`
                       : null;
-                  const metaLine = [districtLabel, distanceLabel].filter(Boolean).join(' • ');
-                  const shopRating =
-                    typeof entry.shop.score === 'number' &&
-                    Number.isFinite(entry.shop.score) &&
+                const metaLine = [districtLabel, distanceLabel].filter(Boolean).join(' • ');
+                const shopRating =
+                typeof entry.shop.score === 'number' &&
+                Number.isFinite(entry.shop.score) &&
                     entry.shop.score > 0
-                      ? Number(entry.shop.score).toFixed(1)
-                      : null;
-                  const primaryItem = entry.primaryItem;
-                  const itemId = primaryItem?.id || entry.shop.id;
-                  const cartEntry = cartItems.find(
+                ? Number(entry.shop.score).toFixed(1)
+                : null;
+                const primaryItem = entry.primaryItem;
+                const itemId = primaryItem?.id || entry.shop.id;
+                const cartEntry = cartItems.find(
                     (ci) =>
-                      ci.item.id === itemId ||
-                      (ci.item.vendorId === entry.shop.id &&
-                        ci.item.nameEn === entry.highlightItemLabel)
-                  );
-                  const resolvedCartItemId = cartEntry?.item.id || itemId;
-                  const qty = cartEntry?.quantity || 0;
-                  return (
-                    <View
-                      key={entry.shop.id}
-                      style={styles.productResultCard}
-                    >
-                      <View style={styles.productResultLeft}>
-                        <Text style={styles.productResultName} numberOfLines={2}>
-                          {entry.highlightItemLabel || entry.shop.shopName}
-                        </Text>
-                        {itemPrice != null ? (
-                          <Text style={styles.productResultPrice}>
-                            ₹{itemPrice}
-                          </Text>
-                        ) : null}
+                ci.item.id === itemId ||
+                (ci.item.vendorId === entry.shop.id &&
+                ci.item.nameEn === entry.highlightItemLabel)
+                );
+                const resolvedCartItemId = cartEntry?.item.id || itemId;
+                const qty = cartEntry?.quantity || 0;
+                return (
+                <View
+                  key={entry.shop.id}
+                  style={styles.productResultCard}
+                >
+                  <View style={styles.productResultLeft}>
+                    <Text style={styles.productResultName} numberOfLines={2}>
+                      {entry.highlightItemLabel || entry.shop.shopName}
+                    </Text>
+                    {itemPrice != null ? (
+                      <Text style={styles.productResultPrice}>
+                        ₹{itemPrice}
+                      </Text>
+                    ) : null}
 
-                        <View style={styles.productResultMetaList}>
-                          <TouchableOpacity
-                            onPress={() => handlePressShop(entry)}
-                            activeOpacity={0.7}
-                            hitSlop={{ top: 4, bottom: 4, left: 2, right: 6 }}
-                          >
-                            <Text style={styles.productResultShopName} numberOfLines={1}>
-                              {entry.shop.shopName}
-                            </Text>
-                          </TouchableOpacity>
+                    <View style={styles.productResultMetaList}>
+                      <TouchableOpacity
+                        onPress={() => handlePressShop(entry)}
+                        activeOpacity={0.7}
+                        hitSlop={{ top: 4, bottom: 4, left: 2, right: 6 }}
+                      >
+                        <Text style={styles.productResultShopName} numberOfLines={1}>
+                          {entry.shop.shopName}
+                        </Text>
+                      </TouchableOpacity>
                           {metaLine ? (
                             <Text style={styles.productResultMetaText} numberOfLines={1}>
                               {metaLine}
                             </Text>
                           ) : null}
-                          {shopRating ? (
-                            <View style={styles.productResultRatingRow}>
-                              <Ionicons
-                                name="star"
-                                size={12}
-                                color={StoreShowcaseTokens.primaryGreen}
-                              />
-                              <Text style={styles.productResultRatingText}>
-                                {shopRating}
-                              </Text>
-                            </View>
-                          ) : null}
-                        </View>
-                      </View>
-
-                      <View style={styles.productResultRight}>
-                        {itemImage ? (
-                          <Image
-                            source={{ uri: itemImage }}
-                            style={styles.productResultImage}
-                            resizeMode="cover"
+                      {shopRating ? (
+                        <View style={styles.productResultRatingRow}>
+                          <Ionicons
+                            name="star"
+                            size={12}
+                            color={StoreShowcaseTokens.primaryGreen}
                           />
-                        ) : (
-                          <View style={[styles.productResultImage, styles.productResultImageFallback]}>
-                            <Ionicons name="storefront-outline" size={28} color="#94A3B8" />
-                          </View>
-                        )}
-                        {qty > 0 ? (
-                          <View style={styles.productResultStepper}>
-                            <TouchableOpacity
-                              style={styles.productResultStepperBtn}
-                              onPress={() => decrementItem(resolvedCartItemId)}
-                              activeOpacity={0.7}
-                            >
-                              <Ionicons name="remove" size={16} color={StoreShowcaseTokens.white} />
-                            </TouchableOpacity>
-                            <Text style={styles.productResultStepperQty}>{qty}</Text>
-                            <TouchableOpacity
-                              style={styles.productResultStepperBtn}
-                              onPress={(e) => {
-                                const pageX = e?.nativeEvent?.pageX;
-                                const pageY = e?.nativeEvent?.pageY;
-                                useDropAnimationStore.getState().triggerDrop({
-                                  startX: pageX,
-                                  startY: pageY,
-                                  imageUrl: itemImage,
-                                });
-                                incrementItem(resolvedCartItemId);
-                              }}
-                              activeOpacity={0.7}
-                            >
-                              <Ionicons name="add" size={16} color={StoreShowcaseTokens.white} />
-                            </TouchableOpacity>
-                          </View>
-                        ) : (
-                          <TouchableOpacity
-                            style={styles.productResultAddBtn}
-                            onPress={(e) => {
-                              const pageX = e?.nativeEvent?.pageX;
-                              const pageY = e?.nativeEvent?.pageY;
-                              useDropAnimationStore.getState().triggerDrop({
-                                startX: pageX,
-                                startY: pageY,
-                                imageUrl: itemImage,
-                              });
-                              if (primaryItem) {
-                                addItem(primaryItem);
-                              } else if (itemPrice != null) {
-                                addItem({
-                                  id: itemId,
-                                  name: entry.highlightItemLabel || entry.shop.shopName,
-                                  nameEn: entry.highlightItemLabel || entry.shop.shopName,
-                                  pricePaise: Math.round(itemPrice * 100),
-                                  photoUrl: itemImage,
-                                  imageUrl: itemImage,
-                                  vendorId: entry.shop.id,
-                                  vendorName: entry.shop.shopName,
-                                } as any);
-                              } else {
-                                handlePressShop(entry);
-                              }
-                            }}
-                            activeOpacity={0.8}
-                          >
-                            <Text style={styles.productResultAddText}>ADD</Text>
-                            <Ionicons name="add" size={14} color={StoreShowcaseTokens.primaryGreen} />
-                          </TouchableOpacity>
-                        )}
-                      </View>
+                          <Text style={styles.productResultRatingText}>
+                            {shopRating}
+                          </Text>
+                        </View>
+                      ) : null}
                     </View>
-                  );
+                  </View>
+
+                  <View style={styles.productResultRight}>
+                    {itemImage ? (
+                      <Image
+                        source={{ uri: itemImage }}
+                        style={styles.productResultImage}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={[styles.productResultImage, styles.productResultImageFallback]}>
+                        <Ionicons name="storefront-outline" size={28} color="#94A3B8" />
+                      </View>
+                    )}
+                    {qty > 0 ? (
+                      <View style={styles.productResultStepper}>
+                        <TouchableOpacity
+                          style={styles.productResultStepperBtn}
+                          onPress={() => decrementItem(resolvedCartItemId)}
+                          activeOpacity={0.7}
+                        >
+                          <Ionicons name="remove" size={16} color={StoreShowcaseTokens.white} />
+                        </TouchableOpacity>
+                        <Text style={styles.productResultStepperQty}>{qty}</Text>
+                        <TouchableOpacity
+                          style={styles.productResultStepperBtn}
+                          onPress={(e) => {
+                            const pageX = e?.nativeEvent?.pageX;
+                            const pageY = e?.nativeEvent?.pageY;
+                            useDropAnimationStore.getState().triggerDrop({
+                              startX: pageX,
+                              startY: pageY,
+                              imageUrl: itemImage,
+                            });
+                            incrementItem(resolvedCartItemId);
+                          }}
+                          activeOpacity={0.7}
+                        >
+                          <Ionicons name="add" size={16} color={StoreShowcaseTokens.white} />
+                        </TouchableOpacity>
+                      </View>
+                    ) : (
+                      <TouchableOpacity
+                        style={styles.productResultAddBtn}
+                        onPress={(e) => {
+                          const pageX = e?.nativeEvent?.pageX;
+                          const pageY = e?.nativeEvent?.pageY;
+                          useDropAnimationStore.getState().triggerDrop({
+                            startX: pageX,
+                            startY: pageY,
+                            imageUrl: itemImage,
+                          });
+                          if (primaryItem) {
+                            addItem(primaryItem);
+                          } else if (itemPrice != null) {
+                            addItem({
+                              id: itemId,
+                              name: entry.highlightItemLabel || entry.shop.shopName,
+                              nameEn: entry.highlightItemLabel || entry.shop.shopName,
+                              pricePaise: Math.round(itemPrice * 100),
+                              photoUrl: itemImage,
+                              imageUrl: itemImage,
+                              vendorId: entry.shop.id,
+                              vendorName: entry.shop.shopName,
+                            } as any);
+                          } else {
+                            handlePressShop(entry);
+                          }
+                        }}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.productResultAddText}>ADD</Text>
+                        <Ionicons name="add" size={14} color={StoreShowcaseTokens.primaryGreen} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+                );
                 })}
               </View>
             )}

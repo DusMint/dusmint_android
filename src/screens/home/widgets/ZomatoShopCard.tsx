@@ -70,8 +70,8 @@ export const ZomatoShopCard: React.FC<Props> = ({
       : null;
   const deliveryTimeText =
     typeof shop.deliveryTimeMins === 'number' &&
-    Number.isFinite(shop.deliveryTimeMins) &&
-    shop.deliveryTimeMins > 0
+      Number.isFinite(shop.deliveryTimeMins) &&
+      shop.deliveryTimeMins > 0
       ? `${Math.round(shop.deliveryTimeMins)} mins`
       : null;
 
@@ -266,33 +266,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 9,
     paddingVertical: 5,
-  },
-  dietDotOuter: {
-    width: 12,
-    height: 12,
-    borderRadius: 3,
-    borderWidth: 1.4,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 6,
-  },
-  dietDotVegBorder: {
-    borderColor: '#15803D',
-  },
-  dietDotNonVegBorder: {
-    borderColor: '#B91C1C',
-  },
-  dietDotInner: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  dietDotVegFill: {
-    backgroundColor: '#15803D',
-  },
-  dietDotNonVegFill: {
-    backgroundColor: '#B91C1C',
   },
   itemMatchText: {
     fontSize: 12,
