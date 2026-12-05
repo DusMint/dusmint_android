@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import {
   View,
   Text,
-  Image,
   TouchableOpacity,
   StyleSheet,
   TouchableWithoutFeedback,
@@ -27,7 +26,6 @@ import {
   SPLASH_POSTER_SOURCE,
   SPLASH_VIDEO_FALLBACK_SOURCE,
   SPLASH_VIDEO_SOURCE,
-  SPLASH_WORDMARK_LOGO,
 } from '../../config/splashVideo';
 import { LoginSheet } from './widgets/LoginSheet';
 import { useLoginController } from './controllers/useLoginController';
@@ -199,7 +197,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
           </Svg>
         </View>
 
-        {/* 2. Top-left Logo Pill (#F2F2EF, 40px) + Top-right Skip Pill (44px hit target) */}
+        {/* 2. Top-left optional Back Button + Top-right Skip Pill (44px hit target) */}
         <View style={[styles.topBar, { paddingTop: topPadding }]} pointerEvents="box-none">
           <View style={styles.topLeftGroup} pointerEvents="box-none">
             {canGoBack ? (
@@ -214,19 +212,6 @@ export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
                 <Ionicons name="arrow-back" size={20} color={AuthSplashTheme.textInk} />
               </TouchableOpacity>
             ) : null}
-
-            <View
-              style={styles.logoPill}
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel="Dusmint"
-            >
-              <Image
-                source={SPLASH_WORDMARK_LOGO}
-                style={styles.logoImage}
-                resizeMode="contain"
-              />
-            </View>
           </View>
 
           <TouchableOpacity
@@ -386,23 +371,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.14,
     shadowRadius: 6,
     elevation: 4,
-  },
-  logoPill: {
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: AuthSplashTheme.logoPillBg,
-    paddingHorizontal: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.14,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  logoImage: {
-    width: 102,
-    height: 26,
   },
   skipTouchTarget: {
     minWidth: 44,
