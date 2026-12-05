@@ -499,4 +499,4 @@ const styles = StyleSheet.create({
   animatedSheetContainer: {
     width: '100%',
   },
-})
+});

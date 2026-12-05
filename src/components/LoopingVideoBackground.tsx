@@ -184,7 +184,7 @@ export const LoopingVideoBackground: React.FC<LoopingVideoBackgroundProps> = ({
           setReduceMotion(Boolean(enabled));
         }
       })
-      .catch(() => { });
+      .catch(() => {});
 
     const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
       if (mountedRef.current) {
