@@ -1,14 +1,15 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   Platform,
   Image,
   Linking,
   Alert,
+  Keyboard,
+  ActivityIndicator,
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +18,8 @@ import { AuthSplashTheme, Typography } from '@dusmint/ui';
 import { LEGAL_LINKS, SPLASH_WORDMARK_LOGO } from '../../../config/splashVideo';
 import { PhoneInputField } from './PhoneInputField';
 import { PrimaryButton } from './PrimaryButton';
+import { OtpInputBoxes } from './OtpInputBoxes';
+import { startGoogleSmsConsent } from '../../../utils/GoogleSmsConsent';
 import { dusmintApi } from '../../../api-client';
 
 interface LoginSheetProps {
@@ -51,22 +54,93 @@ export const LoginSheet: React.FC<LoginSheetProps> = ({
   const [otp, setOtp] = useState('');
   const [verifyingOtp, setVerifyingOtp] = useState(false);
   const [otpError, setOtpError] = useState<string | null>(null);
+  const [timer, setTimer] = useState(25);
+  const [resending, setResending] = useState(false);
+  const hasVerified = useRef(false);
 
-  const handleVerifyOtp = async () => {
-    const cleanOtp = otp.trim();
-    if (cleanOtp.length < 4 || !otpPhone) {
-      setOtpError('Please enter a valid OTP');
-      return;
-    }
+  const handleVerifyOtp = useCallback(
+    async (codeToVerify?: string) => {
+      const cleanOtp = (codeToVerify ?? otp).trim();
+      if (cleanOtp.length < 6 || !otpPhone) {
+        setOtpError('Please enter the complete 6-digit code');
+        return;
+      }
+      Keyboard.dismiss();
+      setOtpError(null);
+      setVerifyingOtp(true);
+      try {
+        const fullPhone = otpPhone.startsWith('+91') ? otpPhone : `+91${otpPhone}`;
+        const response = await dusmintApi.verifyPhoneOtp(fullPhone, cleanOtp);
+        onVerifyOtpSuccess?.(response);
+      } catch (err: any) {
+        const serverMsg =
+          err?.response?.data?.message ||
+          (err?.code === 'ECONNREFUSED' ||
+          err?.message?.includes('Network Error') ||
+          err?.message?.includes('timeout')
+            ? 'Unable to connect to server. Please check your internet connection or try again.'
+            : err?.message || 'Invalid OTP code. Please check and try again.');
+        setOtpError(serverMsg);
+      } finally {
+        setVerifyingOtp(false);
+      }
+    },
+    [otp, otpPhone, onVerifyOtpSuccess]
+  );
+
+  // Reset timer when entering OTP step
+  useEffect(() => {
+    if (!otpPhone) return;
+    setTimer(25);
+    setOtp('');
     setOtpError(null);
-    setVerifyingOtp(true);
+    hasVerified.current = false;
+  }, [otpPhone]);
+
+  // Countdown timer
+  useEffect(() => {
+    if (!otpPhone || timer <= 0) return;
+    const interval = setInterval(() => {
+      setTimer((prev) => prev - 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [otpPhone, timer]);
+
+  // Google Play Services SMS Consent auto-capture
+  useEffect(() => {
+    if (!otpPhone) return;
+    const cleanup = startGoogleSmsConsent((extractedOtp) => {
+      if (extractedOtp && extractedOtp.length === 6) {
+        setOtp(extractedOtp);
+        handleVerifyOtp(extractedOtp);
+      }
+    });
+    return () => cleanup();
+  }, [otpPhone, handleVerifyOtp]);
+
+  // Auto-verify as soon as 6 digits are filled (manually or via autofill)
+  useEffect(() => {
+    if (!otpPhone) return;
+    if (otp.length === 6 && !verifyingOtp && !hasVerified.current) {
+      hasVerified.current = true;
+      handleVerifyOtp(otp);
+    } else if (otp.length < 6) {
+      hasVerified.current = false;
+    }
+  }, [otpPhone, otp, verifyingOtp, handleVerifyOtp]);
+
+  const handleResendOtp = async () => {
+    if (!otpPhone || timer > 0 || resending) return;
+    setResending(true);
+    setOtpError(null);
     try {
-      const response = await dusmintApi.verifyPhoneOtp(otpPhone, cleanOtp);
-      onVerifyOtpSuccess?.(response);
-    } catch (err: any) {
-      setOtpError(err?.response?.data?.message || err?.message || 'OTP verification failed');
+      const fullPhone = otpPhone.startsWith('+91') ? otpPhone : `+91${otpPhone}`;
+      await dusmintApi.sendPhoneOtp(fullPhone);
+      setTimer(30);
+    } catch {
+      setTimer(30);
     } finally {
-      setVerifyingOtp(false);
+      setResending(false);
     }
   };
 
@@ -133,20 +207,14 @@ export const LoginSheet: React.FC<LoginSheetProps> = ({
             ) : null}
           </View>
 
-          <TextInput
+          <OtpInputBoxes
             value={otp}
-            onChangeText={(text) => {
-              setOtp(text.replace(/[^0-9]/g, '').slice(0, 6));
+            onChange={(text) => {
+              setOtp(text);
               if (otpError) setOtpError(null);
             }}
-            keyboardType="number-pad"
-            maxLength={6}
-            placeholder="Enter 4-6 digit OTP"
-            placeholderTextColor={AuthSplashTheme.secondaryText}
-            style={styles.otpInput}
+            hasError={Boolean(otpError)}
             autoFocus
-            editable={!verifyingOtp}
-            onSubmitEditing={handleVerifyOtp}
           />
 
           {otpError ? (
@@ -158,9 +226,9 @@ export const LoginSheet: React.FC<LoginSheetProps> = ({
           <View style={[styles.buttonContainer, isKeyboardVisible && styles.buttonContainerKeyboard]}>
             <PrimaryButton
               title="VERIFY & CONTINUE"
-              onPress={handleVerifyOtp}
+              onPress={() => handleVerifyOtp()}
               loading={verifyingOtp}
-              disabled={otp.trim().length < 4}
+              disabled={otp.trim().length < 6}
               height={56}
               borderRadius={16}
               fontSize={16}
@@ -169,6 +237,35 @@ export const LoginSheet: React.FC<LoginSheetProps> = ({
               enabledColor={AuthSplashTheme.primaryButton}
               disabledColor={AuthSplashTheme.disabledButton}
             />
+          </View>
+
+          <View style={styles.resendSection}>
+            <Text style={styles.resendQuestion}>Didn't get the code?</Text>
+            {timer > 0 ? (
+              <Text style={styles.resendTimerText}>
+                Resend code in <Text style={styles.timerBold}>{timer}s</Text>
+              </Text>
+            ) : (
+              <TouchableOpacity
+                onPress={handleResendOtp}
+                activeOpacity={0.7}
+                disabled={resending}
+                style={styles.resendActionBtn}
+              >
+                {resending ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <ActivityIndicator
+                      size="small"
+                      color={AuthSplashTheme.primaryButton}
+                      style={{ marginRight: 6 }}
+                    />
+                    <Text style={styles.resendActionText}>Sending OTP...</Text>
+                  </View>
+                ) : (
+                  <Text style={styles.resendActionText}>Resend OTP</Text>
+                )}
+              </TouchableOpacity>
+            )}
           </View>
         </>
       ) : (
@@ -343,16 +440,34 @@ const styles = StyleSheet.create({
     color: AuthSplashTheme.primaryButton,
     marginBottom: 8,
   },
-  otpInput: {
-    height: 54,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#D5E0DD',
-    backgroundColor: '#F7FAF9',
-    paddingHorizontal: 16,
+  resendSection: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  resendQuestion: {
+    fontSize: 12.5,
+    fontFamily: Typography.fontFamily.regular,
+    color: AuthSplashTheme.secondaryText,
+  },
+  resendTimerText: {
+    fontSize: 12.5,
+    fontFamily: Typography.fontFamily.medium,
+    color: AuthSplashTheme.secondaryText,
+  },
+  timerBold: {
     fontFamily: Typography.fontFamily.bold,
-    fontSize: 18,
-    letterSpacing: 6,
     color: AuthSplashTheme.textInk,
+  },
+  resendActionBtn: {
+    paddingVertical: 2,
+    paddingHorizontal: 4,
+  },
+  resendActionText: {
+    fontSize: 12.5,
+    fontFamily: Typography.fontFamily.bold,
+    color: AuthSplashTheme.primaryButton,
   },
 });

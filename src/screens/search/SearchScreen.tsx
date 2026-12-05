@@ -23,7 +23,8 @@ import {
   resolveProductVendor,
   CATEGORY_QUICK_CHIPS,
 } from '../home/data/homeData';
-import { CategoryChips } from '../home/widgets/CategoryChips';
+import { CategoryChips, EXTRA_CATEGORY_SUBCATEGORIES } from '../home/widgets/CategoryChips';
+import { getDashboardHeroCategories } from '../home/data/produceCategories';
 import { ProductCard } from '../home/widgets/ProductCard';
 import { useCartStore } from '../../state/useCartStore';
 import { useAuthStore } from '../../state/useAuthStore';
@@ -173,13 +174,16 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
     dusmintApi.getAllVendors().then((v) => setLiveVendors(v || [])).catch(() => {});
   }, []);
 
+  const trimmedQuery = query.trim();
+  const hasMinSearchChars = trimmedQuery.length >= 3;
+
   const matchingShops =
-    query.trim().length > 0
+    hasMinSearchChars
       ? liveVendors.filter((s) => {
           if (!ENABLE_LIVE_MEDICINE_ORDERS && isMedicineOnlyShop(s)) {
             return false;
           }
-          const q = query.toLowerCase();
+          const q = trimmedQuery.toLowerCase();
           return (
             (s.shopName || '').toLowerCase().includes(q) ||
             (s.category || '').toLowerCase().includes(q) ||
@@ -189,19 +193,57 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
       : [];
 
   const filteredProducts =
-    query.trim().length > 0
+    hasMinSearchChars
       ? liveProducts.filter(
         (p) =>
-          p.name.toLowerCase().includes(query.toLowerCase()) ||
-          p.category.toLowerCase().includes(query.toLowerCase())
+          p.name.toLowerCase().includes(trimmedQuery.toLowerCase()) ||
+          p.category.toLowerCase().includes(trimmedQuery.toLowerCase())
       )
       : [];
 
+  const allSubcategories = React.useMemo(() => {
+    const heroItems = getDashboardHeroCategories(false).map((item) => ({
+      ...item,
+      mainCategoryLabel: 'Veg & Fruits',
+    }));
+    const dairyItems = (EXTRA_CATEGORY_SUBCATEGORIES.dairy || []).map((item) => ({
+      ...item,
+      mainCategoryLabel: 'Dairy',
+    }));
+    const generalItems = (EXTRA_CATEGORY_SUBCATEGORIES.general_store || []).map((item) => ({
+      ...item,
+      mainCategoryLabel: 'Store',
+    }));
+    const restaurantItems = (EXTRA_CATEGORY_SUBCATEGORIES.restaurant || []).map((item) => ({
+      ...item,
+      mainCategoryLabel: 'Dish',
+    }));
+    const medicineItems = ENABLE_LIVE_MEDICINE_ORDERS
+      ? (EXTRA_CATEGORY_SUBCATEGORIES.medicine || []).map((item) => ({
+          ...item,
+          mainCategoryLabel: 'Medicine',
+        }))
+      : [];
+
+    return [
+      ...heroItems,
+      ...dairyItems,
+      ...generalItems,
+      ...restaurantItems,
+      ...medicineItems,
+    ];
+  }, []);
+
   const matchingSubcategories =
-    query.trim().length > 0
-      ? (CATEGORY_QUICK_CHIPS || []).filter((item: any) =>
-          (item.label || '').toLowerCase().includes(query.trim().toLowerCase())
-        )
+    hasMinSearchChars
+      ? allSubcategories.filter((item) => {
+          const q = trimmedQuery.toLowerCase();
+          return (
+            (item.label || '').toLowerCase().includes(q) ||
+            (item.matchKeywords &&
+              item.matchKeywords.some((k: string) => k.toLowerCase().includes(q)))
+          );
+        })
       : [];
 
   return (
@@ -242,7 +284,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {query.trim().length === 0 ? (
+        {!hasMinSearchChars ? (
           <View style={styles.emptySearchContainer}>
             {isMedicalComingSoon && (
               <View style={styles.medicalComingSoonBanner}>
@@ -326,13 +368,19 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Text style={styles.autocompleteTitle} numberOfLines={1}>
                     {sub.label}
                   </Text>
-                  <Text style={styles.autocompleteSub}>Category</Text>
+                  <Text style={styles.autocompleteSub}>{sub.mainCategoryLabel}</Text>
                 </View>
               </TouchableOpacity>
             ))}
 
             {/* 2. Matching Real Stores */}
-            {matchingShops.map((shop) => (
+            {matchingShops.map((shop) => {
+              const shopPhoto =
+                (shop as any).logoUrl ||
+                shop.coverImageUrl ||
+                (shop as any).bannerUrl ||
+                (shop as any).imageUrl;
+              return (
               <TouchableOpacity
                 key={shop.id}
                 style={styles.autocompleteRow}
@@ -345,9 +393,9 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
                 activeOpacity={0.7}
               >
                 <View style={styles.storeSquare}>
-                  {shop.coverImageUrl ? (
+                  {shopPhoto ? (
                     <Image
-                      source={{ uri: shop.coverImageUrl }}
+                      source={{ uri: shopPhoto }}
                       style={styles.storeImg}
                       resizeMode="cover"
                     />
@@ -364,7 +412,8 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
                   </Text>
                 </View>
               </TouchableOpacity>
-            ))}
+              );
+            })}
 
             {matchingSubcategories.length === 0 && matchingShops.length === 0 && (
               <View style={styles.noResults}>
