@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { VendorShop } from '../../../api-client/types';
 import { useWishlistStore } from '../../../state/useWishlistStore';
 import { AppTypography, AppTextColors } from '../../../ui/theme/appTypography';
+import { StoreShowcaseTokens } from '../../../ui/theme/instamartTheme';
 
 interface Props {
   shop: VendorShop;
@@ -32,6 +33,7 @@ export const ZomatoShopCard: React.FC<Props> = ({
 }) => {
   const isWishlisted = useWishlistStore((s) => s.isShopWishlisted(shop.id));
   const toggleShop = useWishlistStore((s) => s.toggleShop);
+  const [heroImageFailed, setHeroImageFailed] = useState(false);
 
   const handleBookmark = (e: any) => {
     e.stopPropagation();
@@ -50,11 +52,28 @@ export const ZomatoShopCard: React.FC<Props> = ({
     });
   };
 
-  const heroUri =
-    highlightItemImageUrl ||
-    shop.bannerPhotoUrl ||
-    'https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=800';
+  const heroUri = highlightItemImageUrl || shop.bannerPhotoUrl || null;
   const muted = isClosedMuted || !shop.isOpen;
+
+  const realRating =
+    typeof shop.score === 'number' && Number.isFinite(shop.score) && shop.score > 0
+      ? Number(shop.score).toFixed(1)
+      : null;
+  const realRatingCount =
+    typeof shop.ratingCount === 'number' && Number.isFinite(shop.ratingCount) && shop.ratingCount > 0
+      ? shop.ratingCount
+      : null;
+
+  const distanceText =
+    typeof shop.distanceKm === 'number' && Number.isFinite(shop.distanceKm) && shop.distanceKm >= 0
+      ? `${shop.distanceKm.toFixed(1)} km`
+      : null;
+  const deliveryTimeText =
+    typeof shop.deliveryTimeMins === 'number' &&
+    Number.isFinite(shop.deliveryTimeMins) &&
+    shop.deliveryTimeMins > 0
+      ? `${Math.round(shop.deliveryTimeMins)} mins`
+      : null;
 
   return (
     <TouchableOpacity
@@ -62,34 +81,28 @@ export const ZomatoShopCard: React.FC<Props> = ({
       onPress={() => onPress(shop)}
       activeOpacity={0.92}
     >
-      {/* 1. Hero Store Image with Modern Overlay Badges */}
+      {/* 1. Hero Store Image */}
       <View style={styles.imageContainer}>
-        <Image
-          source={{ uri: heroUri }}
-          style={[styles.heroImage, muted && styles.heroImageMuted]}
-          resizeMode="cover"
-        />
+        {heroUri && !heroImageFailed ? (
+          <Image
+            source={{ uri: heroUri }}
+            style={[styles.heroImage, muted && styles.heroImageMuted]}
+            resizeMode="cover"
+            onError={() => setHeroImageFailed(true)}
+          />
+        ) : (
+          <View style={[styles.heroFallback, muted && styles.heroImageMuted]}>
+            <Ionicons
+              name="storefront-outline"
+              size={34}
+              color={StoreShowcaseTokens.textMuted}
+            />
+          </View>
+        )}
 
-        {/* Matched Produce Highlight Pill (Top-Left, Zomato-style item badge) */}
+        {/* Matched Produce Highlight Pill */}
         {highlightItemLabel ? (
           <View style={styles.itemMatchPill}>
-            <View
-              style={[
-                styles.dietDotOuter,
-                shop.category === 'meat'
-                  ? styles.dietDotNonVegBorder
-                  : styles.dietDotVegBorder,
-              ]}
-            >
-              <View
-                style={[
-                  styles.dietDotInner,
-                  shop.category === 'meat'
-                    ? styles.dietDotNonVegFill
-                    : styles.dietDotVegFill,
-                ]}
-              />
-            </View>
             <Text style={styles.itemMatchText} numberOfLines={1}>
               {highlightItemLabel}
               {highlightItemPriceRupees !== undefined
@@ -112,21 +125,21 @@ export const ZomatoShopCard: React.FC<Props> = ({
           <Ionicons
             name={isWishlisted ? 'heart' : 'heart-outline'}
             size={17}
-            color={isWishlisted ? '#EF4444' : '#FFFFFF'}
+            color={isWishlisted ? '#EF4444' : StoreShowcaseTokens.white}
           />
         </TouchableOpacity>
 
         {/* Open / Closed Status Tag */}
         {!shop.isOpen && (
           <View style={styles.closedOverlay}>
-            <Text style={styles.closedText}>CURRENTLY CLOSED</Text>
+            <Text style={styles.closedText}>CLOSED</Text>
           </View>
         )}
       </View>
 
-      {/* 2. Shop Details Body (Tier-1 Clean Typography) */}
+      {/* 2. Shop Details Body */}
       <View style={styles.contentBody}>
-        {/* Row 1: Shop Name (Left) & Rating with Count (Right) */}
+        {/* Row 1: Shop Name (Left) & Real Rating (Right, only if score > 0) */}
         <View style={styles.headerRow}>
           <Text
             style={[styles.shopName, muted && styles.mutedText]}
@@ -134,56 +147,67 @@ export const ZomatoShopCard: React.FC<Props> = ({
           >
             {shop.shopName}
           </Text>
-          <View style={styles.ratingInline}>
-            <Ionicons
-              name="star"
-              size={13}
-              color={muted ? '#64748B' : '#15803D'}
-              style={{ marginRight: 3 }}
-            />
-            <Text style={[styles.ratingScore, muted && styles.mutedText]}>
-              {shop.score ? Number(shop.score).toFixed(1) : '4.8'}
-            </Text>
-            <Text style={styles.ratingCount}>
-              ({shop.ratingCount || 250}+)
-            </Text>
+          {realRating ? (
+            <View style={styles.ratingInline}>
+              <View
+                style={[
+                  styles.ratingCircle,
+                  muted && styles.ratingCircleMuted,
+                ]}
+              >
+                <Ionicons
+                  name="star"
+                  size={9}
+                  color={StoreShowcaseTokens.white}
+                />
+              </View>
+              <Text style={[styles.ratingScore, muted && styles.mutedText]}>
+                {realRating}
+              </Text>
+              {realRatingCount ? (
+                <Text style={styles.ratingCount}>({realRatingCount})</Text>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+
+        {/* Row 2: Real Distance + Delivery ETA (only existing segments) */}
+        {distanceText || deliveryTimeText ? (
+          <View style={styles.ratingAndSpeedRow}>
+            {distanceText ? (
+              <Text style={styles.distanceText}>{distanceText}</Text>
+            ) : null}
+            {distanceText && deliveryTimeText ? (
+              <Text style={styles.bulletSeparator}>•</Text>
+            ) : null}
+            {deliveryTimeText ? (
+              <Text
+                style={[
+                  styles.deliveryTimeText,
+                  muted && styles.mutedText,
+                ]}
+              >
+                {deliveryTimeText}
+              </Text>
+            ) : null}
           </View>
-        </View>
+        ) : null}
 
-        {/* Row 2: Distance + Time to Reach (below Shop Name) */}
-        <View style={styles.ratingAndSpeedRow}>
-          <Ionicons
-            name="location-outline"
-            size={13}
-            color="#64748B"
-            style={{ marginRight: 3 }}
-          />
-          <Text style={styles.distanceText}>
-            {typeof shop.distanceKm === 'number' ? `${shop.distanceKm.toFixed(2)} km` : '-- km'}
-          </Text>
-          <Text style={styles.bulletSeparator}>•</Text>
-          <Ionicons
-            name="time-outline"
-            size={13}
-            color={muted ? '#64748B' : '#047A36'}
-            style={{ marginRight: 3 }}
-          />
-          <Text style={styles.deliveryTimeText}>
-            {typeof shop.deliveryTimeMins === 'number' ? `${shop.deliveryTimeMins} mins` : '-- mins'}
-          </Text>
-        </View>
-
-        {/* Row 3 (Optional): Starting Price Row for Item-Filtered Shop Feeds */}
+        {/* Row 3 (Optional): Starting Price Row */}
         {startingPriceRupees !== undefined ? (
           <View style={styles.startingPriceRow}>
             <Ionicons
-              name="pricetag-outline"
+              name="pricetag"
               size={13}
-              color="#2563EB"
+              color={
+                muted
+                  ? StoreShowcaseTokens.disabledText
+                  : StoreShowcaseTokens.primaryGreen
+              }
               style={{ marginRight: 5 }}
             />
             <Text style={styles.startingPriceText}>
-              Items starting at ₹{startingPriceRupees}
+              Items from ₹{startingPriceRupees}
             </Text>
           </View>
         ) : null}
@@ -194,35 +218,42 @@ export const ZomatoShopCard: React.FC<Props> = ({
 
 const styles = StyleSheet.create({
   cardContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    marginHorizontal: 16,
-    marginBottom: 18,
+    backgroundColor: StoreShowcaseTokens.cardSurface,
+    borderRadius: StoreShowcaseTokens.cardRadius,
+    marginHorizontal: 14,
+    marginBottom: 14,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 3 },
+    borderColor: StoreShowcaseTokens.cardBorder,
+    shadowColor: StoreShowcaseTokens.cardShadowColor,
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 10,
     elevation: 2,
     overflow: 'hidden',
   },
   cardMuted: {
-    opacity: 0.78,
-    borderColor: '#E2E8F0',
+    opacity: 0.82,
+    borderColor: StoreShowcaseTokens.closedBorder,
   },
   imageContainer: {
     width: '100%',
-    height: 184,
+    height: 176,
     position: 'relative',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: StoreShowcaseTokens.imagePlaceholder,
   },
   heroImage: {
     width: '100%',
     height: '100%',
   },
+  heroFallback: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: StoreShowcaseTokens.imagePlaceholder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   heroImageMuted: {
-    opacity: 0.65,
+    opacity: 0.62,
   },
   itemMatchPill: {
     position: 'absolute',
@@ -352,25 +383,43 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  ratingCircle: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: StoreShowcaseTokens.primaryGreen,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 4,
+  },
+  ratingCircleMuted: {
+    backgroundColor: StoreShowcaseTokens.closedEyebrow,
+  },
   ratingScore: {
-    ...AppTypography.ratingText,
-    color: AppTextColors.brandGreen,
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 12.5,
+    color: StoreShowcaseTokens.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
   ratingCount: {
-    ...AppTypography.cardMeta,
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 12,
+    color: StoreShowcaseTokens.textSecondary,
     marginLeft: 3,
   },
   bulletSeparator: {
-    fontSize: 12,
-    color: AppTextColors.tertiary,
-    marginHorizontal: 7,
+    fontSize: 12.5,
+    color: StoreShowcaseTokens.textSecondary,
+    marginHorizontal: 6,
   },
   speedInline: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   deliveryTimeText: {
-    ...AppTypography.cardMetaStrong,
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 12.5,
+    color: StoreShowcaseTokens.textSecondary,
   },
   startingPriceRow: {
     flexDirection: 'row',
@@ -378,12 +427,12 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingTop: 7,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopColor: StoreShowcaseTokens.cardBorder,
   },
   startingPriceText: {
+    fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12.5,
-    fontWeight: '600',
-    color: '#334155',
+    color: StoreShowcaseTokens.textTertiary,
   },
   metaRow: {
     flexDirection: 'row',

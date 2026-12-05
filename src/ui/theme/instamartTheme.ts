@@ -140,3 +140,33 @@ export const InstamartTypography = {
   },
 } as const;
 
+export const StoreShowcaseTokens = {
+  cardSurface: '#FFFFFF',
+  feedBackground: '#F4F6F5',
+  cardBorder: '#EBEEF2',
+  closedBorder: '#E2E8F0',
+  cardRadius: 20,
+  cardShadowColor: '#0F172A',
+  primaryGreen: '#0E8A4B',
+  darkGreenText: '#0B7A43',
+  softGreenTint: '#EEF8F2',
+  itemRatingPillBg: '#0D7A5F',
+  stampRingTint: 'rgba(14, 138, 75, 0.22)',
+  stampTextTint: 'rgba(14, 138, 75, 0.36)',
+  dealHighlightYellow: '#FFE600',
+  textPrimary: '#111827',
+  textSecondary: '#4B5563',
+  textTertiary: '#374151',
+  textMuted: '#9CA3AF',
+  textUnit: '#6B7280',
+  productName: '#1F2937',
+  imagePlaceholder: '#F5F6F8',
+  vegGreen: '#0E8A4B',
+  nonVegMaroon: '#C62828',
+  disabledSurface: '#E5E7EB',
+  disabledText: '#6B7280',
+  closedEyebrow: '#6B7280',
+  white: '#FFFFFF',
+} as const;
+
+
