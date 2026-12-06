@@ -61,7 +61,16 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
         const existing = useLocationStore.getState().savedAddresses;
         const merged = [...mapped];
         for (const loc of existing) {
-          if (!merged.some((m) => m.id === loc.id || (m.houseNo === loc.houseNo && m.streetArea === loc.streetArea))) {
+          if ((loc.label || '').toLowerCase() === 'shop') continue;
+          const isDuplicate = merged.some(
+            (m) =>
+              m.id === loc.id ||
+              (m.houseNo.toLowerCase() === loc.houseNo.toLowerCase() &&
+                (m.streetArea.toLowerCase() === loc.streetArea.toLowerCase() ||
+                  (Math.abs(m.latitude - loc.latitude) < 0.001 &&
+                    Math.abs(m.longitude - loc.longitude) < 0.001)))
+          );
+          if (!isDuplicate) {
             merged.push(loc);
           }
         }
@@ -126,7 +135,27 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleEditAddress = (address: SavedAddressItem) => {
+    const rawHouse = address.houseNo || '';
+    const floorMatch = rawHouse.match(/^(.*?),\s*Floor\s*(.+)$/i);
+    const parsedHouse = floorMatch ? floorMatch[1].trim() : rawHouse;
+    const parsedFloor = floorMatch ? floorMatch[2].trim() : '';
+
+    const rawLabel = (address.name || address.label || 'House').trim();
+    const lowerLabel = rawLabel.toLowerCase();
+    const initialTag: 'House' | 'Office' | 'Other' =
+      lowerLabel === 'home' || lowerLabel === 'house'
+        ? 'House'
+        : lowerLabel === 'work' || lowerLabel === 'office'
+        ? 'Office'
+        : 'Other';
+
     navigation.navigate('LocationDetails', {
+      editAddressId: address.id,
+      initialTag,
+      initialCustomTag: initialTag === 'Other' ? rawLabel : '',
+      initialHouseNo: parsedHouse,
+      initialFloorNo: parsedFloor,
+      initialBuildingStreet: address.landmark || '',
       locality: address.streetArea,
       fullAddress: [address.houseNo, address.streetArea, address.pincode].filter(Boolean).join(', '),
       latitude: address.latitude,

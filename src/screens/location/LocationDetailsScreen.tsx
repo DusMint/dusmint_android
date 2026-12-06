@@ -41,12 +41,18 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
   const latitude = route.params?.latitude || 22.7533;
   const longitude = route.params?.longitude || 75.8937;
 
+  const editAddressId: string | undefined = route.params?.editAddressId;
+
   // Form Fields
-  const [tag, setTag] = useState<'House' | 'Office' | 'Other'>('House');
-  const [houseNo, setHouseNo] = useState('');
-  const [floorNo, setFloorNo] = useState('');
-  const [buildingStreet, setBuildingStreet] = useState('');
-  const [customTag, setCustomTag] = useState('');
+  const [tag, setTag] = useState<'House' | 'Office' | 'Other'>(
+    route.params?.initialTag || 'House'
+  );
+  const [houseNo, setHouseNo] = useState(route.params?.initialHouseNo || '');
+  const [floorNo, setFloorNo] = useState(route.params?.initialFloorNo || '');
+  const [buildingStreet, setBuildingStreet] = useState(
+    route.params?.initialBuildingStreet || ''
+  );
+  const [customTag, setCustomTag] = useState(route.params?.initialCustomTag || '');
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -115,9 +121,9 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
       : 'Indore';
 
     const newAddressItem: SavedAddressItem = {
-      id: `addr-${Date.now()}`,
+      id: editAddressId || `addr-${Date.now()}`,
       label: (tag === 'House' ? 'Home' : tag === 'Office' ? 'Work' : 'Other') as any,
-      name: labelName,
+      name: tag === 'House' ? 'Home' : tag === 'Office' ? 'Work' : labelName,
       houseNo: `${houseNo.trim()}, Floor ${floorNo.trim()}`,
       streetArea: deduplicateAddress(buildingStreet.trim() ? `${buildingStreet.trim()}, ${locality}` : locality),
       landmark: buildingStreet.trim() || undefined,
@@ -129,16 +135,28 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
       isDefault: true,
     };
 
-    // 1. Add to local persistent store immediately so it displays in Saved Addresses!
-    useLocationStore.getState().addSavedAddress(newAddressItem);
+    // 1. Add or update in local persistent store immediately
+    const store = useLocationStore.getState();
+    if (editAddressId) {
+      store.setSavedAddresses(
+        store.savedAddresses.map((a) =>
+          a.id === editAddressId ? newAddressItem : { ...a, isSelected: false, isDefault: false }
+        )
+      );
+      if (!editAddressId.startsWith('addr-')) {
+        dusmintApi.deleteAddress(editAddressId).catch(() => {});
+      }
+    } else {
+      store.addSavedAddress(newAddressItem);
+    }
 
     // 2. Persist to Backend DB (Supabase / Fastify) asynchronously
     dusmintApi
       .saveAddress({
         label: (tag === 'House' ? 'home' : tag === 'Office' ? 'work' : (customTag.trim() || 'other')) as any,
-        houseNo: `${houseNo.trim()}, Floor ${floorNo.trim()}`,
+        houseNo: newAddressItem.houseNo,
         buildingName: buildingStreet.trim(),
-        streetArea: locality || 'Vijay Nagar, Indore',
+        streetArea: newAddressItem.streetArea,
         landmark: buildingStreet.trim() || locality,
         latitude,
         longitude,

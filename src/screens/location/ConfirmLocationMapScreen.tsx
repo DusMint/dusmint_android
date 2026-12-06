@@ -163,6 +163,29 @@ export const ConfirmLocationMapScreen: React.FC<Props> = ({ navigation, route })
   const [showSearchResults, setShowSearchResults] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [isMapReady, setIsMapReady] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates?.height || 0);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!route.params?.initialAddress) {
+      handleCurrentLocation();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Animated Pin Physics
   const pinLift = useRef(new Animated.Value(0)).current;
@@ -481,7 +504,10 @@ export const ConfirmLocationMapScreen: React.FC<Props> = ({ navigation, route })
       )}
 
       {/* 3. Bottom Pinned Confirmation Sheet + Floating Current Location Pill */}
-      <View style={styles.bottomOverlay} pointerEvents="box-none">
+      <View
+        style={[styles.bottomOverlay, { bottom: keyboardHeight }]}
+        pointerEvents="box-none"
+      >
         <TouchableOpacity
           style={styles.floatingCurrentLocBtn}
           onPress={handleCurrentLocation}
