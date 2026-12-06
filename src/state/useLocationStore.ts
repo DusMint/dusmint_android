@@ -52,6 +52,25 @@ interface LocationState {
   deleteSavedAddress: (id: string) => void;
 }
 
+export function formatHeaderShortAddress(houseNo?: string | null, streetArea?: string | null): string {
+  const flatOnly = (houseNo || '').replace(/,\s*Floor\s*.*$/i, '').trim();
+  const rawParts = (streetArea || '')
+    .split(',')
+    .map((p) => p.replace(/\b\d{6}\b/g, '').trim())
+    .filter(
+      (p) =>
+        p &&
+        !/^(india|delhi|new delhi|madhya pradesh|west bengal|uttar pradesh|maharashtra|karnataka|tamil nadu)$/i.test(
+          p
+        )
+    );
+  const localityPart =
+    rawParts.length >= 2 && !/^block\b/i.test(rawParts[1])
+      ? rawParts[1]
+      : rawParts[0] || '';
+  return [flatOnly, localityPart].filter(Boolean).join(', ') || 'Set location';
+}
+
 export const useLocationStore = create<LocationState>()(
   persist(
     (set, get) => ({
@@ -92,9 +111,7 @@ export const useLocationStore = create<LocationState>()(
           userLatitude: address.latitude,
           userLongitude: address.longitude,
           userAddress: `${address.houseNo ? address.houseNo + ', ' : ''}${address.streetArea}, ${address.pincode}`,
-          shortAddress:
-            [address.houseNo, address.streetArea].filter(Boolean).join(', ') ||
-            'Vijay Nagar, Indore',
+          shortAddress: formatHeaderShortAddress(address.houseNo, address.streetArea),
         }),
 
       setCluster: (cluster) => set({ currentCluster: cluster }),

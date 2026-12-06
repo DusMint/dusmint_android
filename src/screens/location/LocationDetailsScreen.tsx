@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
-import { useLocationStore } from '../../state/useLocationStore';
+import { useLocationStore, formatHeaderShortAddress } from '../../state/useLocationStore';
 import { useAuthStore } from '../../state/useAuthStore';
 import { dusmintApi } from '@dusmint/api-client';
 import { deduplicateAddress } from '../../services/locationService';
@@ -109,7 +109,7 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
       '';
 
     const shortAreaAddress = deduplicateAddress(
-      `${houseNo.trim()}, ${locality || fullAddress || 'Vijay Nagar, Indore'}`
+      formatHeaderShortAddress(houseNo.trim(), fullAddress || locality)
     );
 
     const detectedCity = fullAddress.includes('Delhi')

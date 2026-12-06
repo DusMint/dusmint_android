@@ -13,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
-import { useLocationStore } from '../../state/useLocationStore';
+import { useLocationStore, formatHeaderShortAddress } from '../../state/useLocationStore';
 import { dusmintApi } from '@dusmint/api-client';
 import { deduplicateAddress } from '../../services/locationService';
 
@@ -99,8 +99,7 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
 
     // 2. Sync with global location store - compute proper shortAddress without losing real address!
     const shortAddr = deduplicateAddress(
-      [address.houseNo, address.streetArea || address.landmark].filter(Boolean).join(', ') ||
-        'Vijay Nagar, Indore'
+      formatHeaderShortAddress(address.houseNo, address.streetArea || address.landmark)
     );
 
     const fullAddr = deduplicateAddress(
