@@ -30,6 +30,10 @@ import { CartStickyBar } from '../../ui/components/CartStickyBar';
 import { InstamartColors, StoreShowcaseTokens } from '../../ui/theme/instamartTheme';
 import { AppTypography, AppTextColors } from '../../ui/theme/appTypography';
 import { useNetworkStore } from '../../state/useNetworkStore';
+import {
+  calculateDistanceKm,
+  getCurrentGPSPosition,
+} from '../../services/locationService';
 import { OfflineFullScreenView } from '../../ui/components/OfflineFullScreenView';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -133,6 +137,38 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const currentAddress = useLocationStore((s) => s.currentAddress);
   const currentCluster = useLocationStore((s) => s.currentCluster);
   const isCheckingServiceability = useLocationStore((s) => s.isCheckingServiceability);
+
+  const [liveGpsCoords, setLiveGpsCoords] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
+
+  useEffect(() => {
+    getCurrentGPSPosition()
+      .then((pos) => {
+        if (pos) setLiveGpsCoords(pos);
+      })
+      .catch(() => {});
+  }, [currentAddress?.id, userLatitude, userLongitude]);
+
+  const distanceAwayKm = useMemo(() => {
+    const targetLat = currentAddress?.latitude ?? userLatitude;
+    const targetLng = currentAddress?.longitude ?? userLongitude;
+    if (
+      !liveGpsCoords ||
+      typeof targetLat !== 'number' ||
+      typeof targetLng !== 'number'
+    ) {
+      return null;
+    }
+    const dist = calculateDistanceKm(
+      liveGpsCoords.latitude,
+      liveGpsCoords.longitude,
+      targetLat,
+      targetLng
+    );
+    return dist > 0.6 ? dist : null;
+  }, [liveGpsCoords, currentAddress?.latitude, currentAddress?.longitude, userLatitude, userLongitude]);
 
   const locationLabel = currentAddress?.label
     ? currentAddress.label.charAt(0).toUpperCase() + currentAddress.label.slice(1)
@@ -422,6 +458,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         selectedStoreType={selectedStoreType}
         deliveryMins="9 mins"
         addressText={displayAddress}
+        distanceAwayKm={distanceAwayKm}
         scrollY={scrollY}
         isAbsolute={true}
         onAddressPress={handleAddressPress}

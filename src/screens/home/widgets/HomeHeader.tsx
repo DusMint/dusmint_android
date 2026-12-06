@@ -14,6 +14,7 @@ interface Props {
   selectedStoreType?: string;
   deliveryMins?: string;
   addressText?: string;
+  distanceAwayKm?: number | null;
   scrollY?: Animated.Value;
   isAbsolute?: boolean;
   onAddressPress?: () => void;
@@ -51,6 +52,7 @@ export const HomeHeader: React.FC<Props> = ({
   selectedStoreType = 'vegetables_fruits',
   deliveryMins = '9 mins',
   addressText = 'Tap to enable location access',
+  distanceAwayKm = null,
   scrollY,
   isAbsolute = true,
   onAddressPress,
@@ -187,6 +189,13 @@ export const HomeHeader: React.FC<Props> = ({
               {!isGuest && hasLocationPermission ? locationLabel : 'Current Location'}
             </Text>
             <Ionicons name="chevron-down" size={15} color="#0F172A" style={styles.chevronIcon} />
+            {typeof distanceAwayKm === 'number' && distanceAwayKm > 0.6 && (
+              <View style={styles.distanceAwayPill}>
+                <Text style={styles.distanceAwayText} numberOfLines={1}>
+                  {distanceAwayKm.toFixed(1)} km away
+                </Text>
+              </View>
+            )}
           </View>
           <Text style={styles.addressSubText} numberOfLines={1}>
             {!isGuest && hasLocationPermission ? addressText : 'Tap to add address'}
@@ -328,6 +337,19 @@ const styles = StyleSheet.create({
   chevronIcon: {
     marginLeft: 4,
     marginTop: 2,
+  },
+  distanceAwayPill: {
+    backgroundColor: 'rgba(255, 255, 255, 0.78)',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+    marginLeft: 6,
+  },
+  distanceAwayText: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 11.5,
+    color: '#0F172A',
+    includeFontPadding: false,
   },
   addressSubText: {
     fontFamily: 'PlusJakartaSans-Regular',
