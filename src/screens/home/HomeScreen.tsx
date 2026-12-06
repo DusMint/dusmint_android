@@ -175,21 +175,17 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     : 'Home';
 
   const displayAddress = useMemo(() => {
+    if (currentAddress && (currentAddress.houseNo || currentAddress.streetArea)) {
+      return [currentAddress.houseNo, currentAddress.streetArea]
+        .filter(Boolean)
+        .join(', ');
+    }
     const raw =
       shortAddress ||
       userAddress ||
       (locality ? `${locality}${city ? `, ${city}` : ''}` : 'Tap to enable location access');
-    const cleaned = raw.replace(/^To Home:\s*/i, '').replace(/^To:\s*/i, '');
-    const activePin = currentAddress?.pincode || storePincode;
-    if (
-      activePin &&
-      cleaned !== 'Tap to enable location access' &&
-      !cleaned.includes(activePin)
-    ) {
-      return `${cleaned}, ${activePin}`;
-    }
-    return cleaned;
-  }, [shortAddress, locality, city, userAddress, currentAddress?.pincode, storePincode]);
+    return raw.replace(/^To Home:\s*/i, '').replace(/^To:\s*/i, '');
+  }, [currentAddress, shortAddress, locality, city, userAddress]);
 
   // Filter & sort shops by category & active quick filter pill (Zomato/Swiggy Style)
   const filteredShops = useMemo(() => {

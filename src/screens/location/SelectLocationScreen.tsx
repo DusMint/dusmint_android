@@ -162,7 +162,7 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
       initialFloorNo: parsedFloor,
       initialBuildingStreet: address.landmark || '',
       locality: address.streetArea,
-      fullAddress: [address.houseNo, address.streetArea, address.pincode].filter(Boolean).join(', '),
+      fullAddress: [address.streetArea, address.pincode].filter(Boolean).join(', '),
       latitude: address.latitude,
       longitude: address.longitude,
       pincode: address.pincode,

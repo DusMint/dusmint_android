@@ -482,8 +482,8 @@ export const StoreShowcaseCard: React.FC<StoreShowcaseCardProps> = ({
           accessibilityLabel={`Open ${store.shopName}`}
         >
           <Image
-            source={require('../../../assets/images/dusmint_stamp_badge.png')}
-            style={[styles.stampWatermark, isClosed && { opacity: 0.12 }]}
+            source={require('../../../../assets/images/dusmint_stamp_badge.png')}
+            style={[styles.stampWatermark, isClosed && { opacity: 0.09 }]}
             resizeMode="contain"
           />
 
@@ -820,8 +820,8 @@ const styles = StyleSheet.create({
   },
   pricePill: {
     backgroundColor: StoreShowcaseTokens.darkGreenText,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
     borderRadius: 6,
   },
   pricePillMuted: {
@@ -892,11 +892,11 @@ const styles = StyleSheet.create({
   },
   stampWatermark: {
     position: 'absolute',
-    top: 4,
-    right: 6,
-    width: 68,
-    height: 68,
-    opacity: 0.24,
+    top: 2,
+    right: 4,
+    width: 90,
+    height: 90,
+    opacity: 0.9,
   },
   productNameMuted: {
     color: StoreShowcaseTokens.textUnit,

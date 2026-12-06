@@ -125,7 +125,7 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
       label: (tag === 'House' ? 'Home' : tag === 'Office' ? 'Work' : 'Other') as any,
       name: tag === 'House' ? 'Home' : tag === 'Office' ? 'Work' : labelName,
       houseNo: `${houseNo.trim()}, Floor ${floorNo.trim()}`,
-      streetArea: deduplicateAddress(buildingStreet.trim() ? `${buildingStreet.trim()}, ${locality}` : locality),
+      streetArea: deduplicateAddress(fullAddress || locality),
       landmark: buildingStreet.trim() || undefined,
       pincode: extractedPincode,
       distanceKm: '0.2 km',
