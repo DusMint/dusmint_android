@@ -98,9 +98,8 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
 
     // 2. Sync with global location store - compute proper shortAddress without losing real address!
     const shortAddr = deduplicateAddress(
-      address.landmark
-        ? `${address.landmark}, ${address.streetArea}`
-        : address.streetArea || address.houseNo || 'Vijay Nagar, Indore'
+      [address.houseNo, address.streetArea || address.landmark].filter(Boolean).join(', ') ||
+        'Vijay Nagar, Indore'
     );
 
     const fullAddr = deduplicateAddress(

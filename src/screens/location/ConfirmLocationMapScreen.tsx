@@ -356,11 +356,15 @@ export const ConfirmLocationMapScreen: React.FC<Props> = ({ navigation, route })
       longitude: centerCoord.longitude,
     });
 
-    navigation.navigate('LocationDetails', {
-      locality: locality || 'Vijay Nagar',
-      fullAddress: fullAddress || 'Scheme 54, Vijay Nagar, Indore',
-      latitude: centerCoord.latitude,
-      longitude: centerCoord.longitude,
+    navigation.navigate({
+      name: 'LocationDetails',
+      params: {
+        locality: locality || 'Vijay Nagar',
+        fullAddress: fullAddress || 'Scheme 54, Vijay Nagar, Indore',
+        latitude: centerCoord.latitude,
+        longitude: centerCoord.longitude,
+      },
+      merge: true,
     });
   };
 

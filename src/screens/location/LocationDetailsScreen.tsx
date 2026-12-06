@@ -109,9 +109,7 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
       '';
 
     const shortAreaAddress = deduplicateAddress(
-      buildingStreet.trim()
-        ? `${buildingStreet.trim()}, ${locality}`
-        : locality || 'Vijay Nagar, Indore'
+      `${houseNo.trim()}, ${locality || fullAddress || 'Vijay Nagar, Indore'}`
     );
 
     const detectedCity = fullAddress.includes('Delhi')
