@@ -481,7 +481,11 @@ export const StoreShowcaseCard: React.FC<StoreShowcaseCardProps> = ({
           accessibilityRole="button"
           accessibilityLabel={`Open ${store.shopName}`}
         >
-          <DusMintStamp muted={isClosed} />
+          <Image
+            source={require('../../../assets/images/dusmint_stamp_badge.png')}
+            style={[styles.stampWatermark, isClosed && { opacity: 0.12 }]}
+            resizeMode="contain"
+          />
 
           <Text
             style={[styles.eyebrow, isClosed && styles.eyebrowClosed]}
@@ -885,6 +889,14 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     lineHeight: 16,
     color: StoreShowcaseTokens.productName,
+  },
+  stampWatermark: {
+    position: 'absolute',
+    top: 4,
+    right: 6,
+    width: 68,
+    height: 68,
+    opacity: 0.24,
   },
   productNameMuted: {
     color: StoreShowcaseTokens.textUnit,
