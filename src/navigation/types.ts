@@ -49,6 +49,12 @@ export type RootStackParamList = {
   SelectLocation?: { returnSelected?: boolean };
   ConfirmLocationMap?: { initialAddress?: string; initialLocality?: string };
   LocationDetails: {
+    editAddressId?: string;
+    initialTag?: 'House' | 'Office' | 'Other';
+    initialCustomTag?: string;
+    initialHouseNo?: string;
+    initialFloorNo?: string;
+    initialBuildingStreet?: string;
     locality: string;
     fullAddress: string;
     latitude: number;
