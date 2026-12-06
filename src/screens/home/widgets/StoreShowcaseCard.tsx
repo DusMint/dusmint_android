@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Image,
@@ -195,7 +195,20 @@ export const StoreShowcaseCard: React.FC<StoreShowcaseCardProps> = ({
   onDecrementItem,
 }) => {
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const flatListRef = useRef<FlatList<CatalogueItem>>(null);
+  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollOffsetRef = useRef(0);
   const isClosed = !store.isOpen;
+
+  const handleScrollNext = () => {
+    const nextOffset = scrollOffsetRef.current + 320;
+    scrollOffsetRef.current = nextOffset;
+    if (items.length > 10) {
+      flatListRef.current?.scrollToOffset({ offset: nextOffset, animated: true });
+    } else {
+      scrollViewRef.current?.scrollTo({ x: nextOffset, animated: true });
+    }
+  };
 
   const qtyMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -251,7 +264,7 @@ export const StoreShowcaseCard: React.FC<StoreShowcaseCardProps> = ({
     typeof store.deliveryTimeMins === 'number' &&
     Number.isFinite(store.deliveryTimeMins) &&
     store.deliveryTimeMins > 0
-      ? `${Math.round(store.deliveryTimeMins)} mins`
+      ? `${Math.round(store.deliveryTimeMins)} ${Math.round(store.deliveryTimeMins) === 1 ? 'min' : 'mins'}`
       : null;
 
   const tailInfoLabel = useMemo(() => {
@@ -532,10 +545,28 @@ export const StoreShowcaseCard: React.FC<StoreShowcaseCardProps> = ({
             </View>
           ) : null}
 
-          {minPriceRupees !== null ? (
-            <View style={styles.offerRow}>
-              <OfferRosetteIcon muted={isClosed} />
-              <Text style={styles.offerText}>Items from ₹{minPriceRupees}</Text>
+          {minPriceRupees !== null || items.length > 3 ? (
+            <View style={[styles.offerRow, { justifyContent: 'space-between' }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flex: 1 }}>
+                {minPriceRupees !== null ? (
+                  <>
+                    <OfferRosetteIcon muted={isClosed} />
+                    <Text style={styles.offerText}>Items from ₹{minPriceRupees}</Text>
+                  </>
+                ) : null}
+              </View>
+
+              {items.length > 3 ? (
+                <TouchableOpacity
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                  onPress={handleScrollNext}
+                  activeOpacity={0.7}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Text style={styles.swipeMoreText}>Swipe to see more</Text>
+                  <Ionicons name="arrow-forward" size={14} color="#0F172A" />
+                </TouchableOpacity>
+              ) : null}
             </View>
           ) : null}
         </TouchableOpacity>
@@ -544,6 +575,7 @@ export const StoreShowcaseCard: React.FC<StoreShowcaseCardProps> = ({
         {items.length > 0 ? (
           items.length > 10 ? (
             <FlatList
+              ref={flatListRef}
               data={items}
               horizontal
               keyExtractor={(item) => item.id}
@@ -552,17 +584,26 @@ export const StoreShowcaseCard: React.FC<StoreShowcaseCardProps> = ({
               nestedScrollEnabled
               decelerationRate="fast"
               overScrollMode="never"
+              onScroll={(e) => {
+                scrollOffsetRef.current = e.nativeEvent.contentOffset.x;
+              }}
+              scrollEventThrottle={16}
               contentContainerStyle={styles.stripContent}
               ItemSeparatorComponent={() => <View style={styles.tileSeparator} />}
               style={isClosed ? styles.stripMuted : undefined}
             />
           ) : (
             <ScrollView
+              ref={scrollViewRef}
               horizontal
               showsHorizontalScrollIndicator={false}
               nestedScrollEnabled
               decelerationRate="fast"
               overScrollMode="never"
+              onScroll={(e) => {
+                scrollOffsetRef.current = e.nativeEvent.contentOffset.x;
+              }}
+              scrollEventThrottle={16}
               contentContainerStyle={[
                 styles.stripContent,
                 styles.stripGap,
@@ -675,7 +716,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   offerRow: {
-    marginTop: 4,
+    marginTop: 6,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -687,23 +728,23 @@ const styles = StyleSheet.create({
   },
   stripContent: {
     paddingHorizontal: 14,
-    paddingTop: 12,
+    paddingTop: 14,
   },
   stripGap: {
-    gap: 10,
+    gap: 11,
   },
   stripMuted: {
     opacity: 0.72,
   },
   tileSeparator: {
-    width: 10,
+    width: 11,
   },
   productTile: {
-    width: 116,
+    width: 124,
   },
   imageBox: {
-    width: 116,
-    height: 116,
+    width: 124,
+    height: 124,
     borderRadius: 16,
     backgroundColor: StoreShowcaseTokens.imagePlaceholder,
     overflow: 'hidden',
@@ -819,18 +860,18 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   pricePill: {
-    backgroundColor: StoreShowcaseTokens.darkGreenText,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 7,
   },
   pricePillMuted: {
     backgroundColor: StoreShowcaseTokens.disabledSurface,
   },
   pricePillText: {
-    fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 12.5,
-    color: StoreShowcaseTokens.white,
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontSize: 13.5,
+    color: StoreShowcaseTokens.darkGreenText,
     fontVariant: ['tabular-nums'],
   },
   priceTextMuted: {
@@ -892,11 +933,34 @@ const styles = StyleSheet.create({
   },
   stampWatermark: {
     position: 'absolute',
-    top: 2,
-    right: 4,
-    width: 90,
-    height: 90,
+    top: 4,
+    right: 8,
+    width: 74,
+    height: 74,
     opacity: 0.9,
+  },
+  swipeMoreRow: {
+    marginTop: 10,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 8,
+  },
+  swipeMoreText: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 11,
+    color: '#64748B',
+  },
+  swipeArrowBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   productNameMuted: {
     color: StoreShowcaseTokens.textUnit,
