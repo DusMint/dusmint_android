@@ -89,7 +89,7 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
     floorNo.trim().length > 0 &&
     (useAccountDetails || (receiverName.trim().length > 0 && receiverPhone.trim().length >= 10));
 
-  const handleSaveAddress = () => {
+  const handleSaveAddress = async () => {
     if (!isFormValid || !buildingStreet.trim()) {
       Alert.alert('Required Fields', 'Please fill in House/Flat Number, Floor Number, and Building / Street.');
       return;
@@ -143,16 +143,16 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
           a.id === editAddressId ? newAddressItem : { ...a, isSelected: false, isDefault: false }
         )
       );
-      if (!editAddressId.startsWith('addr-')) {
-        dusmintApi.deleteAddress(editAddressId).catch(() => {});
-      }
     } else {
       store.addSavedAddress(newAddressItem);
     }
 
-    // 2. Persist to Backend DB (Supabase / Fastify) asynchronously
-    dusmintApi
-      .saveAddress({
+    // 2. Persist to Backend DB cleanly (delete old before saving edited, and sync returned ID)
+    try {
+      if (editAddressId && !editAddressId.startsWith('addr-')) {
+        await dusmintApi.deleteAddress(editAddressId).catch(() => {});
+      }
+      const saved = await dusmintApi.saveAddress({
         label: (tag === 'House' ? 'home' : tag === 'Office' ? 'work' : (customTag.trim() || 'other')) as any,
         houseNo: newAddressItem.houseNo,
         buildingName: buildingStreet.trim(),
@@ -162,10 +162,18 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
         longitude,
         pincode: extractedPincode,
         isDefault: true,
-      })
-      .catch((err) => {
-        console.warn('Address backend sync note:', err);
       });
+      if (saved?.id && saved.id !== newAddressItem.id) {
+        const latestStore = useLocationStore.getState();
+        latestStore.setSavedAddresses(
+          latestStore.savedAddresses.map((a) =>
+            a.id === newAddressItem.id ? { ...a, id: saved.id } : a
+          )
+        );
+      }
+    } catch (err) {
+      console.warn('Address backend sync note:', err);
+    }
 
     // 3. Update Active Location in Store - preserving the real locality/street address!
     setUserLocation({
@@ -319,7 +327,12 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
             {/* Edit button tile with black outline icon & light green bg */}
             <TouchableOpacity
               style={styles.miniMapTile}
-              onPress={() => navigation.goBack()}
+              onPress={() =>
+                navigation.navigate('ConfirmLocationMap', {
+                  initialAddress: fullAddress,
+                  initialLocality: locality,
+                })
+              }
               activeOpacity={0.8}
             >
               <Ionicons name="location-outline" size={20} color="#0F172A" />

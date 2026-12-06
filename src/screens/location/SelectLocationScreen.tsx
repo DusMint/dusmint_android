@@ -59,19 +59,19 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
           isDefault: a.isDefault || false,
         }));
         const existing = useLocationStore.getState().savedAddresses;
-        const merged = [...mapped];
-        for (const loc of existing) {
-          if ((loc.label || '').toLowerCase() === 'shop') continue;
+        const merged: SavedAddressItem[] = [];
+        for (const m of [...mapped, ...existing]) {
+          if ((m.label || '').toLowerCase() === 'shop') continue;
           const isDuplicate = merged.some(
-            (m) =>
-              m.id === loc.id ||
-              (m.houseNo.toLowerCase() === loc.houseNo.toLowerCase() &&
-                (m.streetArea.toLowerCase() === loc.streetArea.toLowerCase() ||
-                  (Math.abs(m.latitude - loc.latitude) < 0.001 &&
-                    Math.abs(m.longitude - loc.longitude) < 0.001)))
+            (x) =>
+              x.id === m.id ||
+              (x.houseNo.toLowerCase() === m.houseNo.toLowerCase() &&
+                (x.streetArea.toLowerCase() === m.streetArea.toLowerCase() ||
+                  (Math.abs(x.latitude - m.latitude) < 0.001 &&
+                    Math.abs(x.longitude - m.longitude) < 0.001)))
           );
           if (!isDuplicate) {
-            merged.push(loc);
+            merged.push(m);
           }
         }
         setStoreSavedAddresses(merged);
