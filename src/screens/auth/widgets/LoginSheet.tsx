@@ -111,16 +111,16 @@ export const LoginSheet: React.FC<LoginSheetProps> = ({
       {/* CONTINUE Button */}
       <View style={[styles.buttonContainer, isKeyboardVisible && styles.buttonContainerKeyboard]}>
         <PrimaryButton
-          title={translateWithFallback('auth.continue_cta', 'CONTINUE')}
+          title="Continue"
           onPress={onContinue}
           loading={loading}
           disabled={!isTenDigitsReady}
           height={56}
           borderRadius={16}
           fontSize={16}
-          letterSpacing={0.96}
+          letterSpacing={0.4}
           fontFamily={Typography.fontFamily.extraBold}
-          enabledColor={AuthSplashTheme.primaryButton}
+          enabledColor="#047A36"
           disabledColor={AuthSplashTheme.disabledButton}
         />
       </View>

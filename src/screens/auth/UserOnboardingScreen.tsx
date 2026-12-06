@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
   continueButton: {
     height: 52,
     borderRadius: 12,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#047A36',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#22C55E',

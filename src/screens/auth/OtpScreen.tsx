@@ -414,10 +414,11 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
               ]}
             >
               <PrimaryButton
-                title="CONTINUE"
+                title="Continue"
                 onPress={() => handleVerify()}
                 loading={loading}
                 disabled={otp.length < 6}
+                enabledColor="#047A36"
               />
             </View>
 

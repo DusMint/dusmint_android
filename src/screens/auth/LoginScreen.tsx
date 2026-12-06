@@ -249,52 +249,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation, route }) => {
               accessibilityRole="header"
               accessibilityLabel={heroA11y}
             >
-              <Text
-                style={[
-                  styles.headlineLine,
-                  {
-                    fontSize: headlineFontSize,
-                    lineHeight: headlineLineHeight,
-                  },
-                ]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.78}
-                importantForAccessibility="no"
-              >
-                <Text style={styles.headlineFresh}>{heroFresh}</Text>
-                {heroRest}
-              </Text>
-
-              <View style={styles.headlineLine2Row} importantForAccessibility="no-hide-descendants">
-                <Text
-                  style={[
-                    styles.headlineLine,
-                    {
-                      fontSize: headlineFontSize,
-                      lineHeight: headlineLineHeight,
-                    },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {heroPrefix}
-                </Text>
-                <View style={styles.yoursWrapper}>
-                  <Text
-                    style={[
-                      styles.headlineYoursItalic,
-                      {
-                        fontSize: headlineFontSize,
-                        lineHeight: headlineLineHeight,
-                      },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {heroYours}
-                  </Text>
-                  <View style={styles.yoursUnderline} />
-                </View>
-              </View>
+              {/* Hero headline removed */}
             </View>
           </ScrollView>
 

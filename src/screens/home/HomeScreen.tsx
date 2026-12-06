@@ -451,7 +451,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         }
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: HEADER_MAX_HEIGHT },
+          { paddingTop: HEADER_MAX_HEIGHT - 8 },
           isMedicalComingSoon && { paddingBottom: 0, backgroundColor: '#FFFFFF', flexGrow: 1 },
         ]}
       >

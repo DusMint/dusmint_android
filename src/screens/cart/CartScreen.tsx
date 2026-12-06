@@ -287,8 +287,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             text: 'Add Address',
             onPress: () =>
               navigation.navigate('SelectLocation', {
-                latitude: locState.userLatitude || undefined,
-                longitude: locState.userLongitude || undefined,
+                returnSelected: true,
               }),
           },
         ]
