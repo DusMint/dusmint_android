@@ -21,6 +21,7 @@ import { SelectLocationScreen } from '../screens/location/SelectLocationScreen';
 import { ConfirmLocationMapScreen } from '../screens/location/ConfirmLocationMapScreen';
 import { LocationDetailsScreen } from '../screens/location/LocationDetailsScreen';
 import { OrderTrackingScreen } from '../screens/orders/OrderTrackingScreen';
+import { OrderWaitingScreen } from '../screens/orders/OrderWaitingScreen';
 import { ReportClaimScreen } from '../screens/orders/ReportClaimScreen';
 import { WishlistScreen } from '../screens/wishlist/WishlistScreen';
 import { ShopDetailScreen } from '../screens/shop/ShopDetailScreen';
@@ -135,6 +136,7 @@ export const RootNavigator: React.FC = () => {
 
       {/* Orders & Tracking */}
       <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
+      <Stack.Screen name="OrderWaiting" component={OrderWaitingScreen} />
       <Stack.Screen name="ReportClaim" component={ReportClaimScreen} />
 
       {/* Zomato-Style AI Smart Saver Feed & Voice Assistant */}

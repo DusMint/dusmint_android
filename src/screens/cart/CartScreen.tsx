@@ -311,7 +311,10 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           Alert.alert('UPI App Not Found', `Please install ${selectedPaymentMethod.label} or choose another payment method.`);
         }
       } else if (selectedPaymentMethod.mode === 'upi_on_delivery') {
-        Alert.alert('Order Placed!', `Your Pay on Delivery order ${res?.orderCode || ''} has been placed.`);
+        navigation.replace('OrderWaiting', {
+          orderId: res.orderId,
+          orderCode: res.orderCode,
+        });
       }
     } catch (err: any) {
       Alert.alert('Order Error', err?.message || 'Could not place order. Please try again.');

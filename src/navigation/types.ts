@@ -59,6 +59,7 @@ export type RootStackParamList = {
   Payment: { orderId?: string };
   OrderSuccess: { orderId: string; orderCode: string };
   OrderDetail: { orderId: string };
+  OrderWaiting: { orderId: string; orderCode: string };
   OrderTracking: {
     orderId: string;
     orderCode?: string;
