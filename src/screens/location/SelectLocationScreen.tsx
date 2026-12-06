@@ -130,6 +130,11 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
       isDefault: address.isDefault,
     });
 
+    // Clear any "Order for someone else" receiver override so Cart uses this selected address
+    import('../../state/useCartStore')
+      .then(({ useCartStore }) => useCartStore.getState().setSelectedReceiver(null))
+      .catch(() => {});
+
     // 3. Pop back to Home / Cart
     navigation.goBack();
   };

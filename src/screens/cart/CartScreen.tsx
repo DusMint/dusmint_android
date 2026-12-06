@@ -17,7 +17,10 @@ import { RootStackParamList } from '../../navigation/types';
 import { useCartStore } from '../../state/useCartStore';
 import { useWishlistStore } from '../../state/useWishlistStore';
 import { useLocationStore } from '../../state/useLocationStore';
-import { calculateDistanceKm } from '../../services/locationService';
+import {
+  calculateDistanceKm,
+  getCurrentGPSPosition,
+} from '../../services/locationService';
 import { dusmintApi } from '@dusmint/api-client';
 import { getDistrictFromPincode } from '../../services/pincodeLookup';
 import { SavedAddressItem } from '../location/data/locationData';
@@ -58,17 +61,42 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // Cart Local States
   const receiver = useCartStore((s) => s.selectedReceiver);
+  const [liveGpsCoords, setLiveGpsCoords] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
 
-  const userLat = useLocationStore((s) => s.userLatitude) || activeSavedAddress?.latitude;
-  const userLng = useLocationStore((s) => s.userLongitude) || activeSavedAddress?.longitude;
-  const receiverDistanceKm =
-    receiver &&
-    typeof receiver.latitude === 'number' &&
-    typeof receiver.longitude === 'number' &&
-    typeof userLat === 'number' &&
-    typeof userLng === 'number'
-      ? calculateDistanceKm(userLat, userLng, receiver.latitude, receiver.longitude)
-      : null;
+  const storedUserLat = useLocationStore((s) => s.userLatitude);
+  const storedUserLng = useLocationStore((s) => s.userLongitude);
+  const userLat = liveGpsCoords?.latitude ?? storedUserLat ?? activeSavedAddress?.latitude;
+  const userLng = liveGpsCoords?.longitude ?? storedUserLng ?? activeSavedAddress?.longitude;
+
+  const receiverDistanceKm = (() => {
+    if (
+      receiver &&
+      typeof receiver.latitude === 'number' &&
+      typeof receiver.longitude === 'number' &&
+      typeof userLat === 'number' &&
+      typeof userLng === 'number'
+    ) {
+      return calculateDistanceKm(userLat, userLng, receiver.latitude, receiver.longitude);
+    }
+    if (
+      liveGpsCoords &&
+      activeSavedAddress &&
+      typeof activeSavedAddress.latitude === 'number' &&
+      typeof activeSavedAddress.longitude === 'number'
+    ) {
+      const dist = calculateDistanceKm(
+        liveGpsCoords.latitude,
+        liveGpsCoords.longitude,
+        activeSavedAddress.latitude,
+        activeSavedAddress.longitude
+      );
+      return dist > 0.6 ? dist : null;
+    }
+    return null;
+  })();
   const setReceiver = useCartStore((s) => s.setSelectedReceiver);
   const savedReceivers = useCartStore((s) => s.savedReceivers);
   const setSavedReceivers = useCartStore((s) => s.setSavedReceivers);
@@ -82,13 +110,20 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [(route?.params as any)?.selectedReceiver, upsertSavedReceiver]);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
-  // Sync saved addresses on screen focus
+  // Sync saved addresses & fresh live GPS on screen focus
   useFocusEffect(
     useCallback(() => {
+      getCurrentGPSPosition()
+        .then((pos) => {
+          if (pos) setLiveGpsCoords(pos);
+        })
+        .catch(() => {});
+
       dusmintApi
         .getSavedAddresses()
         .then((backendAddrs) => {
           if (backendAddrs && backendAddrs.length > 0) {
+            const activeId = useLocationStore.getState().currentAddress?.id;
             const mapped: SavedAddressItem[] = backendAddrs.map((a, idx) => ({
               id: a.id,
               label: (a.label ? a.label.charAt(0).toUpperCase() + a.label.slice(1) : 'Home') as any,
@@ -100,7 +135,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
               distanceKm: '0.2 km',
               latitude: a.latitude || 22.7533,
               longitude: a.longitude || 75.8937,
-              isSelected: a.isDefault || idx === 0,
+              isSelected: activeId ? a.id === activeId : (a.isDefault || idx === 0),
               isDefault: a.isDefault || false,
             }));
             const existing = useLocationStore.getState().savedAddresses;
