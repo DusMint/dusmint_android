@@ -40,6 +40,7 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
     try {
       const backendAddrs = await dusmintApi.getSavedAddresses();
       if (backendAddrs && backendAddrs.length > 0) {
+        const activeId = useLocationStore.getState().currentAddress?.id;
         const mapped: SavedAddressItem[] = backendAddrs.map((a, idx) => ({
           id: a.id,
           label: (a.label ? a.label.charAt(0).toUpperCase() + a.label.slice(1) : 'Home') as any,
@@ -51,7 +52,7 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
           distanceKm: '0.2 km',
           latitude: a.latitude || 22.7533,
           longitude: a.longitude || 75.8937,
-          isSelected: a.isDefault || idx === 0,
+          isSelected: activeId ? a.id === activeId : a.isDefault || idx === 0,
           isDefault: a.isDefault || false,
         }));
         const existing = useLocationStore.getState().savedAddresses;

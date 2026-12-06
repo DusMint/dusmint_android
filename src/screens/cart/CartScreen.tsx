@@ -272,6 +272,30 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const handleProceedToPay = async () => {
+    const locState = useLocationStore.getState();
+    const hasStreetAddress = Boolean(
+      (activeSavedAddress?.houseNo || locState.currentAddress?.houseNo || '').trim() ||
+        (activeSavedAddress?.streetArea || locState.currentAddress?.streetArea || '').trim()
+    );
+    if (!hasStreetAddress) {
+      Alert.alert(
+        'Street Address Required',
+        'Please add your house/flat number and street address for your current GPS location before placing the order.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Add Address',
+            onPress: () =>
+              navigation.navigate('SelectLocation', {
+                latitude: locState.userLatitude || undefined,
+                longitude: locState.userLongitude || undefined,
+              }),
+          },
+        ]
+      );
+      return;
+    }
+
     if (!selectedPaymentMethod) {
       navigation.navigate('PaymentMethods', {
         totalRupees: Math.round(bill.grandTotalPaise / 100),
