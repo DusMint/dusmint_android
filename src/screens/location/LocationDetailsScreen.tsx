@@ -145,23 +145,26 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
       store.addSavedAddress(newAddressItem);
     }
 
-    // 2. Persist to Backend DB cleanly (delete old before saving edited, and sync returned ID)
+    // 2. Persist to Backend DB cleanly (update existing in place when editing)
+    let resolvedId = newAddressItem.id;
     try {
-      if (editAddressId && !editAddressId.startsWith('addr-')) {
-        await dusmintApi.deleteAddress(editAddressId).catch(() => {});
-      }
-      const saved = await dusmintApi.saveAddress({
+      const payload = {
         label: (tag === 'House' ? 'home' : tag === 'Office' ? 'work' : (customTag.trim() || 'other')) as any,
         houseNo: newAddressItem.houseNo,
         buildingName: buildingStreet.trim(),
         streetArea: newAddressItem.streetArea,
-        landmark: buildingStreet.trim() || locality,
+        landmark: buildingStreet.trim(),
         latitude,
         longitude,
         pincode: extractedPincode,
         isDefault: true,
-      });
+      };
+      const saved =
+        editAddressId && !editAddressId.startsWith('addr-')
+          ? await dusmintApi.updateAddress(editAddressId, payload)
+          : await dusmintApi.saveAddress(payload);
       if (saved?.id && saved.id !== newAddressItem.id) {
+        resolvedId = saved.id;
         const latestStore = useLocationStore.getState();
         latestStore.setSavedAddresses(
           latestStore.savedAddresses.map((a) =>
@@ -185,7 +188,7 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
     });
 
     useLocationStore.getState().setAddress({
-      id: newAddressItem.id,
+      id: resolvedId,
       userId: '',
       label: (tag === 'House' ? 'home' : tag === 'Office' ? 'work' : 'other') as any,
       houseNo: newAddressItem.houseNo,

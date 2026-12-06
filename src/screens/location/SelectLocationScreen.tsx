@@ -59,8 +59,9 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
           isDefault: a.isDefault || false,
         }));
         const existing = useLocationStore.getState().savedAddresses;
+        const unsyncedLocal = existing.filter((loc) => loc.id.startsWith('addr-'));
         const merged: SavedAddressItem[] = [];
-        for (const m of [...mapped, ...existing]) {
+        for (const m of [...mapped, ...unsyncedLocal]) {
           if ((m.label || '').toLowerCase() === 'shop') continue;
           const isDuplicate = merged.some(
             (x) =>

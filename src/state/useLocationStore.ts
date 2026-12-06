@@ -92,7 +92,9 @@ export const useLocationStore = create<LocationState>()(
           userLatitude: address.latitude,
           userLongitude: address.longitude,
           userAddress: `${address.houseNo ? address.houseNo + ', ' : ''}${address.streetArea}, ${address.pincode}`,
-          shortAddress: address.streetArea || 'Vijay Nagar, Indore',
+          shortAddress:
+            [address.houseNo, address.streetArea].filter(Boolean).join(', ') ||
+            'Vijay Nagar, Indore',
         }),
 
       setCluster: (cluster) => set({ currentCluster: cluster }),

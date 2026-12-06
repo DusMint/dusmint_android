@@ -283,6 +283,32 @@ export class DusmintApiClient {
     return res.data;
   }
 
+  async updateAddress(addressId: string, address: Partial<Address>): Promise<Address> {
+    try {
+      const lat = address.latitude || 22.7533;
+      const lng = address.longitude || 75.8937;
+      const rpcRes = await this.supabase.post('/rpc/update_user_address', {
+        p_address_id: addressId,
+        p_user_id: this.currentUserId,
+        p_label: address.label || 'Home',
+        p_house: address.houseNo || 'Flat 402',
+        p_landmark: address.landmark || address.buildingName || '',
+        p_street_area: address.streetArea || '',
+        p_pincode: address.pincode || '',
+        p_lat: lat,
+        p_lng: lng,
+        p_is_default: address.isDefault ?? true,
+      });
+      if (rpcRes.data && rpcRes.data.id) {
+        return rpcRes.data;
+      }
+    } catch {
+      // fallback to fastify
+    }
+    const res = await this.client.put(`/user/addresses/${addressId}`, address);
+    return res.data;
+  }
+
   async saveReceiver(receiver: {
     name: string;
     phone: string;
