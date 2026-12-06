@@ -84,8 +84,8 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
     (useAccountDetails || (receiverName.trim().length > 0 && receiverPhone.trim().length >= 10));
 
   const handleSaveAddress = () => {
-    if (!isFormValid) {
-      Alert.alert('Required Fields', 'Please fill in House/Flat Number and Floor Number.');
+    if (!isFormValid || !buildingStreet.trim()) {
+      Alert.alert('Required Fields', 'Please fill in House/Flat Number, Floor Number, and Building / Street.');
       return;
     }
 
@@ -135,7 +135,7 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
     // 2. Persist to Backend DB (Supabase / Fastify) asynchronously
     dusmintApi
       .saveAddress({
-        label: tag === 'House' ? 'home' : tag === 'Office' ? 'work' : 'other',
+        label: (tag === 'House' ? 'home' : tag === 'Office' ? 'work' : (customTag.trim() || 'other')) as any,
         houseNo: `${houseNo.trim()}, Floor ${floorNo.trim()}`,
         buildingName: buildingStreet.trim(),
         streetArea: locality || 'Vijay Nagar, Indore',
@@ -283,7 +283,7 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
 
           <TextInput
             style={styles.input}
-            placeholder="Building / Street (Recommended)"
+            placeholder="Building / Street *"
             placeholderTextColor="#94A3B8"
             value={buildingStreet}
             onChangeText={setBuildingStreet}

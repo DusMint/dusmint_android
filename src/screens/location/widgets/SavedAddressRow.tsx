@@ -89,8 +89,7 @@ export const SavedAddressRow: React.FC<Props> = ({
     <View style={[styles.container, !isLast && styles.bottomDivider]}>
       {/* 1. Left Tile: Icon + Distance */}
       <View style={styles.leftTile}>
-        <Ionicons name={getIconName()} size={19} color="#333333" />
-        <Text style={styles.distanceText}>{address.distanceKm || '--'}</Text>
+        <Ionicons name={getIconName()} size={20} color="#333333" />
       </View>
 
       {/* 2. Middle Content (Tappable to select) */}
