@@ -227,13 +227,6 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const confirmLogout = () => { if (isLoggingOut) return; setIsLoggingOut(true); setTimeout(() => { setIsLogoutModalOpen(false); setIsLoggingOut(false); logout(); navigation.reset({ index: 0, routes: [{ name: 'Login' }] }); }, 150); };
-    setIsLogoutModalOpen(false);
-    logout();
-    navigation.reset({
-      index: 0,
-      routes: [{ name: 'Login' }],
-    });
-  };
 
   const handleDeleteAccount = () => {
     Alert.alert(
