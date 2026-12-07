@@ -145,14 +145,25 @@ export interface CreateOrderPayload {
   clusterId: string;
   deliverySlotId: string;
   addressId: string;
-  substitutionPreference: 'replace_with_similar' | 'remove_if_unavailable';
+  substitutionPreference?: 'replace_with_similar' | 'remove_if_unavailable';
   customerNotes?: string;
   items: {
     itemId: string;
     vendorId: string;
     quantity: number;
   }[];
-  paymentMode: 'upi_intent' | 'upi_on_delivery' | 'card_or_netbanking';
+  paymentMode:
+    | 'upi_intent'
+    | 'upi_on_delivery'
+    | 'card_or_netbanking'
+    | 'upi'
+    | 'card'
+    | 'wallet'
+    | 'paylater'
+    | 'netbanking';
+  tipAmount?: number;
+  distanceKm?: number;
+  receiverDetails?: Record<string, any> | null;
 }
 
 export interface OrderSummary {

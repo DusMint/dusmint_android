@@ -338,10 +338,11 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     }
     setIsProcessing(true);
     try {
-      const res: any = await (dusmintApi as any).post?.('/dusmint/orders', {
+      const res = await dusmintApi.createOrder({
         clusterId: (activeSavedAddress as any)?.clusterId || '30ed6f87-45ec-484c-9a49-d70166473aa2',
         deliverySlotId: 'asap',
         addressId: activeSavedAddress?.id || '',
+        substitutionPreference: 'remove_if_unavailable',
         items: items.map((i) => ({
           itemId: i.item.id,
           vendorId: i.item.vendorId,

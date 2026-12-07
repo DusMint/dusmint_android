@@ -488,34 +488,42 @@ export class DusmintApiClient {
     return res.data;
   }
 
-  async createOrder(payload: CreateOrderPayload): Promise<{ orderId: string; orderCode: string; paymentSessionId?: string }> {
+  async createOrder(
+    payload: CreateOrderPayload
+  ): Promise<{ orderId: string; orderCode: string; paymentSessionId?: string; upiIntentUrl?: string }> {
     try {
-      // Direct Supabase Serverless Atomic RPC Execution
-      const rpcRes = await this.supabase.post('/rpc/place_order_atomic', {
-        p_user_id: this.currentUserId,
-        p_cluster_id: payload.clusterId,
-        p_slot_id: payload.deliverySlotId,
-        p_address_id: payload.addressId,
-        p_payment_mode: payload.paymentMode,
-        p_substitution_pref: payload.substitutionPreference || 'remove',
-        p_items: payload.items,
-        p_customer_notes: payload.customerNotes || null,
-      });
-
-      if (rpcRes.data && rpcRes.data.orderId) {
-        return {
-          orderId: rpcRes.data.orderId,
-          orderCode: rpcRes.data.orderCode,
-          paymentSessionId: `session_${rpcRes.data.orderId.slice(0, 8)}`,
-        };
+      // Primary: Fastify backend creates the DM-MMDD-XXXX order, notifies vendors via WebSocket + FCM, and returns payment session
+      const res = await this.client.post('/orders', payload);
+      if (res.data && res.data.orderId) {
+        return res.data;
       }
-    } catch {
-      // Fallback seamlessly to Fastify Node.js server
+    } catch (err: any) {
+      if (err?.response) {
+        throw err;
+      }
     }
 
-    // Fallback to Fastify Node.js server
-    const res = await this.client.post('/orders', payload);
-    return res.data;
+    // Offline/unreachable fallback: Direct Supabase Serverless Atomic RPC
+    const rpcRes = await this.supabase.post('/rpc/place_order_atomic', {
+      p_user_id: this.currentUserId,
+      p_cluster_id: payload.clusterId,
+      p_slot_id: payload.deliverySlotId,
+      p_address_id: payload.addressId,
+      p_payment_mode: payload.paymentMode,
+      p_substitution_pref: payload.substitutionPreference || 'remove',
+      p_items: payload.items,
+      p_customer_notes: payload.customerNotes || null,
+    });
+
+    if (rpcRes.data && rpcRes.data.orderId) {
+      return {
+        orderId: rpcRes.data.orderId,
+        orderCode: rpcRes.data.orderCode,
+        paymentSessionId: `session_${rpcRes.data.orderId.slice(0, 8)}`,
+      };
+    }
+
+    throw new Error('Could not create order');
   }
 
   async getOrders(): Promise<OrderSummary[]> {
