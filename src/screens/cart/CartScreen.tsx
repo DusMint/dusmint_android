@@ -348,7 +348,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           vendorId: i.item.vendorId,
           quantity: i.quantity,
         })),
-        paymentMode: selectedPaymentMethod.mode,
+        paymentMode: selectedPaymentMethod.mode as any,
         tipAmount: Math.round(tipPaise / 100),
         distanceKm: receiverDistanceKm ?? 2.5,
         receiverDetails: receiver || null,
