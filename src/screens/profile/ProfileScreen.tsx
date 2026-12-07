@@ -9,7 +9,7 @@ import {
   Alert,
   Animated,
   Modal,
-  TouchableOpacity,
+  TouchableOpacity, ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../state/useAuthStore';
@@ -47,6 +47,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isLanguageSheetOpen, setIsLanguageSheetOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastAnim = useRef(new Animated.Value(40)).current;
@@ -225,7 +226,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
     setIsLogoutModalOpen(true);
   };
 
-  const confirmLogout = () => {
+  const confirmLogout = () => { if (isLoggingOut) return; setIsLoggingOut(true); setTimeout(() => { setIsLogoutModalOpen(false); setIsLoggingOut(false); logout(); navigation.reset({ index: 0, routes: [{ name: 'Login' }] }); }, 150); };
     setIsLogoutModalOpen(false);
     logout();
     navigation.reset({
@@ -405,16 +406,16 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
               <TouchableOpacity
                 style={styles.logoutCancelBtn}
                 onPress={() => setIsLogoutModalOpen(false)}
-                activeOpacity={0.8}
+                disabled={isLoggingOut} activeOpacity={0.8}
               >
                 <Text style={styles.logoutCancelText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.logoutConfirmBtn}
                 onPress={confirmLogout}
-                activeOpacity={0.85}
+                disabled={isLoggingOut} activeOpacity={0.85}
               >
-                <Text style={styles.logoutConfirmText}>Log Out</Text>
+                {isLoggingOut ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Text style={styles.logoutConfirmText}>Log Out</Text>}
               </TouchableOpacity>
             </View>
           </View>

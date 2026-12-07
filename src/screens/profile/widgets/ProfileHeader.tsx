@@ -139,8 +139,8 @@ export const ProfileHeader: React.FC<Props> = ({
                   }}
                   activeOpacity={0.7}
                 >
-                  <Ionicons name="create-outline" size={18} color="#22C55E" style={{ marginRight: 10 }} />
-                  <Text style={[styles.menuItemText, { color: '#22C55E', fontFamily: 'PlusJakartaSans-Medium' }]}>Edit Profile</Text>
+                  <Ionicons name="create-outline" size={18} color="#0F172A" style={{ marginRight: 10 }} />
+                  <Text style={[styles.menuItemText, { color: '#0F172A', fontFamily: 'PlusJakartaSans-Medium' }]}>Edit Profile</Text>
                 </TouchableOpacity>
 
                 <View style={styles.menuDivider} />
@@ -349,12 +349,12 @@ const styles = StyleSheet.create({
   logoutText: {
     ...AppTypography.bodyText,
     fontSize: 13,
-    color: '#D32F2F',
+    color: '#0F172A',
   },
   deleteText: {
     ...AppTypography.bodyText,
     fontSize: 13,
-    color: '#D32F2F',
+    color: '#0F172A',
   },
   menuDivider: {
     height: 1,

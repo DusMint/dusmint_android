@@ -98,9 +98,7 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
           res.user.fullName.toLowerCase() === 'dusmint customer' ||
           res.user.fullName.toLowerCase() === 'dusmint partner';
 
-        const isEmailEmpty = !res.user?.email || res.user.email.trim() === '';
-
-        if (isNameEmpty || isEmailEmpty) {
+        if (isNameEmpty) {
           navigation.reset({
             index: 0,
             routes: [{ name: 'UserOnboarding' }],
