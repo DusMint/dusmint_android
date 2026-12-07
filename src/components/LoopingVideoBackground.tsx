@@ -84,6 +84,9 @@ const ExpoVideoPlayerLayer: React.FC<InnerPlayerProps> = ({
 }) => {
   const { useVideoPlayer, VideoView } = expoVideo;
 
+  const shouldPlayRef = useRef(shouldPlay);
+  shouldPlayRef.current = shouldPlay;
+
   const player = useVideoPlayer(videoSource, (p) => {
     p.loop = true;
     p.muted = true;
@@ -100,10 +103,28 @@ const ExpoVideoPlayerLayer: React.FC<InnerPlayerProps> = ({
     const sub = player.addListener('statusChange', ({ status, error }) => {
       if (status === 'error' || error) {
         onPlaybackError();
+      } else if (status === 'readyToPlay' && shouldPlayRef.current) {
+        try {
+          player.loop = true;
+          player.play();
+        } catch {
+          // ignore transient play errors
+        }
+      }
+    });
+    const endSub = player.addListener('playToEnd', () => {
+      if (shouldPlayRef.current) {
+        try {
+          player.currentTime = 0;
+          player.play();
+        } catch {
+          // ignore transient replay errors
+        }
       }
     });
     return () => {
       sub.remove();
+      endSub.remove();
     };
   }, [player, onPlaybackError]);
 

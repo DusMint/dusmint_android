@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 28,
     paddingTop: 20,
-    paddingBottom: 16,
+    paddingBottom: 20,
     ...Platform.select({
       ios: {
         shadowColor: AuthSplashTheme.cardShadowColor,
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
   },
   wordLogoRow: {
-    marginBottom: 4,
+    marginBottom: 6,
     alignItems: 'flex-start',
   },
   wordmarkImage: {
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 15,
-    fontFamily: Typography.fontFamily.bold,
+    fontFamily: Typography.fontFamily.regular,
     color: AuthSplashTheme.textInk,
     lineHeight: 20,
   },
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamily.regular,
     color: AuthSplashTheme.secondaryText,
     textAlign: 'center',
-    marginTop: 12,
+    marginTop: 14,
     lineHeight: 16,
   },
   termsTextKeyboard: {
