@@ -133,53 +133,6 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
       upsertSavedReceiver(incoming);
     }
   }, [(route?.params as any)?.selectedReceiver, upsertSavedReceiver]);
-
-  React.useEffect(() => {
-    const sub = AppState.addEventListener('change', async (nextState) => {
-      if (nextState !== 'active' || !pendingUpiOrderRef.current) return;
-      const pending = pendingUpiOrderRef.current;
-      pendingUpiOrderRef.current = null;
-      try {
-        const statusRes = await dusmintApi.checkOrderPaymentStatus(pending.orderId);
-        if (statusRes?.paid) {
-          useOrderStore.getState().addOrder({
-            id: pending.orderId,
-            orderCode: pending.orderCode,
-            status: 'confirmed',
-            slotName: 'Instant 9 Mins',
-            createdAt: new Date().toISOString(),
-            items: pending.items,
-            itemCount: pending.items.reduce((acc, i) => acc + i.quantity, 0),
-            totalRupees: pending.totalRupees,
-            deliveryFeeRupees: Math.round(bill.deliveryFeePaise / 100),
-            deliveryOtp: '4291',
-            deliveryAddress: pending.deliveryAddress,
-            paymentModeTitle: pending.paymentModeTitle,
-            storeName: pending.storeName,
-            vendorId: pending.vendorId,
-          });
-          clearCart();
-          setOrderSuccessModal(pending);
-          return;
-        }
-      } catch {
-        // Payment not verified yet
-      }
-
-      setPaymentErrorDialog({
-        title: 'Payment Not Completed',
-        message: 'We could not confirm your UPI payment yet. Please try again or switch to Cash on Delivery.',
-        actionLabel: 'Switch Payment',
-        onAction: () => {
-          setPaymentErrorDialog(null);
-          navigation.navigate('PaymentMethods', {
-            totalRupees: Math.round(bill.grandTotalPaise / 100),
-          });
-        },
-      });
-    });
-    return () => sub.remove();
-  }, [bill.deliveryFeePaise, bill.grandTotalPaise, clearCart, navigation]);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
   // Sync saved addresses & fresh live GPS on screen focus
@@ -278,6 +231,53 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   // Calculate dynamic bill
   const bill = calculateBill(totalPaise, tipPaise, 0);
   const hasOutOfStock = items.some((i) => i.item.isInStock === false);
+
+  React.useEffect(() => {
+    const sub = AppState.addEventListener('change', async (nextState) => {
+      if (nextState !== 'active' || !pendingUpiOrderRef.current) return;
+      const pending = pendingUpiOrderRef.current;
+      pendingUpiOrderRef.current = null;
+      try {
+        const statusRes = await dusmintApi.checkOrderPaymentStatus(pending.orderId);
+        if (statusRes?.paid) {
+          useOrderStore.getState().addOrder({
+            id: pending.orderId,
+            orderCode: pending.orderCode,
+            status: 'confirmed',
+            slotName: 'Instant 9 Mins',
+            createdAt: new Date().toISOString(),
+            items: pending.items,
+            itemCount: pending.items.reduce((acc, i) => acc + i.quantity, 0),
+            totalRupees: pending.totalRupees,
+            deliveryFeeRupees: Math.round(bill.deliveryFeePaise / 100),
+            deliveryOtp: '4291',
+            deliveryAddress: pending.deliveryAddress,
+            paymentModeTitle: pending.paymentModeTitle,
+            storeName: pending.storeName,
+            vendorId: pending.vendorId,
+          });
+          clearCart();
+          setOrderSuccessModal(pending);
+          return;
+        }
+      } catch {
+        // Payment not verified yet
+      }
+
+      setPaymentErrorDialog({
+        title: 'Payment Not Completed',
+        message: 'We could not confirm your UPI payment yet. Please try again or switch to Cash on Delivery.',
+        actionLabel: 'Switch Payment',
+        onAction: () => {
+          setPaymentErrorDialog(null);
+          navigation.navigate('PaymentMethods', {
+            totalRupees: Math.round(bill.grandTotalPaise / 100),
+          });
+        },
+      });
+    });
+    return () => sub.remove();
+  }, [bill.deliveryFeePaise, bill.grandTotalPaise, clearCart, navigation]);
 
   const handleClearCart = () => {
     Alert.alert(
