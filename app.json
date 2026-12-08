@@ -40,6 +40,18 @@
           "supportsBackgroundPlayback": false,
           "supportsPictureInPicture": false
         }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Dusmint needs microphone access for voice search.",
+          "speechRecognitionPermission": "Dusmint uses speech recognition to understand your grocery requests.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.tts",
+            "com.google.android.as"
+          ]
+        }
       ]
     ]
   }

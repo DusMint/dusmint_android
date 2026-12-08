@@ -12,6 +12,21 @@ export const isSpeechRecognitionSupported = (): boolean => {
 };
 
 /**
+ * Returns true if the OS reports an available speech recognition service on this device.
+ */
+export const isRecognitionAvailable = (): boolean => {
+  if (!NativeSpeechModule) return false;
+  if (typeof NativeSpeechModule.isRecognitionAvailable === 'function') {
+    try {
+      return !!NativeSpeechModule.isRecognitionAvailable();
+    } catch {
+      return false;
+    }
+  }
+  return true;
+};
+
+/**
  * Request audio recording & speech recognition permissions safely
  */
 export async function requestSpeechPermissions(): Promise<boolean> {
@@ -83,7 +98,7 @@ export function abortSpeechRecognition() {
  * Safe hook to subscribe to speech events without crashing if module is missing
  */
 export function useSafeSpeechEvent(
-  eventName: 'start' | 'end' | 'result' | 'error',
+  eventName: 'start' | 'end' | 'result' | 'error' | 'nomatch',
   callback: (event: any) => void
 ) {
   useEffect(() => {
