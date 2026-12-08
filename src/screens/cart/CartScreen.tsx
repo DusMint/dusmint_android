@@ -12,12 +12,14 @@ import {
   Linking,
   Modal,
   TouchableOpacity,
+  AppState,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 import { useCartStore } from '../../state/useCartStore';
+import { useOrderStore } from '../../state/useOrderStore';
 import { useWishlistStore } from '../../state/useWishlistStore';
 import { useLocationStore } from '../../state/useLocationStore';
 import {
@@ -73,6 +75,17 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     actionLabel?: string;
     onAction?: () => void;
   } | null>(null);
+  const [orderSuccessModal, setOrderSuccessModal] = useState<{
+    orderId: string;
+    orderCode: string;
+    items: { id: string; name: string; price: number; quantity: number; quantityLabel?: string; imageUrl?: string }[];
+    totalRupees: number;
+    deliveryAddress: string;
+    paymentModeTitle: string;
+    storeName: string;
+    vendorId: string;
+  } | null>(null);
+  const pendingUpiOrderRef = useRef<typeof orderSuccessModal>(null);
   const [liveGpsCoords, setLiveGpsCoords] = useState<{
     latitude: number;
     longitude: number;
@@ -120,6 +133,53 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
       upsertSavedReceiver(incoming);
     }
   }, [(route?.params as any)?.selectedReceiver, upsertSavedReceiver]);
+
+  React.useEffect(() => {
+    const sub = AppState.addEventListener('change', async (nextState) => {
+      if (nextState !== 'active' || !pendingUpiOrderRef.current) return;
+      const pending = pendingUpiOrderRef.current;
+      pendingUpiOrderRef.current = null;
+      try {
+        const statusRes = await dusmintApi.checkOrderPaymentStatus(pending.orderId);
+        if (statusRes?.paid) {
+          useOrderStore.getState().addOrder({
+            id: pending.orderId,
+            orderCode: pending.orderCode,
+            status: 'confirmed',
+            slotName: 'Instant 9 Mins',
+            createdAt: new Date().toISOString(),
+            items: pending.items,
+            itemCount: pending.items.reduce((acc, i) => acc + i.quantity, 0),
+            totalRupees: pending.totalRupees,
+            deliveryFeeRupees: Math.round(bill.deliveryFeePaise / 100),
+            deliveryOtp: '4291',
+            deliveryAddress: pending.deliveryAddress,
+            paymentModeTitle: pending.paymentModeTitle,
+            storeName: pending.storeName,
+            vendorId: pending.vendorId,
+          });
+          clearCart();
+          setOrderSuccessModal(pending);
+          return;
+        }
+      } catch {
+        // Payment not verified yet
+      }
+
+      setPaymentErrorDialog({
+        title: 'Payment Not Completed',
+        message: 'We could not confirm your UPI payment yet. Please try again or switch to Cash on Delivery.',
+        actionLabel: 'Switch Payment',
+        onAction: () => {
+          setPaymentErrorDialog(null);
+          navigation.navigate('PaymentMethods', {
+            totalRupees: Math.round(bill.grandTotalPaise / 100),
+          });
+        },
+      });
+    });
+    return () => sub.remove();
+  }, [bill.deliveryFeePaise, bill.grandTotalPaise, clearCart, navigation]);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
   // Sync saved addresses & fresh live GPS on screen focus
@@ -371,12 +431,36 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
         receiverDetails: receiver || null,
       });
 
+      const orderPayloadSnapshot = {
+        orderId: res.orderId,
+        orderCode: res.orderCode,
+        items: items.map((i) => ({
+          id: i.item.id,
+          name: i.item.nameEn,
+          price: Math.round(i.item.pricePaise / 100),
+          quantity: i.quantity,
+          quantityLabel: i.item.unit,
+          imageUrl: i.item.photoUrl,
+        })),
+        totalRupees: Math.round(bill.grandTotalPaise / 100),
+        deliveryAddress:
+          (receiver
+            ? [receiver.houseNo, receiver.buildingStreet, receiver.areaLocality].filter(Boolean).join(', ')
+            : [activeSavedAddress?.houseNo, activeSavedAddress?.streetArea, activeSavedAddress?.landmark]
+                .filter(Boolean)
+                .join(', ')) || 'Saved Delivery Address',
+        paymentModeTitle: selectedPaymentMethod.label,
+        storeName: currentVendorName || items[0]?.item.vendorName || 'Local Store',
+        vendorId: items[0]?.item.vendorId || '',
+      };
+
       if (selectedPaymentMethod.mode === 'upi') {
         const amountRs = (bill.grandTotalPaise / 100).toFixed(2);
         const rawIntent =
           res?.upiIntentUrl ||
           `upi://pay?pa=${encodeURIComponent('anga9763826.rzp@rxairtel')}&pn=${encodeURIComponent('RIKSHO')}&am=${amountRs}&cu=INR&tn=${encodeURIComponent('DusMint Order')}`;
 
+        pendingUpiOrderRef.current = orderPayloadSnapshot;
         try {
           await launchUpiApp(
             rawIntent,
@@ -384,9 +468,10 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             selectedPaymentMethod.upiScheme
           );
         } catch {
+          pendingUpiOrderRef.current = null;
           setPaymentErrorDialog({
             title: `${selectedPaymentMethod.label} Couldn't Open`,
-            message: `Make sure ${selectedPaymentMethod.label} is logged in with an active UPI bank account, or choose another payment method like Pay on Delivery.`,
+            message: `Make sure ${selectedPaymentMethod.label} is logged in with an active UPI bank account, or choose another payment method like Cash on Delivery.`,
             actionLabel: 'Choose Payment Method',
             onAction: () => {
               setPaymentErrorDialog(null);
@@ -397,10 +482,24 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           });
         }
       } else if (selectedPaymentMethod.mode === 'upi_on_delivery') {
-        navigation.replace('OrderWaiting', {
-          orderId: res.orderId,
-          orderCode: res.orderCode,
+        useOrderStore.getState().addOrder({
+          id: orderPayloadSnapshot.orderId,
+          orderCode: orderPayloadSnapshot.orderCode,
+          status: 'confirmed',
+          slotName: 'Instant 9 Mins',
+          createdAt: new Date().toISOString(),
+          items: orderPayloadSnapshot.items,
+          itemCount: orderPayloadSnapshot.items.reduce((acc, i) => acc + i.quantity, 0),
+          totalRupees: orderPayloadSnapshot.totalRupees,
+          deliveryFeeRupees: Math.round(bill.deliveryFeePaise / 100),
+          deliveryOtp: '4291',
+          deliveryAddress: orderPayloadSnapshot.deliveryAddress,
+          paymentModeTitle: orderPayloadSnapshot.paymentModeTitle,
+          storeName: orderPayloadSnapshot.storeName,
+          vendorId: orderPayloadSnapshot.vendorId,
         });
+        clearCart();
+        setOrderSuccessModal(orderPayloadSnapshot);
       }
     } catch (err: any) {
       const serverMsg =
@@ -660,6 +759,89 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Text style={styles.modalPrimaryText}>{paymentErrorDialog.actionLabel}</Text>
                 </TouchableOpacity>
               ) : null}
+            </View>
+          </View>
+        </View>
+      </Modal>
+      {/* Congratulatory Order Placed Modal (Cash on Delivery / Verified Payment) */}
+      <Modal
+        visible={Boolean(orderSuccessModal)}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => {}}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View
+              style={[
+                styles.modalIconCircle,
+                { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
+              ]}
+            >
+              <Ionicons name="checkmark-circle" size={32} color="#047A36" />
+            </View>
+            <Text style={styles.modalTitle}>Congratulations!</Text>
+            <Text style={[styles.modalMessage, { marginBottom: 10 }]}>
+              Your order has been placed
+            </Text>
+            {orderSuccessModal?.orderCode ? (
+              <View
+                style={{
+                  backgroundColor: '#F8FAFC',
+                  borderWidth: 1,
+                  borderColor: '#E2E8F0',
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  marginBottom: 20,
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: 'PlusJakartaSans-SemiBold',
+                    fontSize: 12.5,
+                    color: '#0F172A',
+                  }}
+                >
+                  Order #{orderSuccessModal.orderCode}
+                </Text>
+              </View>
+            ) : null}
+            <View style={{ width: '100%', gap: 10 }}>
+              <TouchableOpacity
+                style={[styles.modalPrimaryBtn, { flex: 0, width: '100%' }]}
+                onPress={() => {
+                  const target = orderSuccessModal;
+                  setOrderSuccessModal(null);
+                  if (target) {
+                    navigation.replace('OrderTracking', {
+                      orderId: target.orderId,
+                      orderCode: target.orderCode,
+                      status: 'placed',
+                      items: target.items,
+                      totalRupees: target.totalRupees,
+                      deliveryAddress: target.deliveryAddress,
+                      paymentModeTitle: target.paymentModeTitle,
+                      storeName: target.storeName,
+                      vendorId: target.vendorId,
+                    });
+                  }
+                }}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.modalPrimaryText}>Track Order</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalSecondaryBtn, { flex: 0, width: '100%' }]}
+                onPress={() => {
+                  setOrderSuccessModal(null);
+                  navigation.navigate('MainTabs', { screen: 'HomeTab' });
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.modalSecondaryText}>Back to Home</Text>
+              </TouchableOpacity>
             </View>
           </View>
         </View>

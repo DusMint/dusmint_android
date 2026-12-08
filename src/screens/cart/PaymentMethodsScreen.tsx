@@ -267,15 +267,15 @@ export const PaymentMethodsScreen: React.FC<Props> = ({ route }) => {
           </TouchableOpacity>
         </View>
 
-        {/* 7. Pay on Delivery */}
-        <Text style={styles.sectionTitle}>Pay On Delivery</Text>
+        {/* 7. Cash / Pay on Delivery */}
+        <Text style={styles.sectionTitle}>Cash on Delivery</Text>
         <View style={styles.card}>
           <TouchableOpacity
             activeOpacity={0.75}
             onPress={() =>
               selectOption({
                 id: 'cod',
-                label: 'Pay on Delivery (Cash / UPI)',
+                label: 'Cash on Delivery',
                 mode: 'upi_on_delivery',
               })
             }
@@ -285,7 +285,12 @@ export const PaymentMethodsScreen: React.FC<Props> = ({ route }) => {
               <View style={styles.iconBox}>
                 <Ionicons name="cash-outline" size={18} color="#047A36" />
               </View>
-              <Text style={styles.rowLabel}>Pay on Delivery</Text>
+              <View>
+                <Text style={styles.rowLabel}>Cash on Delivery</Text>
+                <Text style={{ fontFamily: 'PlusJakartaSans-Regular', fontSize: 12, color: '#64748B', marginTop: 1 }}>
+                  Pay via cash or UPI at your doorstep
+                </Text>
+              </View>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#64748B" />
           </TouchableOpacity>

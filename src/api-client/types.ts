@@ -123,13 +123,21 @@ export interface CatalogueItem {
 
 export type OrderStatus =
   | 'placed'
+  | 'awaiting_vendors'
   | 'confirmed'
   | 'packing'
   | 'ready'
   | 'ready_for_pickup'
+  | 'rider_searching'
+  | 'rider_assigned'
+  | 'picking_up'
   | 'assigned_to_rider'
+  | 'picked_up'
   | 'out_for_delivery'
+  | 'on_the_way'
   | 'delivered'
+  | 'completed'
+  | 'partially_rejected'
   | 'cancelled';
 
 export interface OrderCartItem {
@@ -177,12 +185,46 @@ export interface OrderSummary {
   paymentMode: string;
   paymentStatus: string;
   deliveryOtp?: string; // 4-digit code presented to rider
+  deliveryAddress?: string;
+  destLat?: number;
+  destLng?: number;
+  distanceKm?: number;
+  confirmedAt?: string;
+  deliveredAt?: string;
   claimWindowExpiresAt?: string;
+  rideId?: string;
+  rider?: {
+    rideId?: string;
+    rideStatus?: string;
+    name?: string;
+    phone?: string;
+    lat?: number;
+    lng?: number;
+    distanceKm?: number;
+  };
   createdAt: string;
+  items?: {
+    id: string;
+    name: string;
+    price: number;
+    quantity: number;
+    quantityLabel?: string;
+    imageUrl?: string;
+  }[];
   vendorParts: {
+    id?: string;
+    vendorId?: string;
     vendorName: string;
     shopCategory: string;
+    vendorLat?: number;
+    vendorLng?: number;
     status: string;
+    subtotal?: number;
+    acceptDeadline?: string;
+    acceptedAt?: string;
+    packedAt?: string;
+    readyAt?: string;
+    pickedUpAt?: string;
     packedWeightGrams?: number;
     proofPhotoUrl?: string;
     sealQrCode?: string;

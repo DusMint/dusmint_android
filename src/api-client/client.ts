@@ -526,45 +526,46 @@ export class DusmintApiClient {
     throw new Error('Could not create order');
   }
 
+  async checkOrderPaymentStatus(
+    orderId: string
+  ): Promise<{ paid: boolean; orderId: string; status: string; acceptDeadline?: string }> {
+    const res = await this.client.post(`/orders/${orderId}/check-payment-status`);
+    return res.data;
+  }
+
   async getOrders(): Promise<OrderSummary[]> {
     try {
-      // Direct Supabase High-Performance Aggregated JSON RPC
-      const rpcRes = await this.supabase.post('/rpc/get_customer_orders_json', {
-        p_user_id: this.currentUserId,
-        p_limit: 20,
-        p_offset: 0,
-      });
-
-      if (Array.isArray(rpcRes.data) && rpcRes.data.length > 0) {
-        return rpcRes.data;
+      const res = await this.client.get('/orders');
+      if (Array.isArray(res.data)) {
+        return res.data;
       }
     } catch {
-      // Fallback seamlessly to Fastify Node.js server
+      // Fallback seamlessly to Supabase RPC
     }
 
-    // Fallback to Fastify Node.js server
-    const res = await this.client.get('/orders');
-    return res.data;
+    const rpcRes = await this.supabase.post('/rpc/get_customer_orders_json', {
+      p_user_id: this.currentUserId,
+      p_limit: 20,
+      p_offset: 0,
+    });
+    return Array.isArray(rpcRes.data) ? rpcRes.data : [];
   }
 
   async getOrderDetail(orderId: string): Promise<OrderSummary> {
     try {
-      // Direct Supabase Live Order Details RPC
-      const rpcRes = await this.supabase.post('/rpc/get_order_details_json', {
-        p_order_id: orderId,
-        p_user_id: this.currentUserId,
-      });
-
-      if (rpcRes.data && rpcRes.data.id) {
-        return rpcRes.data;
+      const res = await this.client.get(`/orders/${orderId}`);
+      if (res.data && res.data.id) {
+        return res.data;
       }
     } catch {
-      // Fallback seamlessly to Fastify Node.js server
+      // Fallback seamlessly to Supabase RPC
     }
 
-    // Fallback to Fastify Node.js server
-    const res = await this.client.get(`/orders/${orderId}`);
-    return res.data;
+    const rpcRes = await this.supabase.post('/rpc/get_order_details_json', {
+      p_order_id: orderId,
+      p_user_id: this.currentUserId,
+    });
+    return rpcRes.data;
   }
 
   // --- Claims & Trust ---
