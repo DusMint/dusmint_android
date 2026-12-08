@@ -2,9 +2,10 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert } from 'react-native';
-import { CatalogueItem } from '@dusmint/api-client';
+import { CatalogueItem, dusmintApi, VendorShop } from '@dusmint/api-client';
 import { useNetworkStore } from './useNetworkStore';
 import { ReceiverDetails } from '../screens/cart/data/cartData';
+import { calculateDistanceKm } from '../services/locationService';
 
 export interface CartItem {
   item: CatalogueItem;
@@ -18,6 +19,7 @@ interface CartState {
   currentVendorName: string | null;
   savedReceivers: ReceiverDetails[];
   selectedReceiver: ReceiverDetails | null;
+  outOfRangeNotice: string | null;
   
   // Computed helpers
   getTotalItemsCount: () => number;
@@ -36,6 +38,12 @@ interface CartState {
   upsertSavedReceiver: (receiver: ReceiverDetails) => void;
   setSelectedReceiver: (receiver: ReceiverDetails | null) => void;
   clearCart: () => void;
+  clearOutOfRangeNotice: () => void;
+  validateCartForLocation: (
+    destLat?: number | null,
+    destLng?: number | null,
+    knownVendors?: VendorShop[]
+  ) => Promise<boolean>;
 }
 
 export const useCartStore = create<CartState>()(
@@ -47,6 +55,7 @@ export const useCartStore = create<CartState>()(
   currentVendorName: null,
   savedReceivers: [],
   selectedReceiver: null,
+  outOfRangeNotice: null,
 
   getTotalItemsCount: () => {
     return get().items.reduce((total, i) => total + i.quantity, 0);
@@ -190,6 +199,44 @@ export const useCartStore = create<CartState>()(
       savedReceivers: [],
       selectedReceiver: null,
     });
+  },
+  clearOutOfRangeNotice: () => {
+    set({ outOfRangeNotice: null });
+  },
+  validateCartForLocation: async (destLat, destLng, knownVendors) => {
+    const items = get().items;
+    if (items.length === 0 || typeof destLat !== 'number' || typeof destLng !== 'number') {
+      return true;
+    }
+
+    const vendorIds = Array.from(new Set(items.map((i) => i.item.vendorId).filter(Boolean)));
+    if (vendorIds.length === 0) return true;
+
+    let vendorsList = knownVendors && knownVendors.length > 0 ? knownVendors : [];
+    if (vendorsList.length === 0) {
+      try {
+        vendorsList = await dusmintApi.getAllVendors();
+      } catch {
+        return true;
+      }
+    }
+
+    const vendorMap = new Map(vendorsList.map((v) => [v.id, v]));
+    for (const vid of vendorIds) {
+      const v = vendorMap.get(vid);
+      if (v && typeof v.lat === 'number' && typeof v.lng === 'number') {
+        const distKm = calculateDistanceKm(destLat, destLng, v.lat, v.lng);
+        if (distKm > 10) {
+          get().clearCart();
+          set({
+            outOfRangeNotice:
+              'This shop is far from your selected location. Please try another store open near you.',
+          });
+          return false;
+        }
+      }
+    }
+    return true;
   },
     }),
     {

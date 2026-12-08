@@ -12,6 +12,7 @@ import {
   Vibration,
   Linking,
   Animated,
+  Modal,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CompositeScreenProps, useFocusEffect } from '@react-navigation/native';
@@ -124,6 +125,9 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   // Cart Store State
   const totalItemsCount = useCartStore((s) => s.getTotalItemsCount());
   const totalPaise = useCartStore((s) => s.getTotalPaise());
+  const outOfRangeNotice = useCartStore((s) => s.outOfRangeNotice);
+  const clearOutOfRangeNotice = useCartStore((s) => s.clearOutOfRangeNotice);
+  const validateCartForLocation = useCartStore((s) => s.validateCartForLocation);
 
   // Location Store State (Persistent & Auto-Detected via GPS)
   const shortAddress = useLocationStore((s) => s.shortAddress);
@@ -339,7 +343,9 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
   // Re-compute Ola Maps distance & ETA whenever user location updates
   useEffect(() => {
-    if (!userLatitude || !userLongitude || shops.length === 0) return;
+    if (!userLatitude || !userLongitude) return;
+    validateCartForLocation(userLatitude, userLongitude, shops).catch(() => {});
+    if (shops.length === 0) return;
     const dests = shops
       .filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number')
       .map((s) => ({ id: s.id, lat: s.lat as number, lng: s.lng as number }));
@@ -363,7 +369,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     return () => {
       cancelled = true;
     };
-  }, [userLatitude, userLongitude]);
+  }, [userLatitude, userLongitude, shops.length, validateCartForLocation]);
 
   useEffect(() => {
     // Auto-detect accurate street-level location via GPS + Ola Maps on launch
@@ -823,6 +829,32 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           });
         }}
       />
+
+      {/* Sleek Modal when Cart is cleared due to > 10 km location switch */}
+      <Modal
+        visible={Boolean(outOfRangeNotice)}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={clearOutOfRangeNotice}
+      >
+        <View style={styles.rangeModalBackdrop}>
+          <View style={styles.rangeModalCard}>
+            <View style={styles.rangeModalIconWrap}>
+              <Ionicons name="location-outline" size={26} color="#D97706" />
+            </View>
+            <Text style={styles.rangeModalTitle}>Shop Too Far</Text>
+            <Text style={styles.rangeModalText}>{outOfRangeNotice}</Text>
+            <TouchableOpacity
+              style={styles.rangeModalBtn}
+              onPress={clearOutOfRangeNotice}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.rangeModalBtnText}>Browse Nearby Stores</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -964,5 +996,63 @@ const styles = StyleSheet.create({
   shopByStoreSection: {
     marginTop: 14,
     paddingHorizontal: 14,
+  },
+  rangeModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.48)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 28,
+  },
+  rangeModalCard: {
+    width: '100%',
+    maxWidth: 350,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    padding: 22,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
+    elevation: 12,
+  },
+  rangeModalIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1.5,
+    borderColor: '#FDE68A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  rangeModalTitle: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 17,
+    color: '#0F172A',
+    marginBottom: 6,
+  },
+  rangeModalText: {
+    fontFamily: 'PlusJakartaSans-Regular',
+    fontSize: 13.5,
+    color: '#475569',
+    textAlign: 'center',
+    lineHeight: 19,
+    marginBottom: 18,
+  },
+  rangeModalBtn: {
+    width: '100%',
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#047A36',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rangeModalBtnText: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 14,
+    color: '#FFFFFF',
   },
 });

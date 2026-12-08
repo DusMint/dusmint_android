@@ -13,9 +13,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
-import { useLocationStore, formatHeaderShortAddress } from '../../state/useLocationStore';
+import {
+  useLocationStore,
+  formatHeaderShortAddress,
+  sortSavedAddressesByDistance,
+} from '../../state/useLocationStore';
 import { dusmintApi } from '@dusmint/api-client';
 import { deduplicateAddress } from '../../services/locationService';
+import { useCartStore } from '../../state/useCartStore';
 
 // Data & Widgets
 import { SavedAddressItem } from './data/locationData';
@@ -40,7 +45,10 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
     try {
       const backendAddrs = await dusmintApi.getSavedAddresses();
       if (backendAddrs && backendAddrs.length > 0) {
-        const activeId = useLocationStore.getState().currentAddress?.id;
+        const state = useLocationStore.getState();
+        const activeId = state.currentAddress?.id;
+        const refLat = state.gpsLatitude ?? state.userLatitude;
+        const refLng = state.gpsLongitude ?? state.userLongitude;
         const customerAddrs = backendAddrs.filter(
           (a) => (a.label || '').toLowerCase() !== 'shop'
         );
@@ -55,7 +63,7 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
           distanceKm: '0.2 km',
           latitude: a.latitude || 22.7533,
           longitude: a.longitude || 75.8937,
-          isSelected: activeId ? a.id === activeId : a.isDefault || idx === 0,
+          isSelected: activeId ? a.id === activeId : idx === 0,
           isDefault: a.isDefault || false,
         }));
         const existing = useLocationStore.getState().savedAddresses;
@@ -75,7 +83,18 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
             merged.push(m);
           }
         }
-        setStoreSavedAddresses(merged);
+        const sorted = sortSavedAddressesByDistance(merged, refLat, refLng);
+        if (activeId) {
+          setStoreSavedAddresses(
+            sorted.map((a) => ({ ...a, isSelected: a.id === activeId }))
+          );
+        } else if (sorted.length > 0) {
+          setStoreSavedAddresses(
+            sorted.map((a, idx) => ({ ...a, isSelected: idx === 0 }))
+          );
+        } else {
+          setStoreSavedAddresses(sorted);
+        }
       }
     } catch {
       // Maintain local store addresses
@@ -127,12 +146,12 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
       longitude: address.longitude,
       pincode: address.pincode,
       isDefault: address.isDefault,
-    });
+    }, true);
 
-    // Clear any "Order for someone else" receiver override so Cart uses this selected address
-    import('../../state/useCartStore')
-      .then(({ useCartStore }) => useCartStore.getState().setSelectedReceiver(null))
-      .catch(() => {});
+    // Clear any "Order for someone else" receiver override & check if cart items belong within 10km of new location
+    const cartState = useCartStore.getState();
+    cartState.setSelectedReceiver(null);
+    cartState.validateCartForLocation(address.latitude, address.longitude).catch(() => {});
 
     // 3. Pop back to Home / Cart
     navigation.goBack();
