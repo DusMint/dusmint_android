@@ -29,6 +29,7 @@ import { LOCAL_SHOPS } from '../home/data/homeData';
 import { ZomatoShopCard } from '../home/widgets/ZomatoShopCard';
 import { useAuthStore } from '../../state/useAuthStore';
 import { useCartStore } from '../../state/useCartStore';
+import { addCartItemWithConflictGuard } from '../../utils/cartConflictPrompt';
 import { useLocationStore } from '../../state/useLocationStore';
 import { useDropAnimationStore } from '../../state/useDropAnimationStore';
 import { calculateDistanceKm, getOlaDistanceMatrix } from '../../services/locationService';
@@ -786,24 +787,36 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
                         onPress={(e) => {
                           const pageX = e?.nativeEvent?.pageX;
                           const pageY = e?.nativeEvent?.pageY;
-                          useDropAnimationStore.getState().triggerDrop({
-                            startX: pageX,
-                            startY: pageY,
-                            imageUrl: itemImage,
-                          });
-                          if (primaryItem) {
-                            addItem(primaryItem);
-                          } else if (itemPrice != null) {
-                            addItem({
-                              id: itemId,
-                              name: entry.highlightItemLabel || entry.shop.shopName,
-                              nameEn: entry.highlightItemLabel || entry.shop.shopName,
-                              pricePaise: Math.round(itemPrice * 100),
-                              photoUrl: itemImage,
+                          const triggerDrop = () =>
+                            useDropAnimationStore.getState().triggerDrop({
+                              startX: pageX,
+                              startY: pageY,
                               imageUrl: itemImage,
-                              vendorId: entry.shop.id,
-                              vendorName: entry.shop.shopName,
-                            } as any);
+                            });
+                          if (primaryItem) {
+                            addCartItemWithConflictGuard(primaryItem, {
+                              targetStoreName: entry.shop.shopName || primaryItem.vendorName,
+                              onAdded: triggerDrop,
+                              onReplaced: triggerDrop,
+                            });
+                          } else if (itemPrice != null) {
+                            addCartItemWithConflictGuard(
+                              {
+                                id: itemId,
+                                name: entry.highlightItemLabel || entry.shop.shopName,
+                                nameEn: entry.highlightItemLabel || entry.shop.shopName,
+                                pricePaise: Math.round(itemPrice * 100),
+                                photoUrl: itemImage,
+                                imageUrl: itemImage,
+                                vendorId: entry.shop.id,
+                                vendorName: entry.shop.shopName,
+                              } as any,
+                              {
+                                targetStoreName: entry.shop.shopName,
+                                onAdded: triggerDrop,
+                                onReplaced: triggerDrop,
+                              }
+                            );
                           } else {
                             handlePressShop(entry);
                           }

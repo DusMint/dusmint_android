@@ -12,11 +12,29 @@ export interface CartItem {
   quantity: number;
 }
 
+export interface CartSnapshot {
+  items: CartItem[];
+  currentVendorId: string | null;
+  currentVendorName: string | null;
+}
+
+export interface AddItemResult {
+  success: boolean;
+  conflict?: boolean;
+  existingVendorId?: string | null;
+  existingVendorName?: string | null;
+  existingItems?: CartItem[];
+  error?: string;
+}
+
+const MAX_VENDORS_PER_CART = 1;
+
 interface CartState {
   items: CartItem[];
   substitutionPreference: 'replace_with_similar' | 'remove_if_unavailable';
   currentVendorId: string | null;
   currentVendorName: string | null;
+  previousCartSnapshot: CartSnapshot | null;
   savedReceivers: ReceiverDetails[];
   selectedReceiver: ReceiverDetails | null;
   outOfRangeNotice: string | null;
@@ -29,7 +47,9 @@ interface CartState {
   getItemQuantity: (itemId: string) => number;
   
   // Actions
-  addItem: (item: CatalogueItem) => { success: boolean; conflict?: boolean; error?: string };
+  addItem: (item: CatalogueItem) => AddItemResult;
+  replaceCartWithItem: (item: CatalogueItem) => void;
+  undoCartReplace: () => boolean;
   incrementItem: (itemId: string) => void;
   decrementItem: (itemId: string) => void;
   removeItem: (itemId: string) => void;
@@ -53,6 +73,7 @@ export const useCartStore = create<CartState>()(
   substitutionPreference: 'replace_with_similar',
   currentVendorId: null,
   currentVendorName: null,
+  previousCartSnapshot: null,
   savedReceivers: [],
   selectedReceiver: null,
   outOfRangeNotice: null,
@@ -90,19 +111,24 @@ export const useCartStore = create<CartState>()(
     }
 
     const currentItems = get().items;
-    const currentVendorId = get().currentVendorId;
 
-    // Allow up to 3 different stores in one cart
-    const distinctVendors = new Set(currentItems.map((i) => i.item.vendorId));
-    if (!distinctVendors.has(item.vendorId) && distinctVendors.size >= 3) {
-      Alert.alert(
-        'Store limit reached',
-        'You can order from up to 3 stores in a single cart.',
-        [{ text: 'OK' }]
-      );
+    // Enforce single-shop cart (max 1 distinct store per order)
+    const distinctVendors = new Set(currentItems.map((i) => i.item.vendorId).filter(Boolean));
+    if (
+      currentItems.length > 0 &&
+      !distinctVendors.has(item.vendorId) &&
+      distinctVendors.size >= MAX_VENDORS_PER_CART
+    ) {
+      const existingVendorId = get().currentVendorId || currentItems[0]?.item.vendorId || null;
+      const existingVendorName =
+        get().currentVendorName || currentItems[0]?.item.vendorName || 'another shop';
       return {
         success: false,
-        error: 'You can order from up to 3 stores in a single cart.',
+        conflict: true,
+        existingVendorId,
+        existingVendorName,
+        existingItems: currentItems,
+        error: `Your cart contains items from ${existingVendorName}. Only one shop per order is allowed.`,
       };
     }
 
@@ -122,6 +148,47 @@ export const useCartStore = create<CartState>()(
       currentVendorName: item.vendorName || null,
     });
     return { success: true };
+  },
+
+  replaceCartWithItem: (item) => {
+    if (useNetworkStore.getState().isOffline) {
+      Alert.alert(
+        'You are offline',
+        'Please check your internet connection to add items or update your cart.',
+        [{ text: 'OK' }]
+      );
+      return;
+    }
+
+    const currentItems = get().items;
+    const snapshot: CartSnapshot | null =
+      currentItems.length > 0
+        ? {
+            items: currentItems,
+            currentVendorId: get().currentVendorId,
+            currentVendorName: get().currentVendorName,
+          }
+        : null;
+
+    set({
+      items: [{ item, quantity: 1 }],
+      currentVendorId: item.vendorId,
+      currentVendorName: item.vendorName || null,
+      previousCartSnapshot: snapshot,
+    });
+  },
+
+  undoCartReplace: () => {
+    const snapshot = get().previousCartSnapshot;
+    if (!snapshot) return false;
+
+    set({
+      items: snapshot.items,
+      currentVendorId: snapshot.currentVendorId,
+      currentVendorName: snapshot.currentVendorName,
+      previousCartSnapshot: null,
+    });
+    return true;
   },
 
   incrementItem: (itemId) => {
@@ -196,6 +263,7 @@ export const useCartStore = create<CartState>()(
       items: [],
       currentVendorId: null,
       currentVendorName: null,
+      previousCartSnapshot: null,
       savedReceivers: [],
       selectedReceiver: null,
     });

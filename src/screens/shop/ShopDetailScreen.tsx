@@ -25,6 +25,7 @@ import { CartStickyBar } from '../../ui/components/CartStickyBar';
 import { ProductRowSkeleton } from '../../ui/components/SkeletonLoader';
 import { useDropAnimationStore } from '../../state/useDropAnimationStore';
 import { useCartStore } from '../../state/useCartStore';
+import { addCartItemWithConflictGuard } from '../../utils/cartConflictPrompt';
 import { getDistrictFromPincode } from '../../services/pincodeLookup';
 import { useWishlistStore } from '../../state/useWishlistStore';
 import { LOCAL_SHOPS } from '../home/data/homeData';
@@ -217,17 +218,25 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     });
   }, [items, selectedCategory, searchQuery]);
 
-  // 7. Handle Add to Cart with Multi-Vendor conflict guard
+  // 7. Handle Add to Cart with Single-Shop conflict guard
   const handleAddToCart = useCallback(
     (item: CatalogueItem, e?: any) => {
       const pageX = e?.nativeEvent?.pageX;
       const pageY = e?.nativeEvent?.pageY;
-      useDropAnimationStore.getState().triggerDrop({
-        startX: pageX,
-        startY: pageY,
-        imageUrl: item.photoUrl,
-      });
-      addItem({ ...item, vendorName: shop.shopName || item.vendorName });
+      const triggerDrop = () =>
+        useDropAnimationStore.getState().triggerDrop({
+          startX: pageX,
+          startY: pageY,
+          imageUrl: item.photoUrl,
+        });
+      addCartItemWithConflictGuard(
+        { ...item, vendorName: shop.shopName || item.vendorName },
+        {
+          targetStoreName: shop.shopName || item.vendorName,
+          onAdded: triggerDrop,
+          onReplaced: triggerDrop,
+        }
+      );
     },
     [cartItems, shop.shopName, addItem, clearCart]
   );

@@ -20,6 +20,7 @@ import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MainTabParamList, RootStackParamList } from '../../navigation/types';
 import { useCartStore } from '../../state/useCartStore';
+import { addCartItemWithConflictGuard } from '../../utils/cartConflictPrompt';
 import { useDropAnimationStore } from '../../state/useDropAnimationStore';
 import { useLocationStore } from '../../state/useLocationStore';
 import { getOlaDistanceMatrix } from '../../services/locationService';
@@ -582,12 +583,16 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
                       })
                     }
                     onAddItem={(item, touch) => {
-                      useDropAnimationStore.getState().triggerDrop({
-                        startX: touch?.startX,
-                        startY: touch?.startY,
-                        imageUrl: item.photoUrl,
+                      const triggerDrop = () =>
+                        useDropAnimationStore.getState().triggerDrop({
+                          startX: touch?.startX,
+                          startY: touch?.startY,
+                          imageUrl: item.photoUrl,
+                        });
+                      addCartItemWithConflictGuard(item, {
+                        onAdded: triggerDrop,
+                        onReplaced: triggerDrop,
                       });
-                      addItem(item);
                     }}
                     onIncrementItem={(item, touch) => {
                       useDropAnimationStore.getState().triggerDrop({
