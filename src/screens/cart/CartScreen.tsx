@@ -10,7 +10,10 @@ import {
   Animated,
   Share,
   Linking,
+  Modal,
+  TouchableOpacity,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
@@ -61,6 +64,12 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // Cart Local States
   const receiver = useCartStore((s) => s.selectedReceiver);
+  const [paymentErrorDialog, setPaymentErrorDialog] = useState<{
+    title: string;
+    message: string;
+    actionLabel?: string;
+    onAction?: () => void;
+  } | null>(null);
   const [liveGpsCoords, setLiveGpsCoords] = useState<{
     latitude: number;
     longitude: number;
@@ -367,7 +376,17 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             selectedPaymentMethod.upiScheme
           );
         } catch {
-          Alert.alert('UPI App Not Found', `Please install ${selectedPaymentMethod.label} or choose another payment method.`);
+          setPaymentErrorDialog({
+            title: `${selectedPaymentMethod.label} Couldn't Open`,
+            message: `Make sure ${selectedPaymentMethod.label} is logged in with an active UPI bank account, or choose another payment method like Pay on Delivery.`,
+            actionLabel: 'Choose Payment Method',
+            onAction: () => {
+              setPaymentErrorDialog(null);
+              navigation.navigate('PaymentMethods', {
+                totalRupees: Math.round(bill.grandTotalPaise / 100),
+              });
+            },
+          });
         }
       } else if (selectedPaymentMethod.mode === 'upi_on_delivery') {
         navigation.replace('OrderWaiting', {
@@ -376,7 +395,25 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
         });
       }
     } catch (err: any) {
-      Alert.alert('Order Error', err?.message || 'Could not place order. Please try again.');
+      const serverMsg =
+        err?.response?.data?.message ||
+        err?.response?.data?.error ||
+        err?.message ||
+        'Could not place order. Please try again.';
+      const isDistanceError = /10\s*km|delivery limit|outside/i.test(String(serverMsg));
+      setPaymentErrorDialog({
+        title: isDistanceError ? 'Outside Delivery Area' : 'Order Could Not Be Placed',
+        message: serverMsg,
+        ...(isDistanceError
+          ? {
+              actionLabel: 'Change Address',
+              onAction: () => {
+                setPaymentErrorDialog(null);
+                navigation.navigate('SelectLocation');
+              },
+            }
+          : {}),
+      });
     } finally {
       setIsProcessing(false);
     }
@@ -549,6 +586,45 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           />
         </>
       )}
+
+      {/* Branded Payment / Order Error Modal */}
+      <Modal
+        visible={Boolean(paymentErrorDialog)}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setPaymentErrorDialog(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalIconCircle}>
+              <Ionicons name="alert-circle-outline" size={28} color="#DC2626" />
+            </View>
+            <Text style={styles.modalTitle}>{paymentErrorDialog?.title}</Text>
+            <Text style={styles.modalMessage}>{paymentErrorDialog?.message}</Text>
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.modalSecondaryBtn}
+                onPress={() => setPaymentErrorDialog(null)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.modalSecondaryText}>
+                  {paymentErrorDialog?.actionLabel ? 'Cancel' : 'Got it'}
+                </Text>
+              </TouchableOpacity>
+              {paymentErrorDialog?.actionLabel && paymentErrorDialog?.onAction ? (
+                <TouchableOpacity
+                  style={styles.modalPrimaryBtn}
+                  onPress={paymentErrorDialog.onAction}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.modalPrimaryText}>{paymentErrorDialog.actionLabel}</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -618,5 +694,85 @@ const styles = StyleSheet.create({
   pickedBannerImg: {
     width: '100%',
     height: 170,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.52)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 24,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.16,
+    shadowRadius: 20,
+    elevation: 14,
+  },
+  modalIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1.5,
+    borderColor: '#FECACA',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  modalTitle: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 18,
+    color: '#0F172A',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  modalMessage: {
+    fontFamily: 'PlusJakartaSans-Regular',
+    fontSize: 13.5,
+    color: '#475569',
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 20,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+  },
+  modalSecondaryBtn: {
+    flex: 1,
+    height: 46,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalSecondaryText: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 14,
+    color: '#334155',
+  },
+  modalPrimaryBtn: {
+    flex: 1.4,
+    height: 46,
+    borderRadius: 12,
+    backgroundColor: '#047A36',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
+  modalPrimaryText: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 14,
+    color: '#FFFFFF',
   },
 });

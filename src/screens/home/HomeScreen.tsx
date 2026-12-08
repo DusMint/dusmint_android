@@ -14,7 +14,7 @@ import {
   Animated,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CompositeScreenProps } from '@react-navigation/native';
+import { CompositeScreenProps, useFocusEffect } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MainTabParamList, RootStackParamList } from '../../navigation/types';
@@ -370,6 +370,17 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     useLocationStore.getState().autoDetectLocation();
     loadShops();
   }, [loadShops]);
+
+  // Refetch live store open/closed status & stock whenever Home gains focus or every 15s
+  useFocusEffect(
+    useCallback(() => {
+      loadShops();
+      const timer = setInterval(() => {
+        loadShops();
+      }, 15000);
+      return () => clearInterval(timer);
+    }, [loadShops])
+  );
 
   const handleAddressPress = () => {
     if (!isAuthenticated) {
