@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 
 // Safely load the native module without throwing if not yet compiled in the APK
@@ -42,22 +43,65 @@ export async function requestSpeechPermissions(): Promise<boolean> {
   }
 }
 
-/**
- * Start listening via native Android/iOS speech engine
- */
-export function startSpeechRecognition(options?: {
+export interface StartSpeechOptions {
   lang?: string;
   interimResults?: boolean;
   continuous?: boolean;
-}) {
+  contextualStrings?: string[];
+  volumeChangeEventOptions?: {
+    enabled?: boolean;
+    intervalMillis?: number;
+  };
+}
+
+const MAX_CONTEXTUAL_STRINGS = 40;
+
+/**
+ * Filters and caps contextualStrings, safely omitting them on Android < API 33 (Android 13)
+ * where EXTRA_BIASING_STRINGS is not supported.
+ */
+export function sanitizeContextualStrings(strings?: string[]): string[] | undefined {
+  if (!Array.isArray(strings) || strings.length === 0) {
+    return undefined;
+  }
+  if (Platform.OS === 'android' && Number(Platform.Version) < 33) {
+    return undefined;
+  }
+
+  const seen = new Set<string>();
+  const clean: string[] = [];
+
+  for (const item of strings) {
+    const trimmed = typeof item === 'string' ? item.trim() : '';
+    if (trimmed.length < 2) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    clean.push(trimmed);
+    if (clean.length >= MAX_CONTEXTUAL_STRINGS) break;
+  }
+
+  return clean.length > 0 ? clean : undefined;
+}
+
+/**
+ * Start listening via native Android/iOS speech engine
+ */
+export function startSpeechRecognition(options?: StartSpeechOptions) {
   if (!NativeSpeechModule || typeof NativeSpeechModule.start !== 'function') {
     return false;
   }
   try {
+    const contextualStrings = sanitizeContextualStrings(options?.contextualStrings);
     NativeSpeechModule.start({
       lang: options?.lang || 'hi-IN',
       interimResults: options?.interimResults ?? true,
       continuous: options?.continuous ?? false,
+      ...(contextualStrings ? { contextualStrings } : {}),
+      volumeChangeEventOptions: options?.volumeChangeEventOptions ?? {
+        enabled: true,
+        intervalMillis: 80,
+      },
     });
     return true;
   } catch (e) {
@@ -98,7 +142,7 @@ export function abortSpeechRecognition() {
  * Safe hook to subscribe to speech events without crashing if module is missing
  */
 export function useSafeSpeechEvent(
-  eventName: 'start' | 'end' | 'result' | 'error' | 'nomatch',
+  eventName: 'start' | 'end' | 'result' | 'error' | 'nomatch' | 'volumechange',
   callback: (event: any) => void
 ) {
   useEffect(() => {

@@ -5,7 +5,6 @@ import {
   StyleSheet,
   Image,
   TouchableOpacity,
-  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppTypography, AppTextColors } from '../../../ui/theme/appTypography';
@@ -13,43 +12,41 @@ import { InstamartColors } from '../../../ui/theme/instamartTheme';
 import { useCartStore } from '../../../state/useCartStore';
 import { CatalogueItem } from '@dusmint/api-client';
 import { PriceComparisonResult, StorePriceOption } from '../../../services/voicePriceComparator';
+import { addCartItemWithConflictGuard, triggerSubtleHaptic } from '../../../utils/cartConflictPrompt';
 
 interface Props {
   result: PriceComparisonResult;
   onItemPress?: (item: CatalogueItem) => void;
+  onItemAdded?: (item: CatalogueItem, result: PriceComparisonResult) => void;
+  onCartReplaced?: (info: { previousShopName: string; newShopName: string }) => void;
 }
 
-export const PriceComparisonCard: React.FC<Props> = ({ result, onItemPress }) => {
+export const PriceComparisonCard: React.FC<Props> = ({
+  result,
+  onItemPress,
+  onItemAdded,
+  onCartReplaced,
+}) => {
   const { winner, competitors, totalStoresCount, productName } = result;
 
-  const addItem = useCartStore((s) => s.addItem);
   const incrementItem = useCartStore((s) => s.incrementItem);
   const decrementItem = useCartStore((s) => s.decrementItem);
   const getItemQuantity = useCartStore((s) => s.getItemQuantity);
-  const clearCart = useCartStore((s) => s.clearCart);
 
   const winnerQty = getItemQuantity(winner.item.id);
 
   const handleAdd = (option: StorePriceOption) => {
-    const res = addItem(option.item);
-    if (!res.success && res.conflict) {
-      const cart = useCartStore.getState();
-      Alert.alert(
-        'Replace cart items?',
-        `Your cart contains items from ${cart.currentVendorName || 'another store'}. Discard them and switch to ${option.storeName}?`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Replace Cart',
-            style: 'destructive',
-            onPress: () => {
-              clearCart();
-              addItem(option.item);
-            },
-          },
-        ]
-      );
-    }
+    addCartItemWithConflictGuard(option.item, {
+      targetStoreName: option.storeName,
+      onAdded: () => {
+        triggerSubtleHaptic(12);
+        onItemAdded?.(option.item, result);
+      },
+      onReplaced: (info) => {
+        onItemAdded?.(option.item, result);
+        onCartReplaced?.(info);
+      },
+    });
   };
 
   return (
@@ -78,12 +75,12 @@ export const PriceComparisonCard: React.FC<Props> = ({ result, onItemPress }) =>
         <View style={styles.winnerBadgeRow}>
           <View style={styles.lowestPriceBadge}>
             <Ionicons name="flash" size={12} color="#FFFFFF" />
-            <Text style={styles.lowestPriceBadgeText}>SABSE SASTA RATE</Text>
+            <Text style={styles.lowestPriceBadgeText}>LOWEST PRICE</Text>
           </View>
           {winner.savingsVsCompetitorRupees > 0 && (
             <View style={styles.savingsPill}>
               <Text style={styles.savingsPillText}>
-                Bachayein ₹{winner.savingsVsCompetitorRupees}
+                Save ₹{winner.savingsVsCompetitorRupees}/{winner.unitPriceLabel}
               </Text>
             </View>
           )}
@@ -112,6 +109,9 @@ export const PriceComparisonCard: React.FC<Props> = ({ result, onItemPress }) =>
             </Text>
             <Text style={styles.unitText}>
               {winner.item.unit || '1 unit'}
+              {winner.recommendedPackCount > 1 && result.requestedQuantityStr
+                ? ` • Suggested qty ×${winner.recommendedPackCount} (${result.requestedQuantityStr})`
+                : ''}
             </Text>
 
             {/* Store Info */}
@@ -128,7 +128,7 @@ export const PriceComparisonCard: React.FC<Props> = ({ result, onItemPress }) =>
             {/* Pricing Section */}
             <View style={styles.pricingRow}>
               <Text style={styles.priceCurrent}>₹{winner.priceRupees}</Text>
-              {winner.mrpRupees > winner.priceRupees && (
+              {winner.mrpRupees !== undefined && winner.mrpRupees > winner.priceRupees && (
                 <Text style={styles.priceMrp}>₹{winner.mrpRupees}</Text>
               )}
               {winner.discountPercent > 0 && (
@@ -137,6 +137,7 @@ export const PriceComparisonCard: React.FC<Props> = ({ result, onItemPress }) =>
                 </View>
               )}
             </View>
+            <Text style={styles.unitPriceText}>{winner.unitPriceDisplay}</Text>
           </View>
 
           {/* Add to Cart Button */}
@@ -180,7 +181,12 @@ export const PriceComparisonCard: React.FC<Props> = ({ result, onItemPress }) =>
 
           {competitors.map((comp, idx) => {
             const compQty = getItemQuantity(comp.item.id);
-            const priceDiff = comp.priceRupees - winner.priceRupees;
+            const compUnitDiff =
+              comp.unitPriceLabel === winner.unitPriceLabel
+                ? comp.unitPriceRupees - winner.unitPriceRupees
+                : comp.priceRupees - winner.priceRupees;
+            const compDiffUnitSuffix =
+              comp.unitPriceLabel === winner.unitPriceLabel ? `/${comp.unitPriceLabel}` : '';
 
             return (
               <View key={comp.item.id || `comp-${idx}`} style={styles.competitorRow}>
@@ -190,16 +196,21 @@ export const PriceComparisonCard: React.FC<Props> = ({ result, onItemPress }) =>
                   </Text>
                   <View style={styles.compMetaRow}>
                     <Text style={styles.compMetaText}>
-                      {comp.distanceKm} km • {comp.deliveryTimeMins} mins
+                      {comp.item.unit || '1 unit'} • {comp.distanceKm} km • {comp.deliveryTimeMins} mins
                     </Text>
-                    {priceDiff > 0 && (
-                      <Text style={styles.compDiffText}>+₹{priceDiff} higher</Text>
+                    {compUnitDiff > 0 && (
+                      <Text style={styles.compDiffText}>
+                        +₹{compUnitDiff}{compDiffUnitSuffix} higher
+                      </Text>
                     )}
                   </View>
                 </View>
 
                 <View style={styles.compPriceAndAction}>
-                  <Text style={styles.compPrice}>₹{comp.priceRupees}</Text>
+                  <View style={styles.compPriceCol}>
+                    <Text style={styles.compPrice}>₹{comp.priceRupees}</Text>
+                    <Text style={styles.compUnitPrice}>{comp.unitPriceDisplay}</Text>
+                  </View>
 
                   {compQty === 0 ? (
                     <TouchableOpacity
@@ -409,6 +420,13 @@ const styles = StyleSheet.create({
     color: '#111827',
     fontVariant: ['tabular-nums'],
   },
+  unitPriceText: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 11,
+    color: '#059669',
+    marginTop: 1,
+    fontVariant: ['tabular-nums'],
+  },
   priceMrp: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
@@ -523,6 +541,15 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13.5,
     color: AppTextColors.primary,
+    fontVariant: ['tabular-nums'],
+  },
+  compPriceCol: {
+    alignItems: 'flex-end',
+  },
+  compUnitPrice: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 10,
+    color: '#6B7280',
     fontVariant: ['tabular-nums'],
   },
   compAddBtn: {

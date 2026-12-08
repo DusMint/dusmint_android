@@ -476,10 +476,13 @@ export class DusmintApiClient {
   }
 
   async searchItems(clusterId: string, query: string): Promise<CatalogueItem[]> {
-    const res = await this.client.get(`/clusters/${clusterId}/search`, {
-      params: { q: query },
+    const trimmed = (query || '').trim();
+    if (!clusterId || !trimmed) return [];
+    const res = await this.client.get(`/clusters/${encodeURIComponent(clusterId)}/search`, {
+      params: { q: trimmed },
+      headers: this.currentUserId ? { 'X-Dusmint-User-Id': this.currentUserId } : undefined,
     });
-    return res.data;
+    return Array.isArray(res.data) ? res.data : [];
   }
 
   // --- Slots & Ordering ---
@@ -590,6 +593,21 @@ export class DusmintApiClient {
   async submitQualityClaim(payload: QualityClaimPayload): Promise<{ claimId: string; status: string; decision: string }> {
     const res = await this.client.post('/claims', payload);
     return res.data;
+  }
+
+  async logVoiceQuery(payload: {
+    spokenText: string;
+    normalizedText?: string;
+    matchedItemId?: string | null;
+    wasAddedToCart: boolean;
+    clusterId?: string | null;
+    userId?: string | null;
+  }): Promise<void> {
+    try {
+      await this.client.post('/voice/logs', payload);
+    } catch {
+      // Non-blocking learning analytics
+    }
   }
 }
 

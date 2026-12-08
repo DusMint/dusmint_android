@@ -19,12 +19,20 @@ import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../state/useAuthStore';
 import { useCartStore } from '../../state/useCartStore';
+import { useLocationStore } from '../../state/useLocationStore';
 import { AppTypography, AppTextColors } from '../../ui/theme/appTypography';
 import { FeedDealsCarousel } from './widgets/FeedDealsCarousel';
 import { FeedFloatingInputBar } from './widgets/FeedFloatingInputBar';
 import { AudioWaveformVisualizer } from './widgets/AudioWaveformVisualizer';
 import { PriceComparisonCard } from './widgets/PriceComparisonCard';
-import { comparePricesForQuery, PriceComparisonResult } from '../../services/voicePriceComparator';
+import {
+  comparePricesForUtterance,
+  type PriceComparisonResult,
+} from '../../services/voicePriceComparator';
+import {
+  loadContextualVocabulary,
+  reportVoiceQueryLog,
+} from '../../services/voiceCatalogMatcher';
 import {
   isSpeechRecognitionSupported,
   isRecognitionAvailable,
@@ -33,6 +41,7 @@ import {
   stopSpeechRecognition,
   useSafeSpeechEvent,
 } from '../../services/safeSpeechService';
+import { triggerSubtleHaptic } from '../../utils/cartConflictPrompt';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SmartFeed'>;
 
@@ -48,6 +57,7 @@ const SUGGESTED_CHIPS = [
 export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
+  const activeClusterId = useLocationStore((s) => s.currentCluster?.clusterId);
   const userName = user?.fullName ? user.fullName.split(' ')[0] : 'Shopper';
 
   // Screen phase: 'greeting' -> 'feed'
@@ -58,15 +68,67 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
   // Search & Voice States
   const [inputText, setInputText] = useState('');
   const [isListening, setIsListening] = useState(false);
+  const [micVolume, setMicVolume] = useState<number | null>(null);
   const [speechTranscript, setSpeechTranscript] = useState('');
   const [isSearching, setIsSearching] = useState(false);
-  const [comparisonResult, setComparisonResult] = useState<PriceComparisonResult | null>(null);
-  const [noResultQuery, setNoResultQuery] = useState<string | null>(null);
+  const [comparisonResults, setComparisonResults] = useState<PriceComparisonResult[]>([]);
+  const [unmatchedQueries, setUnmatchedQueries] = useState<string[]>([]);
+  const [undoToast, setUndoToast] = useState<{ previousShopName: string; newShopName: string } | null>(null);
 
   const scrollRef = useRef<ScrollView>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasAutoStartedRef = useRef(false);
   const retriedLocaleRef = useRef(false);
   const handledFinalRef = useRef(false);
+  const contextualStringsRef = useRef<string[]>([]);
+  const lastQuerySourceRef = useRef<'voice' | 'text' | 'chip'>('text');
+
+  useEffect(() => {
+    let active = true;
+    loadContextualVocabulary(activeClusterId)
+      .then((vocab) => {
+        if (active) {
+          contextualStringsRef.current = vocab;
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [activeClusterId]);
+
+  const showUndoToast = useCallback(
+    (info: { previousShopName: string; newShopName: string }) => {
+      if (undoTimerRef.current) {
+        clearTimeout(undoTimerRef.current);
+      }
+      setUndoToast(info);
+      undoTimerRef.current = setTimeout(() => {
+        setUndoToast(null);
+      }, 5000);
+    },
+    []
+  );
+
+  const handleUndoCartSwitch = () => {
+    if (undoTimerRef.current) {
+      clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    const restored = useCartStore.getState().undoCartReplace();
+    if (restored) {
+      triggerSubtleHaptic(12);
+    }
+    setUndoToast(null);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) {
+        clearTimeout(undoTimerRef.current);
+      }
+    };
+  }, []);
 
   // Transition from greeting to feed
   const transitionToFeed = useCallback(() => {
@@ -97,32 +159,45 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
     return () => clearTimeout(timer);
   }, []);
 
-  // Execute Price Comparison Search
-  const handlePerformSearch = async (queryToSearch: string) => {
+  // Execute Price Comparison Search (supports single or multi-item utterances)
+  const handlePerformSearch = async (
+    queryToSearch: string,
+    source: 'voice' | 'text' | 'chip' = 'text'
+  ) => {
     const query = queryToSearch.trim();
     if (!query) return;
 
+    lastQuerySourceRef.current = source;
     Keyboard.dismiss();
     transitionToFeed();
     setIsSearching(true);
-    setNoResultQuery(null);
+    setUnmatchedQueries([]);
 
     try {
-      const result = await comparePricesForQuery(query);
-      if (result) {
-        setComparisonResult(result);
-        setNoResultQuery(null);
+      const outcome = await comparePricesForUtterance(query);
+      setComparisonResults(outcome.results);
+      setUnmatchedQueries(outcome.unmatchedQueries);
+
+      if (outcome.unmatchedQueries.length > 0 && source === 'voice') {
+        for (const unmatched of outcome.unmatchedQueries) {
+          reportVoiceQueryLog({
+            spokenText: unmatched,
+            matchedItemId: null,
+            wasAddedToCart: false,
+            clusterId: activeClusterId,
+          });
+        }
+      }
+
+      if (outcome.results.length > 0) {
         setTimeout(() => {
           scrollRef.current?.scrollToEnd({ animated: true });
         }, 200);
-      } else {
-        setComparisonResult(null);
-        setNoResultQuery(query);
       }
     } catch (err) {
       console.warn('Search error:', err);
-      setComparisonResult(null);
-      setNoResultQuery(query);
+      setComparisonResults([]);
+      setUnmatchedQueries([query]);
     } finally {
       setIsSearching(false);
     }
@@ -132,11 +207,19 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
   useSafeSpeechEvent('start', () => {
     handledFinalRef.current = false;
     setIsListening(true);
+    setMicVolume(null);
     setSpeechTranscript('');
   });
 
   useSafeSpeechEvent('end', () => {
     setIsListening(false);
+    setMicVolume(null);
+  });
+
+  useSafeSpeechEvent('volumechange', (event) => {
+    if (typeof event?.value === 'number') {
+      setMicVolume(event.value);
+    }
   });
 
   useSafeSpeechEvent('result', (event) => {
@@ -147,16 +230,17 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
     if (event?.isFinal && transcript.trim().length > 0 && !handledFinalRef.current) {
       handledFinalRef.current = true;
       stopVoiceRecognition();
-      handlePerformSearch(transcript);
+      handlePerformSearch(transcript, 'voice');
     }
   });
 
   useSafeSpeechEvent('nomatch', () => {
     setIsListening(false);
+    setMicVolume(null);
     Alert.alert(
       'Voice Recognition',
-      'Aawaz clear nahi aayi. Mic dubara tap karke product ka naam boliyen ya type karein.',
-      [{ text: 'Theek Hai' }]
+      'Could not catch that clearly. Please tap the mic and speak the item name again, or type to search.',
+      [{ text: 'OK' }]
     );
   });
 
@@ -170,31 +254,33 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
         lang: 'en-IN',
         interimResults: true,
         continuous: false,
+        contextualStrings: contextualStringsRef.current,
       });
       return;
     }
 
     setIsListening(false);
+    setMicVolume(null);
 
     if (code === 'aborted') return;
 
     if (code === 'service-not-allowed') {
       Alert.alert(
         'Voice Service Unavailable',
-        'Is device par Google Speech Recognition service available nahi hai. Kripya Google app enable karein ya type karke search karein.',
-        [{ text: 'Theek Hai' }]
+        'Speech recognition service is not available on this device. Please ensure Google Speech Services is enabled or type to search.',
+        [{ text: 'OK' }]
       );
     } else if (code === 'not-allowed') {
       Alert.alert(
         'Microphone Permission',
-        'Voice search use karne ke liye Settings se microphone permission allow kijiye.',
-        [{ text: 'Theek Hai' }]
+        'Please allow microphone permission in Settings to use voice search.',
+        [{ text: 'OK' }]
       );
     } else if (code === 'network') {
       Alert.alert(
         'Network Error',
-        'Voice search ke liye internet connection check karein.',
-        [{ text: 'Theek Hai' }]
+        'Please check your internet connection to use voice search.',
+        [{ text: 'OK' }]
       );
     }
   });
@@ -206,8 +292,8 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
     if (!isSpeechRecognitionSupported()) {
       Alert.alert(
         'Voice Recognition',
-        'Live microphone voice search ke liye app ko new APK build se update karna hoga (npx expo run:android). Tab tak aap product ka naam likh kar ya suggestions tap karke lowest price check kar sakte hain.',
-        [{ text: 'Theek Hai' }]
+        'Please update the app to the latest build to enable live microphone voice search. Meanwhile, you can type a product name or tap suggestions to check lowest prices.',
+        [{ text: 'OK' }]
       );
       return;
     }
@@ -215,8 +301,8 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
     if (!isRecognitionAvailable()) {
       Alert.alert(
         'Voice Service Unavailable',
-        'Is phone par Speech Recognition service enabled nahi hai. Aap product ka naam likh kar search kar sakte hain.',
-        [{ text: 'Theek Hai' }]
+        'Speech recognition service is not enabled on this device. You can type a product name to search.',
+        [{ text: 'OK' }]
       );
       return;
     }
@@ -226,8 +312,8 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
       if (!granted) {
         Alert.alert(
           'Microphone Permission',
-          'Voice search use karne ke liye microphone permission allow kijiye.',
-          [{ text: 'Theek Hai' }]
+          'Please allow microphone access to use voice search.',
+          [{ text: 'OK' }]
         );
         setIsListening(false);
         return;
@@ -236,11 +322,13 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
       retriedLocaleRef.current = false;
       handledFinalRef.current = false;
       setIsListening(true);
+      setMicVolume(null);
       setSpeechTranscript('');
       const started = startSpeechRecognition({
         lang: 'hi-IN',
         interimResults: true,
         continuous: false,
+        contextualStrings: contextualStringsRef.current,
       });
       if (!started) {
         setIsListening(false);
@@ -248,6 +336,7 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
     } catch (e) {
       console.warn('Failed to start voice recognition:', e);
       setIsListening(false);
+      setMicVolume(null);
     }
   };
 
@@ -255,6 +344,7 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
   const stopVoiceRecognition = () => {
     stopSpeechRecognition();
     setIsListening(false);
+    setMicVolume(null);
   };
 
   const toggleMic = () => {
@@ -268,8 +358,8 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
   const handleResetSearch = () => {
     setInputText('');
     setSpeechTranscript('');
-    setComparisonResult(null);
-    setNoResultQuery(null);
+    setComparisonResults([]);
+    setUnmatchedQueries([]);
   };
 
   return (
@@ -377,7 +467,7 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
                     style={styles.suggestionChip}
                     onPress={() => {
                       setInputText(chip);
-                      handlePerformSearch(chip);
+                      handlePerformSearch(chip, 'chip');
                     }}
                     activeOpacity={0.75}
                   >
@@ -391,11 +481,11 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
             {/* 4. Active Voice Waveform Visualizer Banner */}
             {isListening && (
               <View style={styles.waveformCard}>
-                <AudioWaveformVisualizer isListening={isListening} />
+                <AudioWaveformVisualizer isListening={isListening} volumeLevel={micVolume} />
                 <Text style={styles.liveTranscriptText}>
                   {speechTranscript
-                    ? `Aapne bola: "${speechTranscript}"`
-                    : 'Sun rahe hain... Kripya boliye (jaise "1 kilo Tamatar")'}
+                    ? `Heard: "${speechTranscript}"`
+                    : 'Listening... Try saying "1 kg Tomato"'}
                 </Text>
               </View>
             )}
@@ -405,34 +495,71 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
               <View style={styles.loadingBox}>
                 <ActivityIndicator size="small" color="#8B5CF6" />
                 <Text style={styles.loadingText}>
-                  Checking prices across all nearby stores...
+                  Checking unit prices across open stores near you...
                 </Text>
               </View>
             )}
 
-            {/* 6. Comparison Results (Winner + Competitors) */}
-            {comparisonResult && !isSearching && (
-              <PriceComparisonCard
-                result={comparisonResult}
-                onItemPress={(item) =>
-                  navigation.navigate('ProductDetail', { productId: item.id })
-                }
-              />
+            {/* 6. Comparison Results (Winner + Competitors, stacked for multi-item voice lists) */}
+            {comparisonResults.length > 0 && !isSearching && (
+              <View>
+                {comparisonResults.length > 1 && (
+                  <Text style={styles.multiItemSummary}>
+                    Showing lowest unit rates for {comparisonResults.length} items
+                  </Text>
+                )}
+                {comparisonResults.map((res, idx) => (
+                  <PriceComparisonCard
+                    key={`${res.winner.item.id}-${idx}`}
+                    result={res}
+                    onItemPress={(item) =>
+                      navigation.navigate('ProductDetail', { productId: item.id })
+                    }
+                    onItemAdded={(addedItem, compResult) => {
+                      if (lastQuerySourceRef.current === 'voice') {
+                        reportVoiceQueryLog({
+                          spokenText: compResult.searchQuery,
+                          matchedItemId: addedItem.id,
+                          wasAddedToCart: true,
+                          clusterId: activeClusterId,
+                        });
+                      }
+                    }}
+                    onCartReplaced={showUndoToast}
+                  />
+                ))}
+              </View>
             )}
 
-            {/* 7. No Result Message if item not found */}
-            {noResultQuery && !isSearching && (
+            {/* 7. No Result Message if any searched items were not found */}
+            {unmatchedQueries.length > 0 && !isSearching && (
               <View style={styles.noResultCard}>
                 <Ionicons name="search-outline" size={28} color="#9CA3AF" />
-                <Text style={styles.noResultTitle}>Item Not Found</Text>
+                <Text style={styles.noResultTitle}>Not Available Nearby</Text>
                 <Text style={styles.noResultSubtitle}>
-                  "{noResultQuery}" is currently not available in nearby stores. Try searching for other groceries or daily essentials.
+                  "{unmatchedQueries.join(', ')}" is currently unavailable in open stores near you. Try searching for other groceries or daily essentials.
                 </Text>
               </View>
             )}
 
             <View style={{ height: 100 }} />
           </ScrollView>
+
+          {/* Non-blocking Undo Toast after Single-Shop Cart Switch */}
+          {undoToast && (
+            <View style={[styles.undoToast, { bottom: Math.max(insets.bottom, 12) + 84 }]}>
+              <Text style={styles.undoToastText} numberOfLines={1}>
+                Cart updated to {undoToast.newShopName}
+              </Text>
+              <TouchableOpacity
+                onPress={handleUndoCartSwitch}
+                style={styles.undoToastBtn}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.undoToastAction}>UNDO</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* Floating Glassmorphic Dual-Input Bar (Voice & Text) */}
           <KeyboardAvoidingView
@@ -650,5 +777,47 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 4,
     lineHeight: 18,
+  },
+  multiItemSummary: {
+    marginHorizontal: 16,
+    marginTop: 10,
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 12.5,
+    color: '#4B5563',
+  },
+  undoToast: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 92,
+    backgroundColor: '#111827',
+    borderRadius: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 6,
+  },
+  undoToastText: {
+    flex: 1,
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 13,
+    color: '#FFFFFF',
+    marginRight: 12,
+  },
+  undoToastBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  undoToastAction: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 13,
+    color: '#34D399',
+    letterSpacing: 0.4,
   },
 });

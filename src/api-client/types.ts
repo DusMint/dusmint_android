@@ -106,6 +106,9 @@ export interface CatalogueItem {
   id: string;
   vendorId: string;
   vendorName?: string;
+  vendorIsOpen?: boolean;
+  vendorDistanceKm?: number;
+  deliveryTimeMins?: number;
   categoryId: string;
   categorySlug?: string;
   categoryName?: string;
@@ -119,6 +122,7 @@ export interface CatalogueItem {
   mandiBandMaxPaise?: number;
   photoUrl?: string;
   isInStock: boolean;
+  matchScore?: number;
 }
 
 export type OrderStatus =

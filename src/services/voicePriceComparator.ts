@@ -1,76 +1,69 @@
-import { CatalogueItem } from '../api-client/types';
-import { MatchedCatalogItem, matchCatalogItems } from './voiceCatalogMatcher';
+import { parseVoiceQuery } from './voiceQueryParser';
+import {
+  type MatchedCatalogItem,
+  matchCatalogItems,
+  matchCatalogItemsForParsedQuery,
+} from './voiceCatalogMatcher';
+import {
+  buildPriceComparisonFromMatches,
+  type PriceComparisonResult,
+  type UtteranceComparisonResult,
+} from './voicePriceRanking';
 
-export interface StorePriceOption {
-  item: CatalogueItem;
-  storeName: string;
-  distanceKm: number;
-  deliveryTimeMins: number;
-  priceRupees: number;
-  mrpRupees: number;
-  discountPercent: number;
-  savingsVsCompetitorRupees: number;
-  isLowestPrice: boolean;
-}
+export { buildPriceComparisonFromMatches } from './voicePriceRanking';
+export type {
+  PriceComparisonResult,
+  StorePriceOption,
+  UtteranceComparisonResult,
+} from './voicePriceRanking';
 
-export interface PriceComparisonResult {
-  winner: StorePriceOption;
-  competitors: StorePriceOption[];
-  totalStoresCount: number;
-  searchQuery: string;
-  productName: string;
+/**
+ * Compares prices across nearby open stores for a single-item query.
+ */
+export async function comparePricesForQuery(query: string): Promise<PriceComparisonResult | null> {
+  const parsed = parseVoiceQuery(query)[0];
+  const matches: MatchedCatalogItem[] = await matchCatalogItems(query);
+  return buildPriceComparisonFromMatches(query, matches, parsed?.quantityStr);
 }
 
 /**
- * Compares prices across all nearby stores for the searched item
- * and ranks the store with the lowest rate at the top.
+ * Splits multi-item spoken utterances ("1kg tamatar, aadha kilo pyaaz aur 2 packet doodh")
+ * and evaluates price comparisons concurrently per item.
  */
-export async function comparePricesForQuery(query: string): Promise<PriceComparisonResult | null> {
-  const matches: MatchedCatalogItem[] = await matchCatalogItems(query);
-  if (!matches || matches.length === 0) {
-    return null;
-  }
-
-  // 1. Convert matches to structured store price options
-  const options: StorePriceOption[] = matches.map((m) => {
-    const priceRupees = Math.round(m.item.pricePaise / 100);
-    const mrpRupees = m.item.mrpPaise ? Math.round(m.item.mrpPaise / 100) : Math.round(priceRupees * 1.25);
-    const discountPercent = mrpRupees > priceRupees ? Math.round(((mrpRupees - priceRupees) / mrpRupees) * 100) : 0;
-
+export async function comparePricesForUtterance(
+  utterance: string
+): Promise<UtteranceComparisonResult> {
+  const parsedItems = parseVoiceQuery(utterance);
+  if (parsedItems.length === 0) {
+    const trimmed = utterance.trim();
     return {
-      item: m.item,
-      storeName: m.storeName,
-      distanceKm: m.distanceKm,
-      deliveryTimeMins: m.deliveryTimeMins,
-      priceRupees,
-      mrpRupees,
-      discountPercent,
-      savingsVsCompetitorRupees: 0,
-      isLowestPrice: false,
+      results: [],
+      unmatchedQueries: trimmed ? [trimmed] : [],
     };
-  });
-
-  // 2. Sort by price ascending (Lowest price first)
-  options.sort((a, b) => a.priceRupees - b.priceRupees);
-
-  // 3. Mark the Winner Store (Lowest Price)
-  const winner = options[0];
-  winner.isLowestPrice = true;
-
-  // 4. Calculate savings compared to other stores in the market
-  const competitors = options.slice(1);
-  if (competitors.length > 0) {
-    const highestCompetitorPrice = Math.max(...competitors.map((c) => c.priceRupees));
-    winner.savingsVsCompetitorRupees = Math.max(0, highestCompetitorPrice - winner.priceRupees);
-  } else if (winner.mrpRupees > winner.priceRupees) {
-    winner.savingsVsCompetitorRupees = winner.mrpRupees - winner.priceRupees;
   }
 
-  return {
-    winner,
-    competitors,
-    totalStoresCount: options.length,
-    searchQuery: query,
-    productName: winner.item.nameEn,
-  };
+  const settled = await Promise.all(
+    parsedItems.map(async (parsed) => {
+      const matches = await matchCatalogItemsForParsedQuery(parsed);
+      const comparison = buildPriceComparisonFromMatches(
+        parsed.rawQuery,
+        matches,
+        parsed.quantityStr
+      );
+      return { rawQuery: parsed.rawQuery, comparison };
+    })
+  );
+
+  const results: PriceComparisonResult[] = [];
+  const unmatchedQueries: string[] = [];
+
+  for (const entry of settled) {
+    if (entry.comparison) {
+      results.push(entry.comparison);
+    } else {
+      unmatchedQueries.push(entry.rawQuery);
+    }
+  }
+
+  return { results, unmatchedQueries };
 }
