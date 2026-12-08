@@ -27,6 +27,7 @@ import { PriceComparisonCard } from './widgets/PriceComparisonCard';
 import { comparePricesForQuery, PriceComparisonResult } from '../../services/voicePriceComparator';
 import {
   isSpeechRecognitionSupported,
+  isRecognitionAvailable,
   requestSpeechPermissions,
   startSpeechRecognition,
   stopSpeechRecognition,
@@ -63,6 +64,9 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
   const [noResultQuery, setNoResultQuery] = useState<string | null>(null);
 
   const scrollRef = useRef<ScrollView>(null);
+  const hasAutoStartedRef = useRef(false);
+  const retriedLocaleRef = useRef(false);
+  const handledFinalRef = useRef(false);
 
   // Transition from greeting to feed
   const transitionToFeed = useCallback(() => {
@@ -81,16 +85,17 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
     });
   }, [phase, greetingFadeAnim, feedFadeAnim]);
 
-  // Initial greeting auto-transition after 1.4s
+  // Initial greeting auto-transition after 1.4s (run once on mount)
   useEffect(() => {
     const timer = setTimeout(() => {
       transitionToFeed();
-      if (route?.params?.autoStartVoice) {
+      if (route?.params?.autoStartVoice && !hasAutoStartedRef.current) {
+        hasAutoStartedRef.current = true;
         startVoiceRecognition();
       }
     }, 1400);
     return () => clearTimeout(timer);
-  }, [transitionToFeed, route?.params?.autoStartVoice]);
+  }, []);
 
   // Execute Price Comparison Search
   const handlePerformSearch = async (queryToSearch: string) => {
@@ -125,6 +130,7 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // Speech Recognition Events
   useSafeSpeechEvent('start', () => {
+    handledFinalRef.current = false;
     setIsListening(true);
     setSpeechTranscript('');
   });
@@ -138,15 +144,59 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
     setSpeechTranscript(transcript);
     setInputText(transcript);
 
-    if (event?.isFinal && transcript.trim().length > 0) {
+    if (event?.isFinal && transcript.trim().length > 0 && !handledFinalRef.current) {
+      handledFinalRef.current = true;
       stopVoiceRecognition();
       handlePerformSearch(transcript);
     }
   });
 
+  useSafeSpeechEvent('nomatch', () => {
+    setIsListening(false);
+    Alert.alert(
+      'Voice Recognition',
+      'Aawaz clear nahi aayi. Mic dubara tap karke product ka naam boliyen ya type karein.',
+      [{ text: 'Theek Hai' }]
+    );
+  });
+
   useSafeSpeechEvent('error', (event) => {
     console.warn('Speech recognition error:', event?.error, event?.message);
+    const code = event?.error;
+
+    if (code === 'language-not-supported' && !retriedLocaleRef.current) {
+      retriedLocaleRef.current = true;
+      startSpeechRecognition({
+        lang: 'en-IN',
+        interimResults: true,
+        continuous: false,
+      });
+      return;
+    }
+
     setIsListening(false);
+
+    if (code === 'aborted') return;
+
+    if (code === 'service-not-allowed') {
+      Alert.alert(
+        'Voice Service Unavailable',
+        'Is device par Google Speech Recognition service available nahi hai. Kripya Google app enable karein ya type karke search karein.',
+        [{ text: 'Theek Hai' }]
+      );
+    } else if (code === 'not-allowed') {
+      Alert.alert(
+        'Microphone Permission',
+        'Voice search use karne ke liye Settings se microphone permission allow kijiye.',
+        [{ text: 'Theek Hai' }]
+      );
+    } else if (code === 'network') {
+      Alert.alert(
+        'Network Error',
+        'Voice search ke liye internet connection check karein.',
+        [{ text: 'Theek Hai' }]
+      );
+    }
   });
 
   // Start speech recognition
@@ -157,6 +207,15 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
       Alert.alert(
         'Voice Recognition',
         'Live microphone voice search ke liye app ko new APK build se update karna hoga (npx expo run:android). Tab tak aap product ka naam likh kar ya suggestions tap karke lowest price check kar sakte hain.',
+        [{ text: 'Theek Hai' }]
+      );
+      return;
+    }
+
+    if (!isRecognitionAvailable()) {
+      Alert.alert(
+        'Voice Service Unavailable',
+        'Is phone par Speech Recognition service enabled nahi hai. Aap product ka naam likh kar search kar sakte hain.',
         [{ text: 'Theek Hai' }]
       );
       return;
@@ -174,13 +233,18 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
         return;
       }
 
+      retriedLocaleRef.current = false;
+      handledFinalRef.current = false;
       setIsListening(true);
       setSpeechTranscript('');
-      startSpeechRecognition({
+      const started = startSpeechRecognition({
         lang: 'hi-IN',
         interimResults: true,
         continuous: false,
       });
+      if (!started) {
+        setIsListening(false);
+      }
     } catch (e) {
       console.warn('Failed to start voice recognition:', e);
       setIsListening(false);
