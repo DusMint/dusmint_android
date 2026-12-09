@@ -26,6 +26,7 @@ import {
   calculateDistanceKm,
   getCurrentGPSPosition,
 } from '../../services/locationService';
+import { subscribeVendorInventory } from '../../services/realtimeInventory';
 import { dusmintApi } from '@dusmint/api-client';
 import { getDistrictFromPincode } from '../../services/pincodeLookup';
 import { SavedAddressItem } from '../location/data/locationData';
@@ -52,12 +53,16 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // Cart Store
   const items = useCartStore((s) => s.items);
+  const currentVendorId = useCartStore((s) => s.currentVendorId);
   const currentVendorName = useCartStore((s) => s.currentVendorName);
   const totalPaise = useCartStore((s) => s.getTotalPaise());
   const incrementItem = useCartStore((s) => s.incrementItem);
   const decrementItem = useCartStore((s) => s.decrementItem);
   const removeItem = useCartStore((s) => s.removeItem);
   const clearCart = useCartStore((s) => s.clearCart);
+  const cartInventoryAlerts = useCartStore((s) => s.cartInventoryAlerts);
+  const syncInventoryChange = useCartStore((s) => s.syncInventoryChange);
+  const dismissInventoryAlert = useCartStore((s) => s.dismissInventoryAlert);
 
   // Location Store
   const savedAddresses = useLocationStore((s) => s.savedAddresses);
@@ -231,6 +236,17 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   // Calculate dynamic bill
   const bill = calculateBill(totalPaise, tipPaise, 0);
   const hasOutOfStock = items.some((i) => i.item.isInStock === false);
+  const activeCartAlerts = Object.values(cartInventoryAlerts);
+
+  // Realtime inventory sync while CartScreen is focused (Option A + B)
+  useFocusEffect(
+    useCallback(() => {
+      if (!currentVendorId) return undefined;
+      return subscribeVendorInventory(currentVendorId, (evt) => {
+        syncInventoryChange(evt.vendorId, evt.action, evt.item as Record<string, unknown>);
+      });
+    }, [currentVendorId, syncInventoryChange])
+  );
 
   React.useEffect(() => {
     const sub = AppState.addEventListener('change', async (nextState) => {
@@ -550,6 +566,25 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
           >
+            {activeCartAlerts.length > 0 && (
+              <View style={styles.liveInventoryBanner}>
+                <Ionicons name="alert-circle-outline" size={18} color="#B45309" />
+                <View style={styles.liveInventoryTextWrap}>
+                  {activeCartAlerts.slice(0, 3).map((alert) => (
+                    <Text key={alert.itemId} style={styles.liveInventoryText}>
+                      {alert.message}
+                    </Text>
+                  ))}
+                </View>
+                <TouchableOpacity
+                  onPress={() => dismissInventoryAlert()}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Ionicons name="close" size={17} color="#92400E" />
+                </TouchableOpacity>
+              </View>
+            )}
+
             {/* Cart Items Card */}
             <CartItemsCard
               items={items}
@@ -880,6 +915,29 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingTop: 8,
     paddingBottom: 180,
+  },
+  liveInventoryBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginHorizontal: 12,
+    marginTop: 8,
+    gap: 8,
+  },
+  liveInventoryTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  liveInventoryText: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 12.5,
+    color: '#92400E',
+    lineHeight: 17,
   },
   policyCard: {
     backgroundColor: '#FFFFFF',

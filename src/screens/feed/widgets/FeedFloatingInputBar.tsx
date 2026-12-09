@@ -20,6 +20,7 @@ interface Props {
   isListening: boolean;
   onCartPress: () => void;
   onNewPress?: () => void;
+  inputRef?: React.RefObject<TextInput | null>;
 }
 
 export const FeedFloatingInputBar: React.FC<Props> = ({
@@ -30,6 +31,7 @@ export const FeedFloatingInputBar: React.FC<Props> = ({
   isListening,
   onCartPress,
   onNewPress,
+  inputRef,
 }) => {
   const insets = useSafeAreaInsets();
   const cartItemCount = useCartStore((s) => s.getTotalItemsCount());
@@ -64,6 +66,7 @@ export const FeedFloatingInputBar: React.FC<Props> = ({
         {/* Center: Interactive Text Input */}
         <View style={styles.inputWrapper}>
           <TextInput
+            ref={inputRef}
             style={styles.textInput}
             value={value}
             onChangeText={onChangeText}
