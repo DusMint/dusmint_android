@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -109,7 +109,7 @@ export const OrderReceiptModal: React.FC<Props> = ({
 
                   <TouchableOpacity
                     style={styles.closeBtn}
-                    onPress={onClose}
+                    onPress={handleClose}
                     activeOpacity={0.7}
                   >
                     <Ionicons name="close" size={20} color="#374151" />
