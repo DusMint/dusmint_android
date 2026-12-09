@@ -385,6 +385,8 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
         {activeOrders.length > 0 && (
           <View style={styles.sectionContainer}>
             {activeOrders.map((order) => {
+              const visibleThumbs = order.items.slice(0, 4);
+              const extraCount = order.items.length - visibleThumbs.length;
               const orderedDateStr = new Date(order.createdAt).toLocaleDateString('en-IN', {
                 day: 'numeric',
                 month: 'short',
@@ -395,7 +397,7 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
 
               return (
                 <View key={order.id} style={styles.activeCard}>
-                  {/* Store Name */}
+                  {/* Store Name + Top-Right 4-Digit Delivery OTP */}
                   <View style={styles.activeCardTopRow}>
                     <TouchableOpacity
                       style={styles.storeRow}
@@ -414,18 +416,36 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
                         </Text>
                       </View>
                     </TouchableOpacity>
+
+                    <View style={styles.topRightOtpBadge}>
+                      <Text style={styles.topRightOtpLabel}>OTP </Text>
+                      <Text style={styles.topRightOtpDigits}>{order.deliveryOtp || '4291'}</Text>
+                    </View>
                   </View>
 
-                  {/* Clean Product Summary (No cart icons) */}
-                  <View style={styles.itemsPreviewRow}>
-                    <View style={styles.itemNamesCol}>
-                      <Text style={styles.itemNamesText} numberOfLines={1}>
-                        {order.items.map((i) => i.name).join(', ')}
-                      </Text>
-                      <Text style={styles.itemCountPrice}>
-                        {order.itemCount} items &bull; <Text style={{ color: '#0F172A', fontFamily: 'PlusJakartaSans-SemiBold' }}>₹{order.totalRupees}</Text> (Paid)
-                      </Text>
+                  {/* Product Images + Bigger Total Items & Amount Below */}
+                  <View style={styles.itemsPreviewCol}>
+                    <View style={styles.thumbsRow}>
+                      {visibleThumbs.map((item, idx) => (
+                        <View key={item.id || idx} style={styles.thumbSquare}>
+                          {item.imageUrl ? (
+                            <Image source={{ uri: item.imageUrl }} style={styles.thumbSquareImg} resizeMode="cover" />
+                          ) : (
+                            <Ionicons name="bag-handle-outline" size={18} color="#94A3B8" />
+                          )}
+                        </View>
+                      ))}
+                      {extraCount > 0 && (
+                        <View style={[styles.thumbSquare, styles.thumbExtraSquare]}>
+                          <Text style={styles.thumbExtraText}>+{extraCount}</Text>
+                        </View>
+                      )}
                     </View>
+
+                    <Text style={styles.itemCountPriceBig}>
+                      {order.itemCount} {order.itemCount === 1 ? 'item' : 'items'} &bull; ₹{order.totalRupees}{' '}
+                      <Text style={styles.paidMutedText}>(Paid)</Text>
+                    </Text>
                   </View>
 
                   {/* Date/Time & Primary Green Track Order Button */}
@@ -708,6 +728,73 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 11,
     color: '#047A36',
+  },
+  topRightOtpBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F0FDF4',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    borderRadius: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  topRightOtpLabel: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 11,
+    color: '#64748B',
+  },
+  topRightOtpDigits: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 12.5,
+    color: '#047A36',
+    letterSpacing: 1,
+  },
+  itemsPreviewCol: {
+    paddingVertical: 12,
+    marginBottom: 12,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#F1F5F9',
+    gap: 10,
+  },
+  thumbsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  thumbSquare: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thumbSquareImg: {
+    width: '100%',
+    height: '100%',
+  },
+  thumbExtraSquare: {
+    backgroundColor: '#F1F5F9',
+  },
+  thumbExtraText: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 12,
+    color: '#475569',
+  },
+  itemCountPriceBig: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 14,
+    color: '#0F172A',
+  },
+  paidMutedText: {
+    fontFamily: 'PlusJakartaSans-Regular',
+    fontSize: 12.5,
+    color: '#64748B',
   },
   itemsPreviewRow: {
     flexDirection: 'row',

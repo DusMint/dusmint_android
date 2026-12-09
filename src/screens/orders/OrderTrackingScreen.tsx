@@ -616,15 +616,7 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
         {/* Doorstep OTP Strip (only when not delivered/cancelled) */}
         {!isDelivered && !isCancelled ? (
           <View style={styles.otpCard}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-              <View style={styles.otpIconWrap}>
-                <Ionicons name="key-outline" size={18} color="#047A36" />
-              </View>
-              <View style={{ marginLeft: 10 }}>
-                <Text style={styles.otpTitle}>Doorstep Delivery OTP</Text>
-                <Text style={styles.otpSub}>Share this code with the rider on arrival</Text>
-              </View>
-            </View>
+            <Text style={styles.otpTitle}>Doorstep Delivery OTP</Text>
             <View style={styles.otpBadge}>
               <Text style={styles.otpDigits}>{order?.deliveryOtp || matchedStoreOrder?.deliveryOtp || '4291'}</Text>
             </View>
@@ -635,11 +627,11 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
         <View style={styles.actionsCard}>
           <TouchableOpacity
             style={styles.secondaryActionBtn}
-            onPress={() => setReceiptModalVisible(true)}
+            onPress={() => {}}
             activeOpacity={0.8}
           >
-            <Ionicons name="document-text-outline" size={16} color="#0F172A" />
-            <Text style={styles.secondaryActionText}>View Receipt</Text>
+            <Ionicons name="download-outline" size={16} color="#0F172A" />
+            <Text style={styles.secondaryActionText}>Download Invoice</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -733,8 +725,11 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   card: {
-    backgroundColor: 'transparent',
-    paddingVertical: 4,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: 16,
   },
   cardHeaderRow: {
     flexDirection: 'row',
