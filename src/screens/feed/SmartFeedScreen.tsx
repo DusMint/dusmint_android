@@ -415,6 +415,7 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
           <VoiceUserBubble
             turnId={turn.id}
             tokens={turn.tokens}
+            highlightWords={turn.status === 'low_confidence'}
             onReplaceToken={(tid, idx, nextWord) => {
               void replaceToken(tid, idx, nextWord);
             }}

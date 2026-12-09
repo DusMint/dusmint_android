@@ -13,12 +13,14 @@ import { AppTextColors, AppTypography } from '../../../ui/theme/appTypography';
 interface Props {
   turnId: string;
   tokens: VoiceToken[];
+  highlightWords?: boolean;
   onReplaceToken: (turnId: string, tokenIndex: number, newText: string) => void;
 }
 
 export const VoiceUserBubble: React.FC<Props> = ({
   turnId,
   tokens,
+  highlightWords = false,
   onReplaceToken,
 }) => {
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
@@ -81,9 +83,14 @@ export const VoiceUserBubble: React.FC<Props> = ({
             return (
               <TouchableOpacity
                 key={`${turnId}-tok-${token.index}`}
-                style={[styles.wordPill, token.edited && styles.wordPillEdited]}
+                style={[
+                  styles.wordInline,
+                  highlightWords && styles.wordPillHighlight,
+                  token.edited && styles.wordPillEdited,
+                ]}
                 onPress={() => beginEdit(token)}
-                activeOpacity={0.75}
+                activeOpacity={0.65}
+                hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
               >
                 <Text style={[styles.wordText, token.edited && styles.wordTextEdited]}>
                   {token.text}
@@ -111,34 +118,43 @@ const styles = StyleSheet.create({
     borderColor: '#E9D5FF',
     borderRadius: 16,
     borderBottomRightRadius: 4,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 10,
   },
   pillsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: 5,
     alignItems: 'center',
+    justifyContent: 'flex-end',
   },
-  wordPill: {
+  wordInline: {
+    paddingHorizontal: 2,
+    paddingVertical: 1,
+    borderRadius: 6,
+  },
+  wordPillHighlight: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#DDD6FE',
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
   wordPillEdited: {
     backgroundColor: '#EDE9FE',
-    borderColor: '#8B5CF6',
+    borderRadius: 6,
+    paddingHorizontal: 5,
   },
   wordText: {
     fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 13.5,
+    fontSize: 14.5,
     color: AppTextColors.primary,
+    lineHeight: 20,
   },
   wordTextEdited: {
     color: '#6D28D9',
+    textDecorationLine: 'underline',
   },
   inlineEditor: {
     flexDirection: 'row',
