@@ -297,8 +297,7 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
                     </TouchableOpacity>
 
                     <View style={styles.activeEtaBadge}>
-                      <Ionicons name="flash" size={12} color="#FFFFFF" style={{ marginRight: 3 }} />
-                      <Text style={styles.activeEtaText}>Arriving in 9 MINS</Text>
+                      <Text style={styles.activeEtaText}>9 mins</Text>
                     </View>
                   </View>
 
@@ -339,27 +338,21 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
                     </View>
                   </View>
 
-                  {/* Doorstep Delivery OTP Banner */}
-                  <View style={styles.activeOtpBanner}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                      <Ionicons name="key" size={15} color="#D97706" style={{ marginRight: 6 }} />
-                      <Text style={styles.activeOtpTitle}>Doorstep Delivery OTP:</Text>
-                    </View>
-                    <View style={styles.otpValuePill}>
-                      <Text style={styles.otpValueDigits}>{order.deliveryOtp || '4291'}</Text>
-                    </View>
-                  </View>
+                  {/* Calm Delivery OTP & Track Row */}
+                  <View style={styles.activeFooterRow}>
+                    <Text style={styles.activeOtpTitle}>
+                      OTP <Text style={styles.otpValueDigits}>{order.deliveryOtp || '4291'}</Text>
+                    </Text>
 
-                  {/* Prominent Track Live Order Button */}
-                  <TouchableOpacity
-                    style={styles.trackLiveBtn}
-                    onPress={() => handleTrackOrder(order)}
-                    activeOpacity={0.88}
-                  >
-                    <Ionicons name="bicycle" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
-                    <Text style={styles.trackLiveBtnText}>Track Live Order on Map</Text>
-                    <Ionicons name="arrow-forward" size={16} color="#FFFFFF" style={{ marginLeft: 6 }} />
-                  </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.trackLiveBtn}
+                      onPress={() => handleTrackOrder(order)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.trackLiveBtnText}>Track Order</Text>
+                      <Ionicons name="arrow-forward" size={14} color="#047A36" style={{ marginLeft: 4 }} />
+                    </TouchableOpacity>
+                  </View>
                 </View>
               );
             })}
@@ -564,30 +557,25 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   sectionTitle: {
-    fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 12,
-    color: '#16A34A',
-    letterSpacing: 0.5,
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 11.5,
+    color: '#64748B',
+    letterSpacing: 0.6,
   },
   pastSectionTitle: {
-    fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 12,
-    color: '#6B7280',
-    letterSpacing: 0.5,
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 11.5,
+    color: '#64748B',
+    letterSpacing: 0.6,
     marginBottom: 10,
   },
   activeCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderRadius: 16,
     padding: 16,
-    marginBottom: 14,
-    shadowColor: '#22C55E',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    elevation: 4,
-    borderWidth: 1.5,
-    borderColor: '#DCFCE7',
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
   activeCardTopRow: {
     flexDirection: 'row',
@@ -602,46 +590,45 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   storeIconCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#DCFCE7',
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },
   activeStoreName: {
-    fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 13,
-    color: '#111827',
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 14.5,
+    color: '#0F172A',
   },
   activeOrderCode: {
     fontFamily: 'PlusJakartaSans-Regular',
-    fontSize: 11,
-    color: '#6B7280',
+    fontSize: 11.5,
+    color: '#64748B',
     marginTop: 1,
   },
   activeEtaBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#22C55E',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 8,
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
   },
   activeEtaText: {
-    fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 10,
-    color: '#FFFFFF',
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 11,
+    color: '#047A36',
   },
   itemsPreviewRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
-    borderRadius: 12,
-    padding: 10,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#F3F4F6',
+    paddingVertical: 10,
+    marginBottom: 10,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#F1F5F9',
   },
   avatarStack: {
     flexDirection: 'row',
@@ -692,55 +679,37 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     marginTop: 1,
   },
-  activeOtpBanner: {
+  activeFooterRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#FFFBEB',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#FDE68A',
   },
   activeOtpTitle: {
     fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 11,
-    color: '#92400E',
-  },
-  otpValuePill: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#F59E0B',
+    fontSize: 12.5,
+    color: '#64748B',
   },
   otpValueDigits: {
-    fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 12,
-    color: '#B45309',
-    letterSpacing: 2,
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 13,
+    color: '#0F172A',
+    letterSpacing: 1.5,
   },
   trackLiveBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#047A36',
-    borderRadius: 12,
-    paddingVertical: 11,
-    shadowColor: '#047A36',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 3,
+    backgroundColor: '#F0FDF4',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
   trackLiveBtnText: {
-    fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 13,
-    color: '#FFFFFF',
-    letterSpacing: 0.2,
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 12.5,
+    color: '#047A36',
   },
   pastCard: {
     backgroundColor: '#FFFFFF',

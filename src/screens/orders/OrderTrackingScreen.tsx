@@ -376,29 +376,28 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
-      {/* Minimal Header */}
-      <View style={[styles.header, { paddingTop: topInset + 10 }]}>
-        <TouchableOpacity
-          onPress={() => {
-            if (navigation.canGoBack()) {
-              navigation.goBack();
-            } else {
-              navigation.navigate('MainTabs', { screen: 'HomeTab' });
-            }
-          }}
-          style={styles.backBtn}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="arrow-back" size={22} color="#0F172A" />
-        </TouchableOpacity>
+      {/* Minimal Header (Matching Saved Addresses) */}
+      <View style={[styles.header, { paddingTop: topInset }]}>
+        <View style={styles.headerBar}>
+          <TouchableOpacity
+            onPress={() => {
+              if (navigation.canGoBack()) {
+                navigation.goBack();
+              } else {
+                navigation.navigate('MainTabs', { screen: 'HomeTab' });
+              }
+            }}
+            style={styles.backBtn}
+            activeOpacity={0.7}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Ionicons name="arrow-back" size={20} color="#0F172A" />
+          </TouchableOpacity>
 
-        <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Track Order</Text>
-          <Text style={styles.headerSub}>Order #{displayOrderCode}</Text>
         </View>
 
         <TouchableOpacity style={styles.helpBtn} onPress={handleHelpPress} activeOpacity={0.75}>
-          <Ionicons name="help-circle-outline" size={17} color="#047A36" />
           <Text style={styles.helpBtnText}>Help</Text>
         </TouchableOpacity>
       </View>
@@ -667,29 +666,31 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-    gap: 12,
+  },
+  headerBar: {
+    height: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#F1F5F9',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
+    marginRight: 14,
   },
   headerTitle: {
-    fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 17,
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 18,
     color: '#0F172A',
   },
   headerSub: {
@@ -699,20 +700,13 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   helpBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    paddingHorizontal: 11,
+    paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 999,
   },
   helpBtnText: {
     fontFamily: 'PlusJakartaSans-SemiBold',
-    fontSize: 12.5,
-    color: '#047A36',
+    fontSize: 13.5,
+    color: '#64748B',
   },
   scrollContent: {
     padding: 16,
