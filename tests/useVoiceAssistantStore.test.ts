@@ -450,3 +450,71 @@ test('supports word-pill replaceToken on a single turn, slow-internet retry, dis
   assert.equal(harness.getCart().items.length, 1);
   harness.store.getState().dismissUndoToast();
 });
+
+test('guards CLEAR_CART, qty > 5, price drift, Add All shop switch, and notify_request logging', async () => {
+  const alooA = makeItem({ id: 'aloo-a', vendorId: 'shop-a', vendorName: 'Shop A', nameEn: 'Fresh Potato', unit: '1 kg', pricePaise: 3000 });
+  const doodhA = makeItem({ id: 'doodh-a', vendorId: 'shop-a', vendorName: 'Shop A', nameEn: 'Amul Taaza Milk', unit: '500 ml', pricePaise: 2800 });
+  const onionB = makeItem({ id: 'onion-b', vendorId: 'shop-b', vendorName: 'Shop B', nameEn: 'Red Onion', unit: '1 kg', pricePaise: 3600 });
+  const alooB = makeItem({ id: 'aloo-b', vendorId: 'shop-b', vendorName: 'Shop B', nameEn: 'Fresh Potato', unit: '1 kg', pricePaise: 3100 });
+
+  const harness = createHarness([alooA, doodhA, onionB, alooB]);
+  const { store } = harness;
+
+  // Multi-item utterance builds ranked baskets cleanly
+  await store.getState().submitTranscript({ transcript: '1kg aloo aur 1kg pyaaz', source: 'voice' });
+  const multiTurn = store.getState().timeline[0];
+  assert.equal(multiTurn.status, 'results');
+  const bestBasket = multiTurn.results.multiBaskets?.[0];
+  assert.ok(bestBasket);
+  assert.equal(bestBasket.vendorId, 'shop-b');
+
+  // Seed cart with Shop A, then tap "Add All" for Shop B -> prompts once, switches on confirm, restores on undo
+  store.getState().addResultToCart({ item: doodhA, storeName: 'Shop A' }, 1);
+  const switchedImmediately = store.getState().addBasketShopToCart(bestBasket);
+  assert.equal(switchedImmediately, false);
+  assert.equal(harness.getCounts().shopSwitchPrompts, 1);
+  harness.confirmPrompt();
+  assert.equal(harness.getCart().currentVendorId, 'shop-b');
+  assert.equal(harness.getCart().items.length, 2);
+
+  assert.equal(store.getState().undoLast(), true);
+  assert.equal(harness.getCart().currentVendorId, 'shop-a');
+  assert.equal(harness.getCart().items[0].item.id, 'doodh-a');
+
+  // qty > 5 must prompt confirmation first (not auto-add)
+  await store.getState().submitTranscript({ transcript: '8 kilo aloo', source: 'voice' });
+  assert.equal(harness.getCounts().bulkPrompts, 1);
+  harness.cancelPrompt();
+  assert.equal(
+    harness.getCart().items.some((ci) => ci.item.id === 'aloo-a'),
+    false
+  );
+
+  // Price drift confirmation guard
+  store.getState().applyInventoryEvent('shop-a', 'updated', { id: 'aloo-a', price: 35 });
+  store.getState().addResultToCart({ item: { ...alooA, pricePaise: 3500 }, storeName: 'Shop A' }, 1, {
+    priceChangedSinceShown: true,
+  });
+  assert.equal(harness.getCounts().priceChangePrompts, 1);
+  harness.cancelPrompt();
+
+  // CLEAR_CART always triggers confirm dialog before wiping cart
+  await store.getState().submitTranscript({ transcript: 'cart khali karo', source: 'voice' });
+  assert.equal(harness.getCounts().clearCartPrompts, 1);
+  assert.equal(harness.getCart().items.length, 1);
+  harness.confirmPrompt();
+  assert.equal(harness.getCart().items.length, 0);
+
+  // Notify missing item logs notify_request & flags turn
+  await store.getState().submitTranscript({ transcript: 'avocado chahiye', source: 'voice' });
+  const missTurn = store.getState().timeline[store.getState().timeline.length - 1];
+  assert.equal(missTurn.status, 'no_result');
+  store.getState().notifyMissingItem(missTurn.id, 'avocado');
+  assert.ok(harness.getLogs().some((l) => l.eventType === 'notify_request'));
+  assert.equal(
+    store.getState().timeline[store.getState().timeline.length - 1].results.notifySent,
+    true
+  );
+
+  store.getState().dismissUndoToast();
+});
