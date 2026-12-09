@@ -235,6 +235,29 @@ export interface OrderSummary {
   }[];
 }
 
+export type VoiceLogEventType =
+  | 'search'
+  | 'add_to_cart'
+  | 'correction'
+  | 'zero_result'
+  | 'notify_request';
+
+export interface VoiceQueryLogPayload {
+  spokenText: string;
+  normalizedText?: string;
+  correctedText?: string | null;
+  eventType?: VoiceLogEventType;
+  matchedItemId?: string | null;
+  wasAddedToCart: boolean;
+  clusterId?: string | null;
+  userId?: string | null;
+}
+
+export interface SearchItemsWithAlternativesResponse {
+  items: CatalogueItem[];
+  alternatives: CatalogueItem[];
+}
+
 export interface QualityClaimPayload {
   orderId: string;
   orderItemId: string;

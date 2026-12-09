@@ -10,6 +10,8 @@ import {
   CreateOrderPayload,
   OrderSummary,
   QualityClaimPayload,
+  SearchItemsWithAlternativesResponse,
+  VoiceQueryLogPayload,
 } from './types';
 
 const SUPABASE_BASE_URL =
@@ -485,6 +487,31 @@ export class DusmintApiClient {
     return Array.isArray(res.data) ? res.data : [];
   }
 
+  async searchItemsWithMeta(
+    clusterId: string,
+    query: string,
+    options?: { signal?: AbortSignal; includeAlternatives?: boolean }
+  ): Promise<SearchItemsWithAlternativesResponse> {
+    const trimmed = (query || '').trim();
+    if (!clusterId || !trimmed) return { items: [], alternatives: [] };
+    const res = await this.client.get(`/clusters/${encodeURIComponent(clusterId)}/search`, {
+      params: {
+        q: trimmed,
+        includeAlternatives: options?.includeAlternatives ? 'true' : undefined,
+      },
+      signal: options?.signal,
+      headers: this.currentUserId ? { 'X-Dusmint-User-Id': this.currentUserId } : undefined,
+    });
+    if (Array.isArray(res.data)) {
+      return { items: res.data, alternatives: [] };
+    }
+    const payload = res.data as Partial<SearchItemsWithAlternativesResponse> | null;
+    return {
+      items: Array.isArray(payload?.items) ? payload.items : [],
+      alternatives: Array.isArray(payload?.alternatives) ? payload.alternatives : [],
+    };
+  }
+
   // --- Slots & Ordering ---
   async getDeliverySlots(clusterId: string): Promise<DeliverySlot[]> {
     const res = await this.client.get(`/clusters/${clusterId}/slots`);
@@ -595,14 +622,7 @@ export class DusmintApiClient {
     return res.data;
   }
 
-  async logVoiceQuery(payload: {
-    spokenText: string;
-    normalizedText?: string;
-    matchedItemId?: string | null;
-    wasAddedToCart: boolean;
-    clusterId?: string | null;
-    userId?: string | null;
-  }): Promise<void> {
+  async logVoiceQuery(payload: VoiceQueryLogPayload): Promise<void> {
     try {
       await this.client.post('/voice/logs', payload);
     } catch {

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { dusmintApi } from '../api-client';
-import type { CatalogueItem, VendorShop } from '../api-client/types';
+import type { CatalogueItem, VendorShop, VoiceLogEventType } from '../api-client/types';
 import { DUMMY_PRODUCTS, LOCAL_SHOPS, resolveProductVendor } from '../screens/home/data/homeData';
 import { useAuthStore } from '../state/useAuthStore';
 import { useLocationStore } from '../state/useLocationStore';
@@ -28,7 +28,26 @@ export type { MatchedCatalogItem } from './voicePriceRanking';
 
 const VOICE_USER_KEY_STORAGE = 'dusmint-voice-user-key';
 const MAX_CONTEXTUAL_VOCAB = 40;
+export const DEFAULT_VOICE_SEARCH_TIMEOUT_MS = 4000;
 let cachedAnonUserKey: string | null = null;
+
+export interface DetailedMatchOutcome {
+  matches: MatchedCatalogItem[];
+  alternatives: CatalogueItem[];
+  status: 'ok' | 'timeout' | 'network_error';
+  errorMessage?: string;
+}
+
+function isNetworkOrAbortError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { code?: string; name?: string; message?: string; response?: unknown };
+  if (e.name === 'AbortError' || e.name === 'CanceledError' || e.code === 'ERR_CANCELED') {
+    return true;
+  }
+  if (!e.response) return true;
+  const msg = String(e.message || '').toLowerCase();
+  return msg.includes('timeout') || msg.includes('network');
+}
 
 /**
  * Resolves a stable user identifier for distinct-user voice learning logs.
@@ -125,6 +144,8 @@ export async function loadContextualVocabulary(clusterId?: string): Promise<stri
 export function reportVoiceQueryLog(params: {
   spokenText: string;
   normalizedText?: string;
+  correctedText?: string | null;
+  eventType?: VoiceLogEventType;
   matchedItemId?: string | null;
   wasAddedToCart: boolean;
   clusterId?: string | null;
@@ -142,6 +163,8 @@ export function reportVoiceQueryLog(params: {
       await dusmintApi.logVoiceQuery({
         spokenText: spoken,
         normalizedText: normalized,
+        correctedText: params.correctedText ?? null,
+        eventType: params.eventType ?? 'search',
         matchedItemId: params.matchedItemId ?? null,
         wasAddedToCart: params.wasAddedToCart,
         clusterId: params.clusterId ?? null,
@@ -237,6 +260,120 @@ export async function matchCatalogItemsForParsedQuery(
   }
 
   return rankCatalogItemsForParsedQuery(parsed, candidateItems, vendorMap, LOCAL_SHOPS);
+}
+
+/**
+ * Phase 2 copilot search with 4-second timeout guard, near-match alternatives for NoResultCard,
+ * and cart-shop-first priority without hiding network errors behind dummy products.
+ */
+export async function matchCatalogItemsForParsedQueryDetailed(
+  parsed: ExtractedQuery,
+  options?: {
+    preferVendorId?: string | null;
+    timeoutMs?: number;
+    includeAlternatives?: boolean;
+  }
+): Promise<DetailedMatchOutcome> {
+  if (!parsed.cleanedQuery && parsed.canonicalConcepts.length === 0) {
+    return { matches: [], alternatives: [], status: 'ok' };
+  }
+
+  const clusterId = useLocationStore.getState().currentCluster?.clusterId;
+  const timeoutMs = options?.timeoutMs ?? DEFAULT_VOICE_SEARCH_TIMEOUT_MS;
+  const includeAlternatives = options?.includeAlternatives ?? true;
+
+  if (!clusterId) {
+    const matches = await matchCatalogItemsForParsedQuery(parsed);
+    return { matches, alternatives: [], status: 'ok' };
+  }
+
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    const vendorMap = new Map<string, VendorShop>();
+    const searchTerms = Array.from(
+      new Set([parsed.cleanedQuery, ...parsed.canonicalConcepts].filter(Boolean))
+    );
+
+    const [vendors, ...searchBatches] = await Promise.all([
+      dusmintApi.getVendors(clusterId).catch(() => []),
+      ...searchTerms.slice(0, 3).map((term) =>
+        dusmintApi.searchItemsWithMeta(clusterId, term, {
+          signal: controller.signal,
+          includeAlternatives,
+        })
+      ),
+    ]);
+
+    for (const v of vendors || []) {
+      vendorMap.set(v.id, v);
+    }
+
+    const deduped = new Map<string, CatalogueItem>();
+    const dedupedAlternatives = new Map<string, CatalogueItem>();
+
+    for (const batch of searchBatches) {
+      for (const item of batch.items || []) {
+        deduped.set(item.id, item);
+      }
+      for (const alt of batch.alternatives || []) {
+        if (!deduped.has(alt.id)) {
+          dedupedAlternatives.set(alt.id, alt);
+        }
+      }
+    }
+
+    const candidateItems = Array.from(deduped.values());
+    const matches = rankCatalogItemsForParsedQuery(parsed, candidateItems, vendorMap, LOCAL_SHOPS);
+
+    // If cart already belongs to an active shop, ensure that shop's valid match surfaces cleanly
+    if (options?.preferVendorId) {
+      matches.sort((a, b) => {
+        const aPref = a.item.vendorId === options.preferVendorId ? 1 : 0;
+        const bPref = b.item.vendorId === options.preferVendorId ? 1 : 0;
+        if (aPref !== bPref && Math.abs(b.matchScore - a.matchScore) < 3.0) {
+          return bPref - aPref;
+        }
+        return b.matchScore - a.matchScore;
+      });
+    }
+
+    return {
+      matches,
+      alternatives: matches.length === 0 ? Array.from(dedupedAlternatives.values()).slice(0, 3) : [],
+      status: 'ok',
+    };
+  } catch (err) {
+    if (timedOut) {
+      return {
+        matches: [],
+        alternatives: [],
+        status: 'timeout',
+        errorMessage: 'Slow internet connection. Please retry.',
+      };
+    }
+    if (isNetworkOrAbortError(err)) {
+      return {
+        matches: [],
+        alternatives: [],
+        status: 'network_error',
+        errorMessage: 'Network request failed. Check your connection and retry.',
+      };
+    }
+    return {
+      matches: [],
+      alternatives: [],
+      status: 'network_error',
+      errorMessage: 'Could not reach nearby stores right now.',
+    };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
