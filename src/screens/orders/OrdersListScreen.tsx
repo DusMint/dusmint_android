@@ -31,6 +31,9 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedReceiptOrder, setSelectedReceiptOrder] = useState<PlacedOrder | null>(null);
   const [receiptModalVisible, setReceiptModalVisible] = useState(false);
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'price_high' | 'price_low'>('newest');
+  const [filterCat, setFilterCat] = useState<string>('all');
+  const [activeMenu, setActiveMenu] = useState<'sort' | 'filter' | null>(null);
 
   // Read orders from Zustand store (ensures newly placed orders appear instantly!)
   const storeOrders = useOrderStore((s) => s.orders);
@@ -121,11 +124,34 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
     loadOrders();
   }, [loadOrders]);
 
-  const activeOrders = storeOrders.filter(
-    (o) => o.status !== 'delivered' && o.status !== 'cancelled'
+  const applySortAndFilter = (list: PlacedOrder[]) => {
+    const filtered =
+      filterCat === 'all'
+        ? list
+        : list.filter((o) => {
+            const text = `${o.storeName} ${o.items.map((i) => i.name).join(' ')}`.toLowerCase();
+            if (filterCat === 'veg_fruits') return /veg|fruit|tomato|onion|potato|apple|banana|sabzi|mandi/.test(text);
+            if (filterCat === 'general') return /atta|rice|oil|snack|drink|tea|kirana|traders|general/.test(text);
+            if (filterCat === 'dairy') return /milk|paneer|curd|butter|cheese|ghee|dairy/.test(text);
+            if (filterCat === 'meat') return /chicken|mutton|fish|egg|meat/.test(text);
+            if (filterCat === 'restaurant') return /restaurant|biryani|pizza|burger|meal|kitchen/.test(text);
+            if (filterCat === 'medical') return /medical|pharma|med|tablet|syrup/.test(text);
+            return true;
+          });
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'oldest') return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      if (sortBy === 'price_high') return b.totalRupees - a.totalRupees;
+      if (sortBy === 'price_low') return a.totalRupees - b.totalRupees;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  };
+
+  const activeOrders = applySortAndFilter(
+    storeOrders.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled')
   );
-  const pastOrders = storeOrders.filter(
-    (o) => o.status === 'delivered' || o.status === 'cancelled'
+  const pastOrders = applySortAndFilter(
+    storeOrders.filter((o) => o.status === 'delivered' || o.status === 'cancelled')
   );
 
   const handleTrackOrder = (order: PlacedOrder) => {
@@ -257,100 +283,162 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
+        {/* 1.5 Sort & Filter Bar */}
+        {storeOrders.length > 0 && (
+          <View style={styles.controlsWrap}>
+            <View style={styles.controlsRow}>
+              <TouchableOpacity
+                style={[styles.controlPill, activeMenu === 'sort' && styles.controlPillActive]}
+                onPress={() => setActiveMenu(activeMenu === 'sort' ? null : 'sort')}
+                activeOpacity={0.75}
+              >
+                <Ionicons name="swap-vertical" size={14} color={activeMenu === 'sort' ? '#047A36' : '#0F172A'} />
+                <Text style={[styles.controlPillText, activeMenu === 'sort' && styles.controlPillTextActive]}>
+                  Sort
+                </Text>
+                <Ionicons name="chevron-down" size={13} color={activeMenu === 'sort' ? '#047A36' : '#64748B'} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.controlPill,
+                  (activeMenu === 'filter' || filterCat !== 'all') && styles.controlPillActive,
+                ]}
+                onPress={() => setActiveMenu(activeMenu === 'filter' ? null : 'filter')}
+                activeOpacity={0.75}
+              >
+                <Ionicons
+                  name="options-outline"
+                  size={14}
+                  color={activeMenu === 'filter' || filterCat !== 'all' ? '#047A36' : '#0F172A'}
+                />
+                <Text
+                  style={[
+                    styles.controlPillText,
+                    (activeMenu === 'filter' || filterCat !== 'all') && styles.controlPillTextActive,
+                  ]}
+                >
+                  Filter{filterCat !== 'all' ? ' • 1' : ''}
+                </Text>
+                <Ionicons
+                  name="chevron-down"
+                  size={13}
+                  color={activeMenu === 'filter' || filterCat !== 'all' ? '#047A36' : '#64748B'}
+                />
+              </TouchableOpacity>
+            </View>
+
+            {activeMenu === 'sort' && (
+              <View style={styles.menuChipsRow}>
+                {[
+                  { id: 'newest', label: 'Newest First' },
+                  { id: 'oldest', label: 'Oldest First' },
+                  { id: 'price_high', label: 'Price: High to Low' },
+                  { id: 'price_low', label: 'Price: Low to High' },
+                ].map((opt) => (
+                  <TouchableOpacity
+                    key={opt.id}
+                    style={[styles.chipOption, sortBy === opt.id && styles.chipOptionActive]}
+                    onPress={() => {
+                      setSortBy(opt.id as any);
+                      setActiveMenu(null);
+                    }}
+                  >
+                    <Text style={[styles.chipOptionText, sortBy === opt.id && styles.chipOptionTextActive]}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+
+            {activeMenu === 'filter' && (
+              <View style={styles.menuChipsRow}>
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'veg_fruits', label: 'Veg & Fruits' },
+                  { id: 'general', label: 'General' },
+                  { id: 'dairy', label: 'Dairy' },
+                  { id: 'meat', label: 'Meat' },
+                  { id: 'restaurant', label: 'Restaurant' },
+                  { id: 'medical', label: 'Medical' },
+                ].map((opt) => (
+                  <TouchableOpacity
+                    key={opt.id}
+                    style={[styles.chipOption, filterCat === opt.id && styles.chipOptionActive]}
+                    onPress={() => {
+                      setFilterCat(opt.id);
+                      setActiveMenu(null);
+                    }}
+                  >
+                    <Text style={[styles.chipOptionText, filterCat === opt.id && styles.chipOptionTextActive]}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+          </View>
+        )}
+
         {/* 2. Active Orders Section */}
         {activeOrders.length > 0 && (
           <View style={styles.sectionContainer}>
-            <View style={styles.sectionHeaderRow}>
-              <View style={styles.livePulseDot} />
-              <Text style={styles.sectionTitle}>
-                ACTIVE DELIVERIES ({activeOrders.length})
-              </Text>
-            </View>
-
             {activeOrders.map((order) => {
-              const visibleThumbs = order.items.slice(0, 3);
-              const extraCount = order.items.length - visibleThumbs.length;
+              const orderedDateStr = new Date(order.createdAt).toLocaleDateString('en-IN', {
+                day: 'numeric',
+                month: 'short',
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true,
+              });
 
               return (
                 <View key={order.id} style={styles.activeCard}>
-                  {/* Store Name & ETA Pill */}
+                  {/* Store Name */}
                   <View style={styles.activeCardTopRow}>
                     <TouchableOpacity
                       style={styles.storeRow}
                       onPress={() => handleStorePress(order)}
                       activeOpacity={0.7}
                     >
-                      <View style={styles.storeIconCircle}>
-                        <Ionicons name="storefront" size={16} color="#0F172A" />
-                      </View>
-                      <View style={{ flex: 1, marginLeft: 8 }}>
+                      <View style={{ flex: 1 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                           <Text style={styles.activeStoreName} numberOfLines={1}>
                             {order.storeName}
                           </Text>
-                          <Ionicons name="chevron-forward" size={13} color="#0F172A" style={{ marginLeft: 3 }} />
+                          <Ionicons name="chevron-forward" size={14} color="#0F172A" style={{ marginLeft: 3 }} />
                         </View>
                         <Text style={styles.activeOrderCode}>
-                          Order #{order.orderCode} &bull; Placed Today
+                          Order #{order.orderCode}
                         </Text>
                       </View>
                     </TouchableOpacity>
-
-                    <View style={styles.activeEtaBadge}>
-                      <Text style={styles.activeEtaText}>9 mins</Text>
-                    </View>
                   </View>
 
-                  {/* Overlapping Item Avatars + Product Summary */}
+                  {/* Clean Product Summary (No cart icons) */}
                   <View style={styles.itemsPreviewRow}>
-                    <View style={styles.avatarStack}>
-                      {visibleThumbs.map((item, idx) => (
-                        <View
-                          key={item.id || idx}
-                          style={[
-                            styles.avatarWrap,
-                            { marginLeft: idx === 0 ? 0 : -10, zIndex: 10 - idx },
-                          ]}
-                        >
-                          {item.imageUrl ? (
-                            <Image source={{ uri: item.imageUrl }} style={styles.avatarImg} />
-                          ) : (
-                            <View style={styles.avatarFallback}>
-                              <Ionicons name="cart" size={14} color="#6B7280" />
-                            </View>
-                          )}
-                        </View>
-                      ))}
-                      {extraCount > 0 && (
-                        <View style={[styles.avatarWrap, styles.extraBadgeWrap, { marginLeft: -10, zIndex: 1 }]}>
-                          <Text style={styles.extraBadgeText}>+{extraCount}</Text>
-                        </View>
-                      )}
-                    </View>
-
                     <View style={styles.itemNamesCol}>
                       <Text style={styles.itemNamesText} numberOfLines={1}>
                         {order.items.map((i) => i.name).join(', ')}
                       </Text>
                       <Text style={styles.itemCountPrice}>
-                        {order.itemCount} items &bull; <Text style={{ color: '#111827', fontFamily: 'PlusJakartaSans-Medium' }}>₹{order.totalRupees}</Text> (Paid)
+                        {order.itemCount} items &bull; <Text style={{ color: '#0F172A', fontFamily: 'PlusJakartaSans-SemiBold' }}>₹{order.totalRupees}</Text> (Paid)
                       </Text>
                     </View>
                   </View>
 
-                  {/* Calm Delivery OTP & Track Row */}
+                  {/* Date/Time & Primary Green Track Order Button */}
                   <View style={styles.activeFooterRow}>
-                    <Text style={styles.activeOtpTitle}>
-                      OTP <Text style={styles.otpValueDigits}>{order.deliveryOtp || '4291'}</Text>
-                    </Text>
+                    <Text style={styles.activeOtpTitle}>{orderedDateStr}</Text>
 
                     <TouchableOpacity
                       style={styles.trackLiveBtn}
                       onPress={() => handleTrackOrder(order)}
-                      activeOpacity={0.8}
+                      activeOpacity={0.85}
                     >
                       <Text style={styles.trackLiveBtnText}>Track Order</Text>
-                      <Ionicons name="arrow-forward" size={14} color="#047A36" style={{ marginLeft: 4 }} />
+                      <Ionicons name="arrow-forward" size={14} color="#FFFFFF" style={{ marginLeft: 5 }} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -695,21 +783,77 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     letterSpacing: 1.5,
   },
+  controlsWrap: {
+    marginBottom: 14,
+  },
+  controlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  controlPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  controlPillActive: {
+    backgroundColor: '#F0FDF4',
+    borderColor: '#BBF7D0',
+  },
+  controlPillText: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 12.5,
+    color: '#0F172A',
+  },
+  controlPillTextActive: {
+    color: '#047A36',
+  },
+  menuChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 10,
+  },
+  chipOption: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  chipOptionActive: {
+    backgroundColor: '#047A36',
+    borderColor: '#047A36',
+  },
+  chipOptionText: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 12,
+    color: '#334155',
+  },
+  chipOptionTextActive: {
+    color: '#FFFFFF',
+    fontFamily: 'PlusJakartaSans-SemiBold',
+  },
   trackLiveBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F0FDF4',
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    backgroundColor: '#047A36',
+    borderRadius: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
   },
   trackLiveBtnText: {
-    fontFamily: 'PlusJakartaSans-SemiBold',
-    fontSize: 12.5,
-    color: '#047A36',
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 13,
+    color: '#FFFFFF',
   },
   pastCard: {
     backgroundColor: '#FFFFFF',

@@ -9,6 +9,8 @@ import {
   TouchableWithoutFeedback,
   Alert,
   Share,
+  Animated,
+  Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { PlacedOrder } from '../../../state/useOrderStore';
@@ -27,6 +29,28 @@ export const OrderReceiptModal: React.FC<Props> = ({
   order,
   onReorder,
 }) => {
+  const sheetHeight = Dimensions.get('window').height * 0.88;
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const sheetTranslateY = useRef(new Animated.Value(sheetHeight)).current;
+
+  useEffect(() => {
+    if (visible) {
+      backdropOpacity.setValue(0);
+      sheetTranslateY.setValue(sheetHeight);
+      Animated.parallel([
+        Animated.timing(backdropOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+        Animated.spring(sheetTranslateY, { toValue: 0, useNativeDriver: true, tension: 65, friction: 11 }),
+      ]).start();
+    }
+  }, [visible, sheetHeight, backdropOpacity, sheetTranslateY]);
+
+  const handleClose = () => {
+    Animated.parallel([
+      Animated.timing(backdropOpacity, { toValue: 0, duration: 180, useNativeDriver: true }),
+      Animated.timing(sheetTranslateY, { toValue: sheetHeight, duration: 220, useNativeDriver: true }),
+    ]).start(() => onClose());
+  };
+
   if (!order) return null;
 
   const orderDate = new Date(order.createdAt);
@@ -77,13 +101,19 @@ export const OrderReceiptModal: React.FC<Props> = ({
     <Modal
       visible={visible}
       transparent={true}
-      animationType="slide"
-      onRequestClose={onClose}
+      animationType="none"
+      statusBarTranslucent
+      onRequestClose={handleClose}
+
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.backdrop}>
-          <TouchableWithoutFeedback>
-            <View style={styles.sheetContainer}>
+      <View style={styles.overlay}>
+        <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
+          <TouchableWithoutFeedback onPress={handleClose}>
+            <View style={StyleSheet.absoluteFill} />
+          </TouchableWithoutFeedback>
+        </Animated.View>
+        <Animated.View style={[styles.sheetContainer, { transform: [{ translateY: sheetTranslateY }] }]}>
+
               {/* Drag Handle Indicator */}
               <View style={styles.dragHandleBox}>
                 <View style={styles.dragHandle} />
@@ -326,19 +356,22 @@ export const OrderReceiptModal: React.FC<Props> = ({
 
                 <View style={{ height: 20 }} />
               </ScrollView>
-            </View>
-          </TouchableWithoutFeedback>
+        </Animated.View>
         </View>
-      </TouchableWithoutFeedback>
+
     </Modal>
   );
 };
 
 const styles = StyleSheet.create({
-  backdrop: {
+  overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
     justifyContent: 'flex-end',
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+
   },
   sheetContainer: {
     backgroundColor: '#F8FAFC',
