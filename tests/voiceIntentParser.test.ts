@@ -4,6 +4,7 @@ import {
   normalizeIntentTranscript,
   parseVoiceIntent,
 } from '../src/services/voiceIntentParser.ts';
+import { formatTranscriptToRomanDisplay } from '../src/services/voiceQueryParser.ts';
 
 test('parses SHOW_CART commands across Hinglish, English, and Devanagari', () => {
   for (const phrase of [
@@ -149,4 +150,11 @@ test('rejects short or noise-only transcripts cleanly', () => {
     assert.equal(res.isNoiseOrEmpty, true, `Expected noise rejection for "${noise}"`);
   }
   assert.ok(normalizeIntentTranscript('कार्ट दिखाओ').includes('cart'));
+});
+
+test('formats Devanagari speech transcripts into Roman Hinglish display text while leaving English untouched', () => {
+  assert.equal(formatTranscriptToRomanDisplay('1 किलो आलू'), '1 kg aloo');
+  assert.equal(formatTranscriptToRomanDisplay('१ किलो टमाटर'), '1 kg tamatar');
+  assert.equal(formatTranscriptToRomanDisplay('इसको 3 कर दो'), 'isko 3 kar do');
+  assert.equal(formatTranscriptToRomanDisplay('Tamatar 1 kg'), 'Tamatar 1 kg');
 });

@@ -17,6 +17,7 @@ import {
 import {
   calculateSimilarity,
   type ExtractedQuery,
+  formatTranscriptToRomanDisplay,
   MULTILINGUAL_SYNONYMS,
   normalizeUtteranceText,
   parsePackSize,
@@ -264,7 +265,8 @@ const MIN_VOICE_CONFIDENCE = 0.55;
 const UNDO_TOAST_DURATION_MS = 5000;
 
 export function tokenizeTranscriptForPills(transcript: string): VoiceToken[] {
-  return transcript
+  const displayReady = formatTranscriptToRomanDisplay(transcript);
+  return displayReady
     .trim()
     .split(/\s+/)
     .filter(Boolean)
@@ -1157,7 +1159,7 @@ export function createVoiceAssistantStore(
       },
 
       setPartialTranscript: (text) => {
-        set({ partialTranscript: text });
+        set({ partialTranscript: formatTranscriptToRomanDisplay(text) });
       },
 
       submitTranscript: async ({ transcript, confidence = -1, source = 'voice' }) => {

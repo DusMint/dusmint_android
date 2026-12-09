@@ -251,6 +251,204 @@ const UNIT_ALIASES: Record<string, { canonical: string; baseUnit: BaseMeasureUni
 const BREAD_CONTEXT_WORDS = new Set(['bread', 'laadi', 'ladi', 'bun', 'bhaji', 'vada', 'butter', 'misal']);
 const VERB_BEFORE_DO = new Set(['de', 'bhej', 'la', 'kar', 'send', 'give', 'rakh', 'dal', 'daal']);
 
+const DEVANAGARI_ROMAN_WORDS: Record<string, string> = {
+  किलोग्राम: 'kg',
+  किलो: 'kg',
+  ग्राम: 'g',
+  मिलीलीटर: 'ml',
+  मिली: 'ml',
+  लीटर: 'litre',
+  लिटर: 'litre',
+  पैकेट: 'packet',
+  पैकिट: 'packet',
+  पीस: 'pc',
+  नग: 'pc',
+  दर्जन: 'dozen',
+  आधा: 'aadha',
+  आधी: 'aadha',
+  पाव: 'paav',
+  पांव: 'paav',
+  डेढ़: 'dedh',
+  डेढ: 'dedh',
+  ढाई: 'dhai',
+  अढ़ाई: 'dhai',
+  सवा: 'sava',
+  पौने: 'paune',
+  साढ़े: 'sadhe',
+  साढे: 'sadhe',
+  एक: 'ek',
+  दो: 'do',
+  तीन: 'teen',
+  चार: 'char',
+  पांच: 'paanch',
+  पाँच: 'paanch',
+  छह: 'chhe',
+  छे: 'chhe',
+  सात: 'saat',
+  आठ: 'aath',
+  नौ: 'nau',
+  दस: 'das',
+  और: 'aur',
+  तथा: 'aur',
+  चाहिए: 'chahiye',
+  देदो: 'de do',
+  दे: 'de',
+  कार्ट: 'cart',
+  दिखाओ: 'dikhao',
+  दिखाइए: 'dikhao',
+  खोलो: 'kholo',
+  खोलिए: 'kholo',
+  खाली: 'khali',
+  साफ़: 'saaf',
+  साफ: 'saaf',
+  करो: 'karo',
+  करिए: 'karo',
+  कर: 'kar',
+  हटाओ: 'hatao',
+  हटा: 'hata',
+  निकालो: 'nikalo',
+  निकाल: 'nikal',
+  वापस: 'wapas',
+  इसको: 'isko',
+  इसे: 'ise',
+  यह: 'ye',
+  ये: 'ye',
+  डालो: 'daalo',
+  डाल: 'dal',
+  भी: 'bhi',
+  सब: 'sab',
+  मेरा: 'mera',
+  से: 'se',
+  को: 'ko',
+  आलू: 'aloo',
+};
+
+const DEVANAGARI_SYNONYM_MAP: Record<string, string> = (() => {
+  const map: Record<string, string> = {};
+  for (const [concept, variants] of Object.entries(MULTILINGUAL_SYNONYMS)) {
+    const romanLabel = variants.find((v) => /^[a-z0-9\s-]+$/i.test(v)) || concept;
+    for (const variant of variants) {
+      if (/[\u0900-\u097F]/.test(variant) && !variant.includes(' ')) {
+        map[variant] = romanLabel;
+      }
+    }
+  }
+  return map;
+})();
+
+const DEVA_INDEP_VOWELS: Record<string, string> = {
+  अ: 'a', आ: 'aa', इ: 'i', ई: 'ee', उ: 'u', ऊ: 'oo', ऋ: 'ri',
+  ए: 'e', ऐ: 'ai', ओ: 'o', औ: 'au',
+};
+
+const DEVA_MATRAS: Record<string, string> = {
+  'ा': 'a', 'ि': 'i', 'ी': 'ee', 'ु': 'u', 'ू': 'oo',
+  'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ृ': 'ri',
+};
+
+const DEVA_CONSONANTS: Record<string, string> = {
+  क: 'k', ख: 'kh', ग: 'g', घ: 'gh', ङ: 'n',
+  च: 'ch', छ: 'chh', ज: 'j', झ: 'jh', ञ: 'n',
+  ट: 't', ठ: 'th', ड: 'd', ढ: 'dh', ण: 'n',
+  त: 't', थ: 'th', द: 'd', ध: 'dh', न: 'n',
+  प: 'p', फ: 'ph', ब: 'b', भ: 'bh', म: 'm',
+  य: 'y', र: 'r', ल: 'l', व: 'v',
+  श: 'sh', ष: 'sh', स: 's', ह: 'h',
+  क़: 'q', ख़: 'kh', ग़: 'gh', ज़: 'z', ड़: 'r', ढ़: 'rh', फ़: 'f', य़: 'y',
+  ळ: 'l',
+};
+
+function transliterateDevanagariWord(word: string): string {
+  const chars = Array.from(word);
+  let out = '';
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    const next = chars[i + 1];
+
+    if (next === '़') {
+      const combined = `${ch}़`;
+      if (DEVA_CONSONANTS[combined]) {
+        const mapped = DEVA_CONSONANTS[combined];
+        out += mapped;
+        i += 1;
+        const afterNukta = chars[i + 1];
+        if (afterNukta && DEVA_MATRAS[afterNukta]) {
+          out += DEVA_MATRAS[afterNukta];
+          i += 1;
+        } else if (afterNukta === '्') {
+          i += 1;
+        } else if (afterNukta && DEVA_CONSONANTS[afterNukta] && i + 1 < chars.length - 1) {
+          out += 'a';
+        }
+        continue;
+      }
+    }
+
+    if (DEVA_INDEP_VOWELS[ch]) {
+      out += DEVA_INDEP_VOWELS[ch];
+      continue;
+    }
+    if (DEVA_MATRAS[ch]) {
+      out += DEVA_MATRAS[ch];
+      continue;
+    }
+    if (ch === 'ं' || ch === 'ँ') {
+      out += 'n';
+      continue;
+    }
+    if (ch === 'ः') {
+      out += 'h';
+      continue;
+    }
+    if (ch === '्' || ch === '़') {
+      continue;
+    }
+    if (DEVA_CONSONANTS[ch]) {
+      out += DEVA_CONSONANTS[ch];
+      if (next && DEVA_MATRAS[next]) {
+        out += DEVA_MATRAS[next];
+        i += 1;
+      } else if (next === '्') {
+        i += 1;
+      } else if (next && (DEVA_CONSONANTS[next] || next === 'ं' || next === 'ँ')) {
+        out += 'a';
+      }
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+/**
+ * Formats transcripts containing Devanagari into readable Roman/English words for display
+ * and keyboard-friendly word-pill editing, while keeping pure English/Roman text untouched.
+ */
+export function formatTranscriptToRomanDisplay(input: string): string {
+  const trimmed = (input || '').trim();
+  if (!trimmed || !/[\u0900-\u097F]/.test(trimmed)) {
+    return trimmed;
+  }
+
+  const withLatinDigits = trimmed.replace(/[०-९]/g, (ch) => DEVANAGARI_DIGITS[ch] ?? ch);
+  return withLatinDigits
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((tok) => {
+      if (!/[\u0900-\u097F]/.test(tok)) return tok;
+      const stripped = tok.replace(/[.,!?]+$/g, '');
+      const trailingPunct = tok.slice(stripped.length);
+      const mapped =
+        DEVANAGARI_ROMAN_WORDS[stripped] ||
+        DEVANAGARI_SYNONYM_MAP[stripped] ||
+        transliterateDevanagariWord(stripped);
+      return `${mapped}${trailingPunct}`;
+    })
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /**
  * Normalizes Devanagari digits/words into ASCII & Hinglish equivalents while keeping
  * Devanagari food names intact for direct name_hi matching.

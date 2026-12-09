@@ -276,7 +276,7 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
     if (code === 'language-not-supported' && !retriedLocaleRef.current) {
       retriedLocaleRef.current = true;
       startSpeechRecognition({
-        lang: 'en-IN',
+        lang: 'hi-IN',
         interimResults: true,
         continuous: false,
         contextualStrings: contextualStringsRef.current,
@@ -349,7 +349,7 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
       setMicVolume(null);
       setPartialTranscript('');
       const started = startSpeechRecognition({
-        lang: 'hi-IN',
+        lang: 'en-IN',
         interimResults: true,
         continuous: false,
         contextualStrings: contextualStringsRef.current,
@@ -712,22 +712,25 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
             )}
 
             {/* View Cart CTA in Timeline after adding items */}
-            {timeline.length > 0 && cartItems.length > 0 && (
-              <TouchableOpacity
-                style={styles.viewCartTimelineBtn}
-                onPress={() => navigation.navigate('Cart')}
-                activeOpacity={0.85}
-              >
-                <View style={styles.viewCartLeft}>
-                  <Ionicons name="cart" size={18} color="#FFFFFF" />
-                  <Text style={styles.viewCartText}>
-                    View Cart ({cartItems.reduce((sum, ci) => sum + ci.quantity, 0)} items) • ₹
-                    {Math.round(cartTotalPaise / 100)}
-                  </Text>
-                </View>
-                <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
-              </TouchableOpacity>
-            )}
+            {timeline.length > 0 && cartItems.length > 0 && (() => {
+              const totalCount = cartItems.reduce((sum, ci) => sum + ci.quantity, 0);
+              return (
+                <TouchableOpacity
+                  style={styles.viewCartTimelineBtn}
+                  onPress={() => navigation.navigate('Cart')}
+                  activeOpacity={0.85}
+                >
+                  <View style={styles.viewCartLeft}>
+                    <Ionicons name="cart" size={18} color="#FFFFFF" />
+                    <Text style={styles.viewCartText}>
+                      View Cart ({totalCount} {totalCount === 1 ? 'item' : 'items'}) • ₹
+                      {Math.round(cartTotalPaise / 100)}
+                    </Text>
+                  </View>
+                  <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+                </TouchableOpacity>
+              );
+            })()}
 
             <View style={{ height: 110 }} />
           </ScrollView>
