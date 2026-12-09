@@ -6,21 +6,21 @@ import {
   rankShopBaskets,
   resolveRequestedPackUnits,
   type ShopBasketOption,
-} from './shopBasketRanker';
-import { parseVoiceIntent, type VoiceIntentType } from './voiceIntentParser';
+} from '../services/shopBasketRanker';
+import { parseVoiceIntent, type VoiceIntentType } from '../services/voiceIntentParser';
 import {
   buildPriceComparisonFromMatches,
   type MatchedCatalogItem,
   type PriceComparisonResult,
   type StorePriceOption,
-} from './voicePriceRanking';
+} from '../services/voicePriceRanking';
 import {
   calculateSimilarity,
   type ExtractedQuery,
   MULTILINGUAL_SYNONYMS,
   normalizeUtteranceText,
   parsePackSize,
-} from './voiceQueryParser';
+} from '../services/voiceQueryParser';
 
 export type VoiceAssistantStatus =
   | 'idle'
@@ -1351,7 +1351,9 @@ export function createVoiceAssistantStore(
             newPriceRupees: Math.round(item.pricePaise / 100),
             onConfirm: () => {
               get().transitionTo('showingResults');
-              executeAdd();
+              if (executeAdd()) {
+                get().transitionTo('idle');
+              }
             },
             onCancel: () => {
               get().transitionTo('showingResults');
@@ -1367,7 +1369,9 @@ export function createVoiceAssistantStore(
             quantity: qty,
             onConfirm: () => {
               get().transitionTo('showingResults');
-              executeAdd();
+              if (executeAdd()) {
+                get().transitionTo('idle');
+              }
             },
             onCancel: () => {
               get().transitionTo('showingResults');

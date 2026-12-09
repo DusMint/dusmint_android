@@ -1,17 +1,18 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
+  ActivityIndicator,
+  Alert,
+  Animated,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
   TouchableOpacity,
-  Platform,
-  Animated,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Keyboard,
-  Alert,
+  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -20,28 +21,30 @@ import { RootStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../state/useAuthStore';
 import { useCartStore } from '../../state/useCartStore';
 import { useLocationStore } from '../../state/useLocationStore';
-import { AppTypography, AppTextColors } from '../../ui/theme/appTypography';
-import { FeedDealsCarousel } from './widgets/FeedDealsCarousel';
-import { FeedFloatingInputBar } from './widgets/FeedFloatingInputBar';
-import { AudioWaveformVisualizer } from './widgets/AudioWaveformVisualizer';
-import { PriceComparisonCard } from './widgets/PriceComparisonCard';
 import {
-  comparePricesForUtterance,
-  type PriceComparisonResult,
-} from '../../services/voicePriceComparator';
+  registerVoiceCartNavigator,
+  useVoiceAssistantStore,
+  type VoiceTurn,
+} from '../../state/useVoiceAssistantStore';
+import { AppTextColors, AppTypography } from '../../ui/theme/appTypography';
+import { subscribeVendorInventory } from '../../services/realtimeInventory';
+import { loadContextualVocabulary } from '../../services/voiceCatalogMatcher';
 import {
-  loadContextualVocabulary,
-  reportVoiceQueryLog,
-} from '../../services/voiceCatalogMatcher';
-import {
-  isSpeechRecognitionSupported,
   isRecognitionAvailable,
+  isSpeechRecognitionSupported,
   requestSpeechPermissions,
   startSpeechRecognition,
   stopSpeechRecognition,
   useSafeSpeechEvent,
 } from '../../services/safeSpeechService';
-import { triggerSubtleHaptic } from '../../utils/cartConflictPrompt';
+import { AudioWaveformVisualizer } from './widgets/AudioWaveformVisualizer';
+import { DisambiguationStrip } from './widgets/DisambiguationStrip';
+import { FeedDealsCarousel } from './widgets/FeedDealsCarousel';
+import { FeedFloatingInputBar } from './widgets/FeedFloatingInputBar';
+import { NoResultCard } from './widgets/NoResultCard';
+import { ShopBasketCard } from './widgets/ShopBasketCard';
+import { SingleItemResultCard } from './widgets/SingleItemResultCard';
+import { VoiceUserBubble } from './widgets/VoiceUserBubble';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SmartFeed'>;
 
@@ -60,28 +63,55 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
   const activeClusterId = useLocationStore((s) => s.currentCluster?.clusterId);
   const userName = user?.fullName ? user.fullName.split(' ')[0] : 'Shopper';
 
+  // Cart state
+  const cartItems = useCartStore((s) => s.items);
+  const cartVendorId = useCartStore((s) => s.currentVendorId);
+  const cartVendorName = useCartStore((s) => s.currentVendorName);
+  const cartTotalPaise = useCartStore((s) => s.getTotalPaise());
+  const cartInventoryAlerts = useCartStore((s) => s.cartInventoryAlerts);
+  const dismissInventoryAlert = useCartStore((s) => s.dismissInventoryAlert);
+
+  // Voice copilot store (non-persisted)
+  const assistantStatus = useVoiceAssistantStore((s) => s.status);
+  const timeline = useVoiceAssistantStore((s) => s.timeline);
+  const partialTranscript = useVoiceAssistantStore((s) => s.partialTranscript);
+  const undoToast = useVoiceAssistantStore((s) => s.undoToast);
+  const startListeningState = useVoiceAssistantStore((s) => s.startListening);
+  const cancelListeningState = useVoiceAssistantStore((s) => s.cancelListening);
+  const setPartialTranscript = useVoiceAssistantStore((s) => s.setPartialTranscript);
+  const submitTranscript = useVoiceAssistantStore((s) => s.submitTranscript);
+  const replaceToken = useVoiceAssistantStore((s) => s.replaceToken);
+  const retryTurn = useVoiceAssistantStore((s) => s.retryTurn);
+  const selectDisambiguationOption = useVoiceAssistantStore(
+    (s) => s.selectDisambiguationOption
+  );
+  const addResultToCart = useVoiceAssistantStore((s) => s.addResultToCart);
+  const addBasketShopToCart = useVoiceAssistantStore((s) => s.addBasketShopToCart);
+  const notifyMissingItem = useVoiceAssistantStore((s) => s.notifyMissingItem);
+  const undoLast = useVoiceAssistantStore((s) => s.undoLast);
+  const resetConversation = useVoiceAssistantStore((s) => s.resetConversation);
+  const applyInventoryEvent = useVoiceAssistantStore((s) => s.applyInventoryEvent);
+
   // Screen phase: 'greeting' -> 'feed'
   const [phase, setPhase] = useState<'greeting' | 'feed'>('greeting');
   const greetingFadeAnim = useRef(new Animated.Value(1)).current;
   const feedFadeAnim = useRef(new Animated.Value(0)).current;
 
-  // Search & Voice States
   const [inputText, setInputText] = useState('');
-  const [isListening, setIsListening] = useState(false);
   const [micVolume, setMicVolume] = useState<number | null>(null);
-  const [speechTranscript, setSpeechTranscript] = useState('');
-  const [isSearching, setIsSearching] = useState(false);
-  const [comparisonResults, setComparisonResults] = useState<PriceComparisonResult[]>([]);
-  const [unmatchedQueries, setUnmatchedQueries] = useState<string[]>([]);
-  const [undoToast, setUndoToast] = useState<{ previousShopName: string; newShopName: string } | null>(null);
+  const isListening = assistantStatus === 'listening';
 
   const scrollRef = useRef<ScrollView>(null);
-  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inputRef = useRef<TextInput | null>(null);
   const hasAutoStartedRef = useRef(false);
   const retriedLocaleRef = useRef(false);
   const handledFinalRef = useRef(false);
   const contextualStringsRef = useRef<string[]>([]);
-  const lastQuerySourceRef = useRef<'voice' | 'text' | 'chip'>('text');
+
+  useEffect(() => {
+    registerVoiceCartNavigator(() => navigation.navigate('Cart'));
+    return () => registerVoiceCartNavigator(null);
+  }, [navigation]);
 
   useEffect(() => {
     let active = true;
@@ -97,122 +127,119 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
     };
   }, [activeClusterId]);
 
-  const showUndoToast = useCallback(
-    (info: { previousShopName: string; newShopName: string }) => {
-      if (undoTimerRef.current) {
-        clearTimeout(undoTimerRef.current);
-      }
-      setUndoToast(info);
-      undoTimerRef.current = setTimeout(() => {
-        setUndoToast(null);
-      }, 5000);
-    },
-    []
-  );
-
-  const handleUndoCartSwitch = () => {
-    if (undoTimerRef.current) {
-      clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = null;
-    }
-    const restored = useCartStore.getState().undoCartReplace();
-    if (restored) {
-      triggerSubtleHaptic(12);
-    }
-    setUndoToast(null);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (undoTimerRef.current) {
-        clearTimeout(undoTimerRef.current);
-      }
-    };
+  const focusTextFallback = useCallback(() => {
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 180);
   }, []);
 
-  // Transition from greeting to feed
   const transitionToFeed = useCallback(() => {
     if (phase === 'feed') return;
     Animated.timing(greetingFadeAnim, {
       toValue: 0,
-      duration: 350,
+      duration: 320,
       useNativeDriver: true,
     }).start(() => {
       setPhase('feed');
       Animated.timing(feedFadeAnim, {
         toValue: 1,
-        duration: 350,
+        duration: 320,
         useNativeDriver: true,
       }).start();
     });
   }, [phase, greetingFadeAnim, feedFadeAnim]);
 
-  // Initial greeting auto-transition after 1.4s (run once on mount)
+  // Initial greeting transition
   useEffect(() => {
     const timer = setTimeout(() => {
       transitionToFeed();
       if (route?.params?.autoStartVoice && !hasAutoStartedRef.current) {
         hasAutoStartedRef.current = true;
-        startVoiceRecognition();
+        void startVoiceRecognition();
       }
     }, 1400);
     return () => clearTimeout(timer);
   }, []);
 
-  // Execute Price Comparison Search (supports single or multi-item utterances)
-  const handlePerformSearch = async (
-    queryToSearch: string,
-    source: 'voice' | 'text' | 'chip' = 'text'
-  ) => {
-    const query = queryToSearch.trim();
-    if (!query) return;
+  // Auto-scroll timeline to newest turn or status update
+  const lastTurnStatus = timeline[timeline.length - 1]?.status;
+  useEffect(() => {
+    if (timeline.length > 0 || isListening) {
+      const t = setTimeout(() => {
+        scrollRef.current?.scrollToEnd({ animated: true });
+      }, 150);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [timeline.length, lastTurnStatus, isListening]);
 
-    lastQuerySourceRef.current = source;
-    Keyboard.dismiss();
-    transitionToFeed();
-    setIsSearching(true);
-    setUnmatchedQueries([]);
-
-    try {
-      const outcome = await comparePricesForUtterance(query);
-      setComparisonResults(outcome.results);
-      setUnmatchedQueries(outcome.unmatchedQueries);
-
-      if (outcome.unmatchedQueries.length > 0 && source === 'voice') {
-        for (const unmatched of outcome.unmatchedQueries) {
-          reportVoiceQueryLog({
-            spokenText: unmatched,
-            matchedItemId: null,
-            wasAddedToCart: false,
-            clusterId: activeClusterId,
-          });
+  // Realtime inventory subscriptions for active cart vendor + visible turn vendors
+  const watchedVendorIdsKey = useMemo(() => {
+    const ids = new Set<string>();
+    if (cartVendorId) ids.add(cartVendorId);
+    for (const turn of timeline) {
+      const comp = turn.results.singleComparison;
+      if (comp) {
+        if (comp.winner.item.vendorId) ids.add(comp.winner.item.vendorId);
+        for (const c of comp.competitors) {
+          if (c.item.vendorId) ids.add(c.item.vendorId);
         }
       }
-
-      if (outcome.results.length > 0) {
-        setTimeout(() => {
-          scrollRef.current?.scrollToEnd({ animated: true });
-        }, 200);
+      if (turn.results.multiBaskets) {
+        for (const b of turn.results.multiBaskets) {
+          if (b.vendorId) ids.add(b.vendorId);
+        }
       }
-    } catch (err) {
-      console.warn('Search error:', err);
-      setComparisonResults([]);
-      setUnmatchedQueries([query]);
-    } finally {
-      setIsSearching(false);
+      if (turn.results.disambiguationOptions) {
+        for (const d of turn.results.disambiguationOptions) {
+          if (d.item.vendorId) ids.add(d.item.vendorId);
+        }
+      }
     }
-  };
+    return Array.from(ids).sort().join(',');
+  }, [cartVendorId, timeline]);
 
-  // Speech Recognition Events
+  useEffect(() => {
+    if (!watchedVendorIdsKey) return undefined;
+    const vendorIds = watchedVendorIdsKey.split(',').filter(Boolean);
+    const unsubscribers = vendorIds.map((vid) =>
+      subscribeVendorInventory(vid, (evt) => {
+        applyInventoryEvent(evt.vendorId, evt.action, evt.item as Record<string, unknown>);
+      })
+    );
+    return () => {
+      for (const unsub of unsubscribers) {
+        unsub();
+      }
+    };
+  }, [watchedVendorIdsKey, applyInventoryEvent]);
+
+  const handleSubmitQuery = useCallback(
+    async (
+      rawQuery: string,
+      source: 'voice' | 'text' | 'chip' = 'text',
+      confidence: number = -1
+    ) => {
+      const trimmed = rawQuery.trim();
+      if (!trimmed && source !== 'voice') return;
+      Keyboard.dismiss();
+      transitionToFeed();
+      setInputText('');
+      await submitTranscript({ transcript: trimmed || rawQuery, confidence, source });
+    },
+    [transitionToFeed, submitTranscript]
+  );
+
+  // Speech Recognition Event Listeners
   useSafeSpeechEvent('start', () => {
     handledFinalRef.current = false;
-    setIsListening(true);
+    startListeningState();
     setMicVolume(null);
-    setSpeechTranscript('');
+    setPartialTranscript('');
   });
 
   useSafeSpeechEvent('end', () => {
-    setIsListening(false);
+    cancelListeningState();
     setMicVolume(null);
   });
 
@@ -223,29 +250,27 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
   });
 
   useSafeSpeechEvent('result', (event) => {
-    const transcript = event?.results?.[0]?.transcript || '';
-    setSpeechTranscript(transcript);
-    setInputText(transcript);
+    const firstResult = event?.results?.[0];
+    const transcript = firstResult?.transcript || '';
+    const confidence =
+      typeof firstResult?.confidence === 'number' ? firstResult.confidence : -1;
 
-    if (event?.isFinal && transcript.trim().length > 0 && !handledFinalRef.current) {
+    setPartialTranscript(transcript);
+
+    if (event?.isFinal && !handledFinalRef.current) {
       handledFinalRef.current = true;
-      stopVoiceRecognition();
-      handlePerformSearch(transcript, 'voice');
+      stopSpeechRecognition();
+      void handleSubmitQuery(transcript, 'voice', confidence);
     }
   });
 
   useSafeSpeechEvent('nomatch', () => {
-    setIsListening(false);
+    cancelListeningState();
     setMicVolume(null);
-    Alert.alert(
-      'Voice Recognition',
-      'Could not catch that clearly. Please tap the mic and speak the item name again, or type to search.',
-      [{ text: 'OK' }]
-    );
+    void submitTranscript({ transcript: '', confidence: 0, source: 'voice' });
   });
 
   useSafeSpeechEvent('error', (event) => {
-    console.warn('Speech recognition error:', event?.error, event?.message);
     const code = event?.error;
 
     if (code === 'language-not-supported' && !retriedLocaleRef.current) {
@@ -259,7 +284,7 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
       return;
     }
 
-    setIsListening(false);
+    cancelListeningState();
     setMicVolume(null);
 
     if (code === 'aborted') return;
@@ -267,33 +292,32 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
     if (code === 'service-not-allowed') {
       Alert.alert(
         'Voice Service Unavailable',
-        'Speech recognition service is not available on this device. Please ensure Google Speech Services is enabled or type to search.',
-        [{ text: 'OK' }]
+        'Speech recognition service is not enabled on this device. You can type your grocery list below.',
+        [{ text: 'Type to Search', onPress: focusTextFallback }]
       );
     } else if (code === 'not-allowed') {
       Alert.alert(
-        'Microphone Permission',
-        'Please allow microphone permission in Settings to use voice search.',
-        [{ text: 'OK' }]
+        'Microphone Permission Denied',
+        'Please allow microphone permission in Settings to use voice shopping, or type below.',
+        [{ text: 'Type to Search', onPress: focusTextFallback }]
       );
     } else if (code === 'network') {
       Alert.alert(
         'Network Error',
-        'Please check your internet connection to use voice search.',
-        [{ text: 'OK' }]
+        'Please check your internet connection to use voice search, or type below.',
+        [{ text: 'Type to Search', onPress: focusTextFallback }]
       );
     }
   });
 
-  // Start speech recognition
   const startVoiceRecognition = async () => {
     transitionToFeed();
 
     if (!isSpeechRecognitionSupported()) {
       Alert.alert(
-        'Voice Recognition',
-        'Please update the app to the latest build to enable live microphone voice search. Meanwhile, you can type a product name or tap suggestions to check lowest prices.',
-        [{ text: 'OK' }]
+        'Voice Recognition Unavailable',
+        'Live microphone voice search requires an updated build. You can type a product name or tap suggestions below.',
+        [{ text: 'Type Instead', onPress: focusTextFallback }]
       );
       return;
     }
@@ -301,8 +325,8 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
     if (!isRecognitionAvailable()) {
       Alert.alert(
         'Voice Service Unavailable',
-        'Speech recognition service is not enabled on this device. You can type a product name to search.',
-        [{ text: 'OK' }]
+        'Speech recognition service is not enabled on this device. Please type your items below.',
+        [{ text: 'Type Instead', onPress: focusTextFallback }]
       );
       return;
     }
@@ -312,18 +336,18 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
       if (!granted) {
         Alert.alert(
           'Microphone Permission',
-          'Please allow microphone access to use voice search.',
-          [{ text: 'OK' }]
+          'Microphone access is needed for voice shopping. Meanwhile you can type below.',
+          [{ text: 'Type to Search', onPress: focusTextFallback }]
         );
-        setIsListening(false);
+        cancelListeningState();
         return;
       }
 
       retriedLocaleRef.current = false;
       handledFinalRef.current = false;
-      setIsListening(true);
+      startListeningState();
       setMicVolume(null);
-      setSpeechTranscript('');
+      setPartialTranscript('');
       const started = startSpeechRecognition({
         lang: 'hi-IN',
         interimResults: true,
@@ -331,19 +355,17 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
         contextualStrings: contextualStringsRef.current,
       });
       if (!started) {
-        setIsListening(false);
+        cancelListeningState();
       }
-    } catch (e) {
-      console.warn('Failed to start voice recognition:', e);
-      setIsListening(false);
+    } catch {
+      cancelListeningState();
       setMicVolume(null);
     }
   };
 
-  // Stop speech recognition
   const stopVoiceRecognition = () => {
     stopSpeechRecognition();
-    setIsListening(false);
+    cancelListeningState();
     setMicVolume(null);
   };
 
@@ -351,22 +373,186 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
     if (isListening) {
       stopVoiceRecognition();
     } else {
-      startVoiceRecognition();
+      void startVoiceRecognition();
     }
   };
 
-  const handleResetSearch = () => {
-    setInputText('');
-    setSpeechTranscript('');
-    setComparisonResults([]);
-    setUnmatchedQueries([]);
+  const handleResetFeed = () => {
+    const hasUnsentWork =
+      inputText.trim().length > 0 ||
+      assistantStatus === 'listening' ||
+      assistantStatus === 'processing';
+
+    const performReset = () => {
+      setInputText('');
+      setMicVolume(null);
+      resetConversation();
+    };
+
+    if (hasUnsentWork) {
+      Alert.alert(
+        'Reset Voice Conversation?',
+        'Your unsent message or active voice query will be cleared. Your cart items will stay saved.',
+        [
+          { text: 'Keep Working', style: 'cancel' },
+          { text: 'Reset', style: 'destructive', onPress: performReset },
+        ]
+      );
+      return;
+    }
+
+    performReset();
+  };
+
+  const activeCartAlerts = Object.values(cartInventoryAlerts);
+  const displayShopName = cartVendorName || cartItems[0]?.item.vendorName || 'Selected Store';
+  const showInitialFeedCards = timeline.length === 0 && !isListening;
+
+  const renderTurn = (turn: VoiceTurn) => {
+    return (
+      <View key={turn.id}>
+        {turn.tokens.length > 0 && (
+          <VoiceUserBubble
+            turnId={turn.id}
+            tokens={turn.tokens}
+            onReplaceToken={(tid, idx, nextWord) => {
+              void replaceToken(tid, idx, nextWord);
+            }}
+          />
+        )}
+
+        {turn.status === 'processing' && (
+          <View style={styles.loadingBox}>
+            <ActivityIndicator size="small" color="#8B5CF6" />
+            <Text style={styles.loadingText}>Checking prices across nearby open stores...</Text>
+          </View>
+        )}
+
+        {turn.status === 'slow_internet' && (
+          <View style={styles.statusNoticeCard}>
+            <Ionicons name="cloud-offline-outline" size={22} color="#B45309" />
+            <Text style={styles.statusNoticeTitle}>Internet Looks Slow</Text>
+            <Text style={styles.statusNoticeSubtitle}>
+              {turn.errorMessage || 'Could not reach stores within 4 seconds. Your spoken words are saved.'}
+            </Text>
+            <TouchableOpacity
+              style={styles.retryActionBtn}
+              onPress={() => void retryTurn(turn.id)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="refresh" size={14} color="#FFFFFF" />
+              <Text style={styles.retryActionText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {(turn.status === 'noise_rejected' || turn.status === 'low_confidence') && (
+          <View style={styles.statusNoticeCard}>
+            <Ionicons name="mic-outline" size={22} color="#6D28D9" />
+            <Text style={styles.statusNoticeTitle}>
+              {turn.status === 'low_confidence'
+                ? 'Please Confirm Words'
+                : "Didn't Catch That"}
+            </Text>
+            <Text style={styles.statusNoticeSubtitle}>
+              {turn.errorMessage || 'Could not catch that clearly. Please tap the mic and speak again.'}
+            </Text>
+            <TouchableOpacity
+              style={styles.retryVoiceBtn}
+              onPress={() => void startVoiceRecognition()}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="mic" size={14} color="#6D28D9" />
+              <Text style={styles.retryVoiceText}>Speak Again</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {turn.status === 'command_applied' && turn.results.commandSummary && (
+          <View style={styles.commandSummaryPill}>
+            <Ionicons name="checkmark-circle-outline" size={16} color="#059669" />
+            <Text style={styles.commandSummaryText}>{turn.results.commandSummary}</Text>
+          </View>
+        )}
+
+        {turn.status === 'disambiguation' && turn.results.disambiguationOptions && (
+          <DisambiguationStrip
+            title={turn.results.disambiguationTitle}
+            options={turn.results.disambiguationOptions}
+            realtimeFlags={turn.results.realtimeFlags}
+            onSelect={(opt) => selectDisambiguationOption(turn.id, opt)}
+          />
+        )}
+
+        {turn.status === 'no_result' && (
+          <NoResultCard
+            turnId={turn.id}
+            unmatchedQueries={turn.results.unmatchedQueries || [turn.transcript]}
+            alternatives={turn.results.noResultAlternatives}
+            notifySent={turn.results.notifySent}
+            onSelectAlternative={(alt) =>
+              addResultToCart(
+                { item: alt, storeName: alt.vendorName || 'Local Store' },
+                1
+              )
+            }
+            onNotifyMissing={notifyMissingItem}
+          />
+        )}
+
+        {turn.status === 'results' && (
+          <>
+            {turn.results.multiBaskets && turn.results.multiBaskets.length > 0 && (
+              <ShopBasketCard
+                baskets={turn.results.multiBaskets}
+                realtimeFlags={turn.results.realtimeFlags}
+                onAddAllShop={(basket) => addBasketShopToCart(basket)}
+                onAddLine={(opt, qty, changed) =>
+                  addResultToCart(opt, qty, { priceChangedSinceShown: changed })
+                }
+              />
+            )}
+
+            {turn.results.singleComparison && (
+              <SingleItemResultCard
+                result={turn.results.singleComparison}
+                requestedQuantity={turn.results.singleRequestedQuantity || 1}
+                realtimeFlags={turn.results.realtimeFlags}
+                onItemPress={(item) =>
+                  navigation.navigate('ProductDetail', { productId: item.id })
+                }
+                onAddOption={(opt, qty, changed) =>
+                  addResultToCart(opt, qty, { priceChangedSinceShown: changed })
+                }
+              />
+            )}
+
+            {turn.results.unmatchedQueries && turn.results.unmatchedQueries.length > 0 && (
+              <NoResultCard
+                turnId={turn.id}
+                unmatchedQueries={turn.results.unmatchedQueries}
+                alternatives={turn.results.noResultAlternatives}
+                notifySent={turn.results.notifySent}
+                onSelectAlternative={(alt) =>
+                  addResultToCart(
+                    { item: alt, storeName: alt.vendorName || 'Local Store' },
+                    1
+                  )
+                }
+                onNotifyMissing={notifyMissingItem}
+              />
+            )}
+          </>
+        )}
+      </View>
+    );
   };
 
   return (
     <View style={styles.root}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
-      {/* Screen 1: Minimalist Personalized Greeting */}
+      {/* Greeting View */}
       {phase === 'greeting' && (
         <Animated.View
           style={[
@@ -383,9 +569,7 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
             onPress={transitionToFeed}
           >
             <Text style={styles.greetingTitle}>Hi {userName}!</Text>
-            <Text style={styles.greetingSubtitle}>
-              What are you looking for today?
-            </Text>
+            <Text style={styles.greetingSubtitle}>What are you looking for today?</Text>
             <View style={styles.greetingHintRow}>
               <Ionicons name="sparkles" size={15} color="#8B5CF6" />
               <Text style={styles.greetingHintText}>
@@ -396,10 +580,9 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
         </Animated.View>
       )}
 
-      {/* Screen 2: "Your Feed" View */}
+      {/* Your Feed Copilot View */}
       {phase === 'feed' && (
         <Animated.View style={[styles.feedContainer, { opacity: feedFadeAnim }]}>
-          {/* Top Bar matching Zomato's Feed */}
           <View
             style={[
               styles.topBar,
@@ -418,161 +601,168 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
 
             <TouchableOpacity
               style={styles.topBarCircleBtn}
-              onPress={handleResetSearch}
+              onPress={handleResetFeed}
               activeOpacity={0.7}
             >
               <Ionicons name="refresh-outline" size={20} color="#1F2937" />
             </TouchableOpacity>
           </View>
 
-          {/* Main Scrollable Content */}
+          {/* Persistent Active Cart Shop Strip */}
+          {cartItems.length > 0 && (
+            <View style={styles.cartShopBanner}>
+              <View style={styles.cartShopLeft}>
+                <Ionicons name="storefront-outline" size={14} color="#059669" />
+                <Text style={styles.cartShopText} numberOfLines={1}>
+                  Ordering from {displayShopName}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => navigation.navigate('Cart')}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.cartShopAction}>
+                  Cart ({cartItems.reduce((s, c) => s + c.quantity, 0)}) • ₹{Math.round(cartTotalPaise / 100)}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* Realtime Cart Item Stock / Price Alerts (Option A + B) */}
+          {activeCartAlerts.length > 0 && (
+            <View style={styles.cartLiveAlertBar}>
+              <Ionicons name="alert-circle-outline" size={16} color="#B45309" />
+              <Text style={styles.cartLiveAlertText} numberOfLines={2}>
+                {activeCartAlerts[0].message}
+              </Text>
+              <TouchableOpacity onPress={() => dismissInventoryAlert(activeCartAlerts[0].itemId)}>
+                <Ionicons name="close" size={16} color="#92400E" />
+              </TouchableOpacity>
+            </View>
+          )}
+
           <ScrollView
             ref={scrollRef}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            {/* 1. Curated Best Savings Deals Carousel */}
-            <FeedDealsCarousel
-              onExploreMore={() => navigation.navigate('MainTabs', { screen: 'BrowseTab' })}
-              onProductPress={(prod) =>
-                navigation.navigate('ProductDetail', { productId: prod.id })
-              }
-            />
+            {/* Initial Fresh Feed State */}
+            {showInitialFeedCards && (
+              <>
+                <FeedDealsCarousel
+                  onExploreMore={() =>
+                    navigation.navigate('MainTabs', { screen: 'BrowseTab' })
+                  }
+                  onProductPress={(prod) =>
+                    navigation.navigate('ProductDetail', { productId: prod.id })
+                  }
+                />
 
-            {/* 2. Anchor Prompt Banner matching Zomato ("Too many options? Let DusMint find lowest price") */}
-            <View style={styles.promptAnchorCard}>
-              <View style={styles.sparkleIconBox}>
-                <Ionicons name="sparkles" size={20} color="#8B5CF6" />
-              </View>
-              <View style={styles.promptTextContainer}>
-                <Text style={styles.promptHeading}>Too many options?</Text>
-                <Text style={styles.promptSubheading}>
-                  Let DusMint find the lowest price
-                </Text>
-              </View>
-            </View>
+                <View style={styles.promptAnchorCard}>
+                  <View style={styles.sparkleIconBox}>
+                    <Ionicons name="sparkles" size={20} color="#8B5CF6" />
+                  </View>
+                  <View style={styles.promptTextContainer}>
+                    <Text style={styles.promptHeading}>Too many options?</Text>
+                    <Text style={styles.promptSubheading}>
+                      Let DusMint find the lowest price
+                    </Text>
+                  </View>
+                </View>
 
-            {/* 3. Quick Chips for instant query selection */}
-            <View style={styles.chipsSection}>
-              <Text style={styles.chipsSectionLabel}>TRY ASKING BY VOICE OR TAP</Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.chipsRow}
-              >
-                {SUGGESTED_CHIPS.map((chip, index) => (
-                  <TouchableOpacity
-                    key={`chip-${index}`}
-                    style={styles.suggestionChip}
-                    onPress={() => {
-                      setInputText(chip);
-                      handlePerformSearch(chip, 'chip');
-                    }}
-                    activeOpacity={0.75}
+                <View style={styles.chipsSection}>
+                  <Text style={styles.chipsSectionLabel}>TRY ASKING BY VOICE OR TAP</Text>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.chipsRow}
                   >
-                    <Ionicons name="search" size={12} color="#8B5CF6" />
-                    <Text style={styles.chipText}>{chip}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
+                    {SUGGESTED_CHIPS.map((chip, index) => (
+                      <TouchableOpacity
+                        key={`chip-${index}`}
+                        style={styles.suggestionChip}
+                        onPress={() => void handleSubmitQuery(chip, 'chip')}
+                        activeOpacity={0.75}
+                      >
+                        <Ionicons name="search" size={12} color="#8B5CF6" />
+                        <Text style={styles.chipText}>{chip}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              </>
+            )}
 
-            {/* 4. Active Voice Waveform Visualizer Banner */}
+            {/* Multi-turn Conversation Timeline */}
+            {timeline.map(renderTurn)}
+
+            {/* Live Partial Transcript Pill & Volume-Driven Waveform */}
             {isListening && (
               <View style={styles.waveformCard}>
                 <AudioWaveformVisualizer isListening={isListening} volumeLevel={micVolume} />
-                <Text style={styles.liveTranscriptText}>
-                  {speechTranscript
-                    ? `Heard: "${speechTranscript}"`
-                    : 'Listening... Try saying "1 kg Tomato"'}
-                </Text>
-              </View>
-            )}
-
-            {/* 5. Loading Indicator while searching across stores */}
-            {isSearching && (
-              <View style={styles.loadingBox}>
-                <ActivityIndicator size="small" color="#8B5CF6" />
-                <Text style={styles.loadingText}>
-                  Checking unit prices across open stores near you...
-                </Text>
-              </View>
-            )}
-
-            {/* 6. Comparison Results (Winner + Competitors, stacked for multi-item voice lists) */}
-            {comparisonResults.length > 0 && !isSearching && (
-              <View>
-                {comparisonResults.length > 1 && (
-                  <Text style={styles.multiItemSummary}>
-                    Showing lowest unit rates for {comparisonResults.length} items
+                <View style={styles.partialPill}>
+                  <Text style={styles.liveTranscriptText}>
+                    {partialTranscript
+                      ? `"${partialTranscript}"`
+                      : 'Listening... Try saying "1 kg Tomato"'}
                   </Text>
-                )}
-                {comparisonResults.map((res, idx) => (
-                  <PriceComparisonCard
-                    key={`${res.winner.item.id}-${idx}`}
-                    result={res}
-                    onItemPress={(item) =>
-                      navigation.navigate('ProductDetail', { productId: item.id })
-                    }
-                    onItemAdded={(addedItem, compResult) => {
-                      if (lastQuerySourceRef.current === 'voice') {
-                        reportVoiceQueryLog({
-                          spokenText: compResult.searchQuery,
-                          matchedItemId: addedItem.id,
-                          wasAddedToCart: true,
-                          clusterId: activeClusterId,
-                        });
-                      }
-                    }}
-                    onCartReplaced={showUndoToast}
-                  />
-                ))}
+                </View>
               </View>
             )}
 
-            {/* 7. No Result Message if any searched items were not found */}
-            {unmatchedQueries.length > 0 && !isSearching && (
-              <View style={styles.noResultCard}>
-                <Ionicons name="search-outline" size={28} color="#9CA3AF" />
-                <Text style={styles.noResultTitle}>Not Available Nearby</Text>
-                <Text style={styles.noResultSubtitle}>
-                  "{unmatchedQueries.join(', ')}" is currently unavailable in open stores near you. Try searching for other groceries or daily essentials.
-                </Text>
-              </View>
+            {/* View Cart CTA in Timeline after adding items */}
+            {timeline.length > 0 && cartItems.length > 0 && (
+              <TouchableOpacity
+                style={styles.viewCartTimelineBtn}
+                onPress={() => navigation.navigate('Cart')}
+                activeOpacity={0.85}
+              >
+                <View style={styles.viewCartLeft}>
+                  <Ionicons name="cart" size={18} color="#FFFFFF" />
+                  <Text style={styles.viewCartText}>
+                    View Cart ({cartItems.reduce((sum, ci) => sum + ci.quantity, 0)} items) • ₹
+                    {Math.round(cartTotalPaise / 100)}
+                  </Text>
+                </View>
+                <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+              </TouchableOpacity>
             )}
 
-            <View style={{ height: 100 }} />
+            <View style={{ height: 110 }} />
           </ScrollView>
 
-          {/* Non-blocking Undo Toast after Single-Shop Cart Switch */}
-          {undoToast && (
+          {/* Non-blocking 5s Undo Toast */}
+          {undoToast?.visible && (
             <View style={[styles.undoToast, { bottom: Math.max(insets.bottom, 12) + 84 }]}>
               <Text style={styles.undoToastText} numberOfLines={1}>
-                Cart updated to {undoToast.newShopName}
+                {undoToast.message}
               </Text>
-              <TouchableOpacity
-                onPress={handleUndoCartSwitch}
-                style={styles.undoToastBtn}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.undoToastAction}>UNDO</Text>
-              </TouchableOpacity>
+              {undoToast.canUndo && (
+                <TouchableOpacity
+                  onPress={() => undoLast()}
+                  style={styles.undoToastBtn}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.undoToastAction}>UNDO</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
 
-          {/* Floating Glassmorphic Dual-Input Bar (Voice & Text) */}
+          {/* Floating Input Bar */}
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           >
             <FeedFloatingInputBar
+              inputRef={inputRef}
               value={inputText}
               onChangeText={setInputText}
-              onSubmitText={() => handlePerformSearch(inputText)}
+              onSubmitText={() => void handleSubmitQuery(inputText, 'text')}
               onMicPress={toggleMic}
               isListening={isListening}
               onCartPress={() => navigation.navigate('Cart')}
-              onNewPress={handleResetSearch}
+              onNewPress={handleResetFeed}
             />
           </KeyboardAvoidingView>
         </Animated.View>
@@ -656,6 +846,49 @@ const styles = StyleSheet.create({
     fontSize: 17,
     color: AppTextColors.primary,
   },
+  cartShopBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#ECFDF5',
+    borderBottomWidth: 1,
+    borderBottomColor: '#A7F3D0',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 10,
+  },
+  cartShopLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  cartShopText: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 12.5,
+    color: '#065F46',
+  },
+  cartShopAction: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 12,
+    color: '#059669',
+  },
+  cartLiveAlertBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFBEB',
+    borderBottomWidth: 1,
+    borderBottomColor: '#FDE68A',
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    gap: 8,
+  },
+  cartLiveAlertText: {
+    flex: 1,
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 12,
+    color: '#92400E',
+  },
   scrollContent: {
     paddingBottom: 24,
   },
@@ -735,18 +968,26 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#C4B5FD',
   },
+  partialPill: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: '#DDD6FE',
+  },
   liveTranscriptText: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     color: '#6D28D9',
-    marginTop: 8,
     textAlign: 'center',
   },
   loadingBox: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 18,
+    marginVertical: 14,
     gap: 8,
   },
   loadingText: {
@@ -754,36 +995,101 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#6B7280',
   },
-  noResultCard: {
+  statusNoticeCard: {
     alignItems: 'center',
     marginHorizontal: 16,
-    marginTop: 20,
-    padding: 20,
+    marginTop: 10,
+    padding: 14,
     backgroundColor: '#F9FAFB',
     borderRadius: 14,
     borderWidth: 1,
     borderColor: '#E5E7EB',
   },
-  noResultTitle: {
+  statusNoticeTitle: {
     ...AppTypography.cardTitle,
-    fontSize: 15,
+    fontSize: 14.5,
     color: AppTextColors.primary,
-    marginTop: 8,
+    marginTop: 6,
   },
-  noResultSubtitle: {
+  statusNoticeSubtitle: {
     ...AppTypography.cardMeta,
-    fontSize: 12.5,
+    fontSize: 12,
     color: AppTextColors.secondary,
     textAlign: 'center',
-    marginTop: 4,
-    lineHeight: 18,
+    marginTop: 3,
   },
-  multiItemSummary: {
-    marginHorizontal: 16,
+  retryActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginTop: 10,
+    backgroundColor: '#7C3AED',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  retryActionText: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12.5,
-    color: '#4B5563',
+    color: '#FFFFFF',
+  },
+  retryVoiceBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 10,
+    backgroundColor: '#FAF5FF',
+    borderWidth: 1,
+    borderColor: '#DDD6FE',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  retryVoiceText: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 12.5,
+    color: '#6D28D9',
+  },
+  commandSummaryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginHorizontal: 16,
+    marginTop: 8,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 7,
+  },
+  commandSummaryText: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 13,
+    color: '#065F46',
+  },
+  viewCartTimelineBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: 16,
+    marginTop: 16,
+    backgroundColor: '#059669',
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    elevation: 2,
+  },
+  viewCartLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  viewCartText: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 14,
+    color: '#FFFFFF',
   },
   undoToast: {
     position: 'absolute',
