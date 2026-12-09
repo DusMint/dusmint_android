@@ -44,7 +44,7 @@ export const VoiceUserBubble: React.FC<Props> = ({
   return (
     <View style={styles.wrapper}>
       <View style={styles.bubble}>
-        <View style={styles.pillsWrap}>
+        <View style={styles.wordsRow}>
           {tokens.map((token) => {
             const isEditing = editingIdx === token.index;
             if (isEditing) {
@@ -99,6 +99,9 @@ export const VoiceUserBubble: React.FC<Props> = ({
             );
           })}
         </View>
+      </View>
+      <View style={styles.hintRow}>
+        <Ionicons name="pencil-outline" size={10} color="#9CA3AF" />
         <Text style={styles.hintText}>Heard wrong? Tap a word to edit</Text>
       </View>
     </View>
@@ -112,26 +115,25 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   bubble: {
-    maxWidth: '90%',
-    backgroundColor: '#FAF5FF',
+    maxWidth: '84%',
+    backgroundColor: '#F5F3FF',
     borderWidth: 1,
     borderColor: '#E9D5FF',
-    borderRadius: 16,
+    borderRadius: 18,
     borderBottomRightRadius: 4,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 9,
   },
-  pillsWrap: {
+  wordsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 5,
+    gap: 4,
     alignItems: 'center',
-    justifyContent: 'flex-end',
   },
   wordInline: {
-    paddingHorizontal: 2,
-    paddingVertical: 1,
-    borderRadius: 6,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    borderRadius: 4,
   },
   wordPillHighlight: {
     backgroundColor: '#FFFFFF',
@@ -144,7 +146,7 @@ const styles = StyleSheet.create({
   wordPillEdited: {
     backgroundColor: '#EDE9FE',
     borderRadius: 6,
-    paddingHorizontal: 5,
+    paddingHorizontal: 4,
   },
   wordText: {
     fontFamily: 'PlusJakartaSans-Medium',
@@ -191,11 +193,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  hintRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+    marginRight: 2,
+  },
   hintText: {
     ...AppTypography.cardMeta,
-    fontSize: 10.5,
-    color: '#6D28D9',
-    marginTop: 6,
-    textAlign: 'right',
+    fontSize: 10,
+    color: '#9CA3AF',
   },
 });
