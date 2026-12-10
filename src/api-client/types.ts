@@ -182,6 +182,10 @@ export interface CreateOrderPayload {
 export interface DusmintCoupon {
   id: string;
   code: string;
+  coupon_type?: 'featured' | 'simple';
+  icon_url?: string | null;
+  terms_points?: string[];
+  show_in_list?: boolean;
   discount_type: 'flat' | 'percent';
   discount_value: number;
   max_discount_rupees?: number | null;

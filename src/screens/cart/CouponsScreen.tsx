@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
+  Image,
+  Modal,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -15,8 +17,9 @@ import { dusmintApi, DusmintCoupon } from '@dusmint/api-client';
 import { useCartStore } from '../../state/useCartStore';
 import { subscribeDusmintCoupons } from '../../services/realtimeCoupons';
 
-function isCouponVisible(c: any): boolean {
+function isCouponVisibleInList(c: any): boolean {
   if (!c || c.is_deleted || !c.is_active) return false;
+  if (c.show_in_list === false || c.coupon_type === 'simple') return false;
   if (c.expires_at && new Date(c.expires_at) < new Date()) return false;
   if (c.max_redemptions != null && (c.redemption_count ?? 0) >= c.max_redemptions) return false;
   return true;
@@ -31,6 +34,18 @@ function formatOfferHeadline(coupon: DusmintCoupon): string {
   return `Flat ₹${coupon.discount_value} OFF`;
 }
 
+function getCouponPoints(coupon: DusmintCoupon): string[] {
+  if (Array.isArray(coupon.terms_points) && coupon.terms_points.length > 0) {
+    return coupon.terms_points.filter(Boolean).slice(0, 8);
+  }
+  const fallback: string[] = [];
+  if (coupon.description?.trim()) fallback.push(coupon.description.trim());
+  if (Number(coupon.min_order_rupees || 0) > 0) {
+    fallback.push(`Total value of items must be ₹${Number(coupon.min_order_rupees)} or more to avail the offer`);
+  }
+  return fallback;
+}
+
 export const CouponsScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
@@ -41,9 +56,14 @@ export const CouponsScreen: React.FC = () => {
 
   const [couponInput, setCouponInput] = useState('');
   const [coupons, setCoupons] = useState<DusmintCoupon[]>([]);
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [checking, setChecking] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [celebrationModal, setCelebrationModal] = useState<{
+    code: string;
+    savedRupees: number;
+  } | null>(null);
 
   const isCouponValidLength = couponInput.length >= 4 && couponInput.length <= 12;
 
@@ -52,7 +72,7 @@ export const CouponsScreen: React.FC = () => {
       const list = await dusmintApi.getAvailableCoupons();
       setCoupons(list);
     } catch {
-      // Keep current list on transient network error
+      // Keep existing list on transient network issue
     } finally {
       setLoading(false);
     }
@@ -62,7 +82,7 @@ export const CouponsScreen: React.FC = () => {
     loadCoupons();
   }, [loadCoupons]);
 
-  // Live WebSocket subscription: no manual refresh needed when admin creates/toggles/deletes
+  // Live WebSocket subscription: no refresh needed when admin adds/pauses/deletes
   useEffect(() => {
     return subscribeDusmintCoupons(
       (evt) => {
@@ -70,7 +90,7 @@ export const CouponsScreen: React.FC = () => {
         if (!incoming?.id) return;
 
         setCoupons((prev) => {
-          if (evt.action === 'deleted' || !isCouponVisible(incoming)) {
+          if (evt.action === 'deleted' || !isCouponVisibleInList(incoming)) {
             return prev.filter((c) => c.id !== incoming.id && c.code !== incoming.code);
           }
           const exists = prev.some((c) => c.id === incoming.id);
@@ -81,10 +101,15 @@ export const CouponsScreen: React.FC = () => {
         });
 
         const currentApplied = useCartStore.getState().appliedCoupon;
+        const stillValid =
+          evt.action !== 'deleted' &&
+          !incoming.is_deleted &&
+          incoming.is_active &&
+          (!incoming.expires_at || new Date(incoming.expires_at) >= new Date());
         if (
           currentApplied &&
           (currentApplied.id === incoming.id || currentApplied.code === incoming.code) &&
-          (evt.action === 'deleted' || !isCouponVisible(incoming))
+          !stillValid
         ) {
           useCartStore.getState().removeCoupon();
         }
@@ -101,6 +126,10 @@ export const CouponsScreen: React.FC = () => {
     if (statusMessage) setStatusMessage(null);
   };
 
+  const toggleReadMore = (key: string) => {
+    setExpandedIds((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
   const handleApplyCouponCode = async (codeToApply: string) => {
     if (!codeToApply || checking) return;
     setChecking(true);
@@ -109,25 +138,20 @@ export const CouponsScreen: React.FC = () => {
       const res = await dusmintApi.validateCoupon(codeToApply, totalPaise);
       if (res?.valid && res.coupon) {
         applyCoupon(res.coupon);
-        setStatusMessage({
-          type: 'success',
-          text: res.message || `${res.coupon.code} applied!`,
+        const savedRupees = Math.max(0, Math.round((res.discountPaise || 0) / 100));
+        setCelebrationModal({
+          code: res.coupon.code,
+          savedRupees,
         });
-        setTimeout(() => {
-          navigation.goBack();
-        }, 350);
       } else {
-        setStatusMessage({
-          type: 'error',
-          text: res?.message || `"${codeToApply}" is not valid or has expired.`,
-        });
+        setStatusMessage(res?.message || `"${codeToApply}" is not valid or has expired.`);
       }
     } catch (err: any) {
       const msg =
         err?.response?.data?.message ||
         err?.message ||
         `"${codeToApply}" is not valid or has expired.`;
-      setStatusMessage({ type: 'error', text: msg });
+      setStatusMessage(msg);
     } finally {
       setChecking(false);
     }
@@ -172,7 +196,7 @@ export const CouponsScreen: React.FC = () => {
             style={styles.checkBtn}
           >
             {checking ? (
-              <ActivityIndicator size="small" color="#047A36" />
+              <ActivityIndicator size="small" color="#227E1B" />
             ) : (
               <Text
                 style={[
@@ -187,92 +211,104 @@ export const CouponsScreen: React.FC = () => {
         </View>
 
         {statusMessage && (
-          <View
-            style={[
-              styles.statusBanner,
-              statusMessage.type === 'success' && styles.statusBannerSuccess,
-            ]}
-          >
-            <Ionicons
-              name={statusMessage.type === 'success' ? 'checkmark-circle-outline' : 'information-circle-outline'}
-              size={16}
-              color={statusMessage.type === 'success' ? '#047A36' : '#B45309'}
-            />
-            <Text
-              style={[
-                styles.statusText,
-                statusMessage.type === 'success' && styles.statusTextSuccess,
-              ]}
-            >
-              {statusMessage.text}
-            </Text>
+          <View style={styles.statusBanner}>
+            <Ionicons name="information-circle-outline" size={16} color="#B45309" />
+            <Text style={styles.statusText}>{statusMessage}</Text>
           </View>
         )}
 
-        {/* Existing Coupons Section */}
+        {/* Available Coupons Section */}
         <Text style={styles.sectionTitle}>AVAILABLE COUPONS</Text>
         {loading ? (
           <View style={styles.emptyCard}>
-            <ActivityIndicator size="small" color="#047A36" />
+            <ActivityIndicator size="small" color="#227E1B" />
             <Text style={styles.emptySub}>Loading available coupons...</Text>
           </View>
         ) : coupons.length > 0 ? (
           coupons.map((coupon) => {
+            const cardKey = coupon.id || coupon.code;
             const isApplied = appliedCoupon?.code === coupon.code;
-            const minOrderPaise = Math.round(Number(coupon.min_order_rupees || 0) * 100);
-            const neededRupees = Math.max(0, Math.ceil((minOrderPaise - totalPaise) / 100));
-            const meetsMin = neededRupees <= 0;
+            const points = getCouponPoints(coupon);
+            const isExpanded = Boolean(expandedIds[cardKey]);
+            const visiblePoints = isExpanded ? points : points.slice(0, 2);
+            const hasMorePoints = points.length > 2;
 
             return (
-              <View
-                key={coupon.id || coupon.code}
-                style={[styles.couponCard, isApplied && styles.couponCardApplied]}
-              >
-                <View style={styles.couponTopRow}>
-                  <View style={styles.codePill}>
-                    <Text style={styles.couponCode}>{coupon.code}</Text>
+              <View key={cardKey} style={styles.couponCard}>
+                {/* Top Row: Icon + Name & Use code + Green Apply Button */}
+                <View style={styles.cardTopRow}>
+                  <View style={styles.iconBox}>
+                    {coupon.icon_url ? (
+                      <Image
+                        source={{ uri: coupon.icon_url }}
+                        style={styles.couponIconImg}
+                        resizeMode="contain"
+                      />
+                    ) : (
+                      <Ionicons name="pricetag" size={20} color="#227E1B" />
+                    )}
+                  </View>
+
+                  <View style={styles.cardTitleCol}>
+                    <Text style={styles.couponTitle} numberOfLines={1}>
+                      {formatOfferHeadline(coupon)}
+                    </Text>
+                    <Text style={styles.useCodeLine}>
+                      Use code <Text style={styles.useCodeBold}>{coupon.code}</Text>
+                    </Text>
                   </View>
 
                   {isApplied ? (
                     <TouchableOpacity
                       onPress={() => removeCoupon()}
-                      activeOpacity={0.75}
+                      activeOpacity={0.8}
                       style={styles.removeBtn}
                     >
-                      <Text style={styles.removeBtnText}>REMOVE</Text>
+                      <Text style={styles.removeBtnText}>Remove</Text>
                     </TouchableOpacity>
                   ) : (
                     <TouchableOpacity
                       onPress={() => handleApplyCouponCode(coupon.code)}
-                      disabled={!meetsMin || checking}
-                      activeOpacity={0.75}
+                      disabled={checking}
+                      activeOpacity={0.8}
                       style={styles.applyBtn}
                     >
-                      <Text
-                        style={[
-                          styles.applyBtnText,
-                          !meetsMin && styles.applyBtnTextDisabled,
-                        ]}
-                      >
-                        APPLY
-                      </Text>
+                      <Text style={styles.applyBtnText}>Apply</Text>
                     </TouchableOpacity>
                   )}
                 </View>
 
-                <Text style={styles.couponTitle}>{formatOfferHeadline(coupon)}</Text>
-                {coupon.description ? (
-                  <Text style={styles.couponDesc}>{coupon.description}</Text>
-                ) : null}
-                {!meetsMin ? (
-                  <Text style={styles.minOrderHint}>
-                    Add items worth ₹{neededRupees} more to unlock
-                  </Text>
-                ) : Number(coupon.min_order_rupees || 0) > 0 ? (
-                  <Text style={styles.minOrderOk}>
-                    Min order ₹{Number(coupon.min_order_rupees)} met
-                  </Text>
-                ) : null}
+                {/* Ticket Notch + Dashed Separator */}
+                {points.length > 0 && (
+                  <>
+                    <View style={styles.dashedRow}>
+                      <View style={styles.notchLeft} />
+                      <View style={styles.dashedLine} />
+                      <View style={styles.notchRight} />
+                    </View>
+
+                    <View style={styles.pointsWrap}>
+                      {visiblePoints.map((pt, idx) => (
+                        <View key={idx} style={styles.bulletRow}>
+                          <Text style={styles.bulletDot}>•</Text>
+                          <Text style={styles.bulletText}>{pt}</Text>
+                        </View>
+                      ))}
+
+                      {hasMorePoints && (
+                        <TouchableOpacity
+                          onPress={() => toggleReadMore(cardKey)}
+                          activeOpacity={0.7}
+                          style={styles.readMoreBtn}
+                        >
+                          <Text style={styles.readMoreText}>
+                            {isExpanded ? '– Read less' : '+ Read more'}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  </>
+                )}
               </View>
             );
           })
@@ -283,6 +319,51 @@ export const CouponsScreen: React.FC = () => {
           </View>
         )}
       </ScrollView>
+
+      {/* Congratulatory Applied Modal */}
+      <Modal
+        visible={Boolean(celebrationModal)}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => {
+          setCelebrationModal(null);
+          navigation.goBack();
+        }}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalCheckCircle}>
+              <Ionicons name="checkmark" size={28} color="#FFFFFF" />
+            </View>
+
+            <Text style={styles.modalCodeTag}>
+              &ldquo;{celebrationModal?.code}&rdquo; APPLIED
+            </Text>
+
+            <Text style={styles.modalTitle}>Yay! Code Applied</Text>
+
+            <Text style={styles.modalSubtitle}>
+              You saved{' '}
+              <Text style={styles.modalSavedHighlight}>
+                ₹{celebrationModal?.savedRupees ?? 0}
+              </Text>{' '}
+              on this order!
+            </Text>
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => {
+                setCelebrationModal(null);
+                navigation.goBack();
+              }}
+              style={styles.modalAwesomeBtn}
+            >
+              <Text style={styles.modalAwesomeText}>Awesome</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -290,7 +371,7 @@ export const CouponsScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F4F6F9',
   },
   header: {
     flexDirection: 'row',
@@ -335,7 +416,7 @@ const styles = StyleSheet.create({
   checkBtnText: {
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 13,
-    color: '#047A36',
+    color: '#227E1B',
     letterSpacing: 0.4,
   },
   checkBtnTextDisabled: {
@@ -351,17 +432,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     marginTop: 10,
   },
-  statusBannerSuccess: {
-    backgroundColor: '#ECFDF5',
-  },
   statusText: {
     flex: 1,
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12.5,
     color: '#92400E',
-  },
-  statusTextSuccess: {
-    color: '#047A36',
   },
   sectionTitle: {
     fontFamily: 'PlusJakartaSans-Bold',
@@ -369,85 +444,141 @@ const styles = StyleSheet.create({
     color: '#64748B',
     letterSpacing: 0.8,
     marginTop: 22,
-    marginBottom: 10,
+    marginBottom: 12,
   },
   couponCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 10,
+    borderRadius: 16,
+    marginBottom: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#E5E7EB',
+    overflow: 'hidden',
   },
-  couponCardApplied: {
-    borderColor: '#047A36',
-    backgroundColor: '#F0FDF4',
-  },
-  couponTopRow: {
+  cardTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
   },
-  codePill: {
-    backgroundColor: '#F0FDF4',
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    borderRadius: 8,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+  iconBox: {
+    width: 42,
+    height: 42,
+    borderRadius: 10,
+    backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
-  couponCode: {
-    fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 13,
-    color: '#047A36',
-    letterSpacing: 0.5,
+  couponIconImg: {
+    width: 34,
+    height: 34,
+    borderRadius: 6,
   },
-  applyBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  applyBtnText: {
-    fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 13,
-    color: '#047A36',
-    letterSpacing: 0.4,
-  },
-  applyBtnTextDisabled: {
-    color: '#94A3B8',
-  },
-  removeBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  removeBtnText: {
-    fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 12.5,
-    color: '#DC2626',
-    letterSpacing: 0.3,
+  cardTitleCol: {
+    flex: 1,
   },
   couponTitle: {
     fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 14,
-    color: '#0F172A',
-    marginTop: 8,
+    fontSize: 15.5,
+    color: '#111827',
   },
-  couponDesc: {
+  useCodeLine: {
+    fontFamily: 'PlusJakartaSans-Regular',
+    fontSize: 13,
+    color: '#4B5563',
+    marginTop: 2,
+  },
+  useCodeBold: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    color: '#1F2937',
+  },
+  applyBtn: {
+    backgroundColor: '#227E1B',
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    borderRadius: 10,
+  },
+  applyBtnText: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 13.5,
+    color: '#FFFFFF',
+  },
+  removeBtn: {
+    borderWidth: 1,
+    borderColor: '#DC2626',
+    backgroundColor: '#FEF2F2',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  removeBtnText: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 13,
+    color: '#DC2626',
+  },
+  dashedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    position: 'relative',
+    height: 14,
+  },
+  notchLeft: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#F4F6F9',
+    marginLeft: -6,
+    borderRightWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  dashedLine: {
+    flex: 1,
+    height: 1,
+    borderTopWidth: 1,
+    borderColor: '#E5E7EB',
+    borderStyle: 'dashed',
+  },
+  notchRight: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#F4F6F9',
+    marginRight: -6,
+    borderLeftWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  pointsWrap: {
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 14,
+    gap: 7,
+  },
+  bulletRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  bulletDot: {
+    fontSize: 14,
+    lineHeight: 19,
+    color: '#374151',
+  },
+  bulletText: {
+    flex: 1,
     fontFamily: 'PlusJakartaSans-Regular',
     fontSize: 12.5,
-    color: '#64748B',
-    marginTop: 3,
+    lineHeight: 18.5,
+    color: '#4B5563',
   },
-  minOrderHint: {
-    fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 11.5,
-    color: '#B45309',
-    marginTop: 6,
+  readMoreBtn: {
+    paddingTop: 2,
+    alignSelf: 'flex-start',
   },
-  minOrderOk: {
+  readMoreText: {
     fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 11.5,
-    color: '#047A36',
-    marginTop: 6,
+    fontSize: 13,
+    color: '#4B5563',
   },
   emptyCard: {
     backgroundColor: '#FFFFFF',
@@ -469,5 +600,69 @@ const styles = StyleSheet.create({
     color: '#64748B',
     textAlign: 'center',
     marginTop: 8,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+  },
+  modalCard: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 24,
+    alignItems: 'center',
+  },
+  modalCheckCircle: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: '#227E1B',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  modalCodeTag: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 11.5,
+    color: '#227E1B',
+    letterSpacing: 0.8,
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    marginBottom: 8,
+  },
+  modalTitle: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 19,
+    color: '#0F172A',
+    textAlign: 'center',
+  },
+  modalSubtitle: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 14,
+    color: '#475569',
+    textAlign: 'center',
+    marginTop: 6,
+    marginBottom: 20,
+  },
+  modalSavedHighlight: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    color: '#227E1B',
+  },
+  modalAwesomeBtn: {
+    width: '100%',
+    backgroundColor: '#227E1B',
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  modalAwesomeText: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 14.5,
+    color: '#FFFFFF',
   },
 });
