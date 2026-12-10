@@ -24,6 +24,7 @@ import { useCartStore } from '../../state/useCartStore';
 import { useOrderStore } from '../../state/useOrderStore';
 import { useWishlistStore } from '../../state/useWishlistStore';
 import { useLocationStore } from '../../state/useLocationStore';
+import { useAuthStore } from '../../state/useAuthStore';
 import {
   calculateDistanceKm,
   getCurrentGPSPosition,
@@ -72,6 +73,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   const savedAddresses = useLocationStore((s) => s.savedAddresses);
   const setSavedAddresses = useLocationStore((s) => s.setSavedAddresses);
   const activeSavedAddress = savedAddresses.find((a) => a.isSelected) || savedAddresses[0] || null;
+  const authUser = useAuthStore((s) => s.user);
 
   // Cart Local States
   const receiver = useCartStore((s) => s.selectedReceiver);
@@ -607,8 +609,10 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
         paymentStartTimeRef.current = Date.now();
         pendingUpiOrderRef.current = orderPayloadSnapshot;
 
-        const cleanPhone = (receiver?.phone || '').replace(/\D/g, '').slice(-10);
-        const isValidPhone = /^[6-9]\d{9}$/.test(cleanPhone);
+        const rawPhone = String(authUser?.phone || receiver?.phone || '');
+        let cleanPhone = rawPhone.replace(/\D/g, '');
+        if (cleanPhone.length > 10) cleanPhone = cleanPhone.slice(-10);
+        const isValidPhone = cleanPhone.length === 10 && /^[6-9]\d{9}$/.test(cleanPhone);
 
         const options: any = {
           description: `DusMint ${res.orderCode}`,
@@ -619,8 +623,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           name: 'DusMint',
           prefill: {
             contact: isValidPhone ? cleanPhone : undefined,
-            name: (receiver?.name || 'DusMint Customer').replace(/["\\]/g, ''),
-            method: 'upi',
+            name: (authUser?.name || receiver?.name || 'DusMint Customer').replace(/["\\]/g, ''),
           },
           theme: {
             color: '#047A36',
