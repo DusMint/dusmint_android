@@ -130,8 +130,10 @@ export const FreeDeliveryCouponsCard: React.FC<Props> = ({
       {appliedCouponCode && couponDiscountPaise > 0 ? (
         <View style={styles.appliedCouponRow}>
           <View style={styles.appliedLeft}>
-            <View style={styles.appliedBadge}>
-              <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+            <View style={styles.appliedBadgeWrap}>
+              <View style={styles.appliedBadge}>
+                <Ionicons name="checkmark" size={13} color="#FFFFFF" />
+              </View>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.appliedTitle} numberOfLines={1}>
@@ -158,7 +160,7 @@ export const FreeDeliveryCouponsCard: React.FC<Props> = ({
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 style={styles.deleteCouponBtn}
               >
-                <Ionicons name="trash-outline" size={16} color="#DC2626" />
+                <Ionicons name="trash-outline" size={17} color="#0F172A" />
               </TouchableOpacity>
             )}
           </View>
@@ -263,41 +265,47 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 14,
     backgroundColor: '#F0FDF4',
-    gap: 10,
+    gap: 12,
   },
   appliedLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
+    gap: 12,
     flex: 1,
   },
+  appliedBadgeWrap: {
+    width: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   appliedBadge: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     backgroundColor: '#047A36',
     alignItems: 'center',
     justifyContent: 'center',
   },
   appliedTitle: {
     fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 13,
+    fontSize: 13.5,
     color: '#047A36',
   },
   appliedSub: {
     fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 11.5,
+    fontSize: 12,
     color: '#15803D',
+    marginTop: 2,
   },
   appliedActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
   changeCouponBtn: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     paddingVertical: 4,
   },
   changeCouponText: {
@@ -307,8 +315,6 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
   deleteCouponBtn: {
-    padding: 5,
-    borderRadius: 8,
-    backgroundColor: '#FEE2E2',
+    padding: 4,
   },
 });
