@@ -521,7 +521,15 @@ export class DusmintApiClient {
 
   async createOrder(
     payload: CreateOrderPayload
-  ): Promise<{ orderId: string; orderCode: string; paymentSessionId?: string; upiIntentUrl?: string }> {
+  ): Promise<{
+    orderId: string;
+    orderCode: string;
+    razorpayOrderId?: string | null;
+    amountPaise?: number;
+    keyId?: string;
+    paymentSessionId?: string;
+    upiIntentUrl?: string;
+  }> {
     try {
       // Primary: Fastify backend creates the DM-MMDD-XXXX order, notifies vendors via WebSocket + FCM, and returns payment session
       const res = await this.client.post('/orders', payload);
@@ -561,6 +569,18 @@ export class DusmintApiClient {
     orderId: string
   ): Promise<{ paid: boolean; orderId: string; status: string; acceptDeadline?: string }> {
     const res = await this.client.post(`/orders/${orderId}/check-payment-status`);
+    return res.data;
+  }
+
+  async verifyOrderPayment(
+    orderId: string,
+    payload: {
+      razorpay_order_id: string;
+      razorpay_payment_id: string;
+      razorpay_signature: string;
+    }
+  ): Promise<{ verified: boolean; orderId: string; status: string; acceptDeadline?: string }> {
+    const res = await this.client.post(`/orders/${orderId}/verify-payment`, payload);
     return res.data;
   }
 

@@ -150,15 +150,11 @@ export const CartBottomBar: React.FC<Props> = ({
           >
             <View style={styles.payUsingTop}>
               <View style={styles.payIconBox}>
-                {selectedPaymentId && UPI_ICONS[selectedPaymentId] ? (
-                  <Image
-                    source={UPI_ICONS[selectedPaymentId]}
-                    style={{ width: 16, height: 16, borderRadius: 3 }}
-                    resizeMode="contain"
-                  />
-                ) : (
-                  <Ionicons name="wallet-outline" size={14} color="#047A36" />
-                )}
+                <Ionicons
+                  name={selectedPaymentId === 'cod' ? 'cash-outline' : 'flash-outline'}
+                  size={15}
+                  color="#047A36"
+                />
               </View>
               <Text style={styles.payUsingLabel}>PAY USING</Text>
               <Ionicons name="caret-up" size={11} color="#475569" />

@@ -8,12 +8,14 @@ import {
   StatusBar,
   Alert,
   Animated,
+  Easing,
   Share,
-  Linking,
   Modal,
   TouchableOpacity,
   AppState,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import RazorpayCheckout from 'react-native-razorpay';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -30,7 +32,6 @@ import { subscribeVendorInventory } from '../../services/realtimeInventory';
 import { dusmintApi } from '@dusmint/api-client';
 import { getDistrictFromPincode } from '../../services/pincodeLookup';
 import { SavedAddressItem } from '../location/data/locationData';
-import { isUpiAppInstalled, launchUpiApp } from '../../utils/UpiLauncher';
 
 // Data & Widgets
 import {
@@ -42,7 +43,6 @@ import { CartItemsCard } from './widgets/CartItemsCard';
 import { OrderForSomeoneCard } from './widgets/OrderForSomeoneCard';
 import { BillDetailsCard } from './widgets/BillDetailsCard';
 import { FreeDeliveryCouponsCard } from './widgets/FreeDeliveryCouponsCard';
-import { DeliveryPartnerTipCard } from './widgets/DeliveryPartnerTipCard';
 import { CartBottomBar } from './widgets/CartBottomBar';
 import { EmptyCartView } from './widgets/EmptyCartView';
 
@@ -50,6 +50,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Cart'>;
 
 export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   const scrollRef = useRef<ScrollView>(null);
+  const insets = useSafeAreaInsets();
 
   // Cart Store
   const items = useCartStore((s) => s.items);
@@ -94,6 +95,172 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     vendorId: string;
   } | null>(null);
   const pendingUpiOrderRef = useRef<typeof orderSuccessModal>(null);
+  const appLeftForegroundRef = useRef(false);
+  const paymentStartTimeRef = useRef(0);
+  const isPollingRef = useRef(false);
+  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasCompletedPaymentRef = useRef(false);
+  const billRef = useRef({ deliveryFeePaise: 0, grandTotalPaise: 0 });
+
+  // Floating Bottom Toast + Running Descending Progress Bar (DusMint Green Aesthetics)
+  const [toast, setToast] = useState<{
+    title: string;
+    subtitle: string;
+    actionLabel?: string;
+    onAction?: () => void;
+  } | null>(null);
+  const toastSlideAnim = useRef(new Animated.Value(100)).current;
+  const toastOpacityAnim = useRef(new Animated.Value(0)).current;
+  const progressAnim = useRef(new Animated.Value(1)).current;
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+      toastTimeoutRef.current = null;
+    }
+    Animated.parallel([
+      Animated.timing(toastSlideAnim, {
+        toValue: 100,
+        duration: 220,
+        useNativeDriver: true,
+      }),
+      Animated.timing(toastOpacityAnim, {
+        toValue: 0,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+    ]).start(() => setToast(null));
+  }, [toastSlideAnim, toastOpacityAnim]);
+
+  const showPaymentToast = useCallback(
+    (title: string, subtitle: string, actionLabel?: string, onAction?: () => void) => {
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+      const durationMs = 3500;
+      setToast({ title, subtitle, actionLabel, onAction });
+      progressAnim.setValue(1);
+      toastSlideAnim.setValue(100);
+      toastOpacityAnim.setValue(0);
+
+      Animated.parallel([
+        Animated.timing(toastSlideAnim, {
+          toValue: 0,
+          duration: 260,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(toastOpacityAnim, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start();
+
+      Animated.timing(progressAnim, {
+        toValue: 0,
+        duration: durationMs,
+        easing: Easing.linear,
+        useNativeDriver: false,
+      }).start();
+
+      toastTimeoutRef.current = setTimeout(() => {
+        dismissToast();
+      }, durationMs);
+    },
+    [progressAnim, toastSlideAnim, toastOpacityAnim, dismissToast]
+  );
+
+  const progressWidth = progressAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0%', '100%'],
+  });
+
+  const stopOrderPolling = useCallback(() => {
+    isPollingRef.current = false;
+    if (pollTimerRef.current) {
+      clearTimeout(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  }, []);
+
+  const finalizeSuccessOrder = useCallback(
+    (snapshot: NonNullable<typeof orderSuccessModal>) => {
+      if (hasCompletedPaymentRef.current) return;
+      hasCompletedPaymentRef.current = true;
+      stopOrderPolling();
+      pendingUpiOrderRef.current = null;
+      appLeftForegroundRef.current = false;
+      setIsProcessing(false);
+      useOrderStore.getState().addOrder({
+        id: snapshot.orderId,
+        orderCode: snapshot.orderCode,
+        status: 'confirmed',
+        slotName: 'Instant 9 Mins',
+        createdAt: new Date().toISOString(),
+        items: snapshot.items,
+        itemCount: snapshot.items.reduce((acc, i) => acc + i.quantity, 0),
+        totalRupees: snapshot.totalRupees,
+        deliveryFeeRupees: Math.round(billRef.current.deliveryFeePaise / 100),
+        deliveryOtp: '4291',
+        deliveryAddress: snapshot.deliveryAddress,
+        paymentModeTitle: snapshot.paymentModeTitle,
+        storeName: snapshot.storeName,
+        vendorId: snapshot.vendorId,
+      });
+      clearCart();
+      setOrderSuccessModal(snapshot);
+    },
+    [clearCart, stopOrderPolling]
+  );
+
+  const startOrderStatusPolling = useCallback(
+    (snapshot: NonNullable<typeof orderSuccessModal>) => {
+      stopOrderPolling();
+      isPollingRef.current = true;
+      let attempts = 0;
+      const maxAttempts = 2; // 0ms + 800ms fast catch
+
+      const runPoll = async () => {
+        if (!isPollingRef.current || hasCompletedPaymentRef.current) return;
+        attempts++;
+        try {
+          const statusRes = await dusmintApi.checkOrderPaymentStatus(snapshot.orderId);
+          if (!isPollingRef.current || hasCompletedPaymentRef.current) return;
+          if (statusRes?.paid) {
+            finalizeSuccessOrder(snapshot);
+            return;
+          }
+        } catch {}
+
+        if (attempts >= maxAttempts) {
+          stopOrderPolling();
+          pendingUpiOrderRef.current = null;
+          appLeftForegroundRef.current = false;
+          setIsProcessing(false);
+          showPaymentToast(
+            'Payment not completed',
+            'No amount was deducted from your account',
+            'Switch',
+            () => {
+              dismissToast();
+              navigation.navigate('PaymentMethods', {
+                totalRupees: Math.round(billRef.current.grandTotalPaise / 100),
+                selectedPaymentId: 'upi',
+              });
+            }
+          );
+          return;
+        }
+
+        if (isPollingRef.current) {
+          pollTimerRef.current = setTimeout(runPoll, 800);
+        }
+      };
+
+      runPoll();
+    },
+    [stopOrderPolling, finalizeSuccessOrder, showPaymentToast, dismissToast, navigation]
+  );
   const [liveGpsCoords, setLiveGpsCoords] = useState<{
     latitude: number;
     longitude: number;
@@ -238,6 +405,10 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // Calculate dynamic bill
   const bill = calculateBill(totalPaise, tipPaise, couponDiscountPaise);
+  billRef.current = {
+    deliveryFeePaise: bill.deliveryFeePaise,
+    grandTotalPaise: bill.grandTotalPaise,
+  };
   const hasOutOfStock = items.some((i) => i.item.isInStock === false);
   const activeCartAlerts = Object.values(cartInventoryAlerts);
 
@@ -252,51 +423,29 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   );
 
   React.useEffect(() => {
-    const sub = AppState.addEventListener('change', async (nextState) => {
-      if (nextState !== 'active' || !pendingUpiOrderRef.current) return;
+    const sub = AppState.addEventListener('change', (nextState) => {
       const pending = pendingUpiOrderRef.current;
-      pendingUpiOrderRef.current = null;
-      try {
-        const statusRes = await dusmintApi.checkOrderPaymentStatus(pending.orderId);
-        if (statusRes?.paid) {
-          useOrderStore.getState().addOrder({
-            id: pending.orderId,
-            orderCode: pending.orderCode,
-            status: 'confirmed',
-            slotName: 'Instant 9 Mins',
-            createdAt: new Date().toISOString(),
-            items: pending.items,
-            itemCount: pending.items.reduce((acc, i) => acc + i.quantity, 0),
-            totalRupees: pending.totalRupees,
-            deliveryFeeRupees: Math.round(bill.deliveryFeePaise / 100),
-            deliveryOtp: '4291',
-            deliveryAddress: pending.deliveryAddress,
-            paymentModeTitle: pending.paymentModeTitle,
-            storeName: pending.storeName,
-            vendorId: pending.vendorId,
-          });
-          clearCart();
-          setOrderSuccessModal(pending);
-          return;
-        }
-      } catch {
-        // Payment not verified yet
+      if (!pending || hasCompletedPaymentRef.current) return;
+
+      if (nextState === 'background' || nextState === 'inactive') {
+        appLeftForegroundRef.current = true;
+        return;
       }
 
-      setPaymentErrorDialog({
-        title: 'Payment Not Completed',
-        message: 'We could not confirm your UPI payment yet. Please try again or switch to Cash on Delivery.',
-        actionLabel: 'Switch Payment',
-        onAction: () => {
-          setPaymentErrorDialog(null);
-          navigation.navigate('PaymentMethods', {
-            totalRupees: Math.round(bill.grandTotalPaise / 100),
-          });
-        },
-      });
+      if (nextState === 'active' && appLeftForegroundRef.current) {
+        appLeftForegroundRef.current = false;
+        const elapsed = Date.now() - paymentStartTimeRef.current;
+        if (elapsed < 180000) {
+          setIsProcessing(true);
+          startOrderStatusPolling(pending);
+        }
+      }
     });
-    return () => sub.remove();
-  }, [bill.deliveryFeePaise, bill.grandTotalPaise, clearCart, navigation]);
+    return () => {
+      sub.remove();
+      stopOrderPolling();
+    };
+  }, [startOrderStatusPolling, stopOrderPolling]);
 
   const handleClearCart = () => {
     Alert.alert(
@@ -357,33 +506,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     id: string;
     label: string;
     mode: string;
-    upiScheme?: string;
-    packageName?: string;
-  } | null>(null);
-
-  React.useEffect(() => {
-    let active = true;
-    const detectDefaultUpi = async () => {
-      const candidates = [
-        { id: 'gpay', label: 'Google Pay UPI', mode: 'upi', upiScheme: 'tez://upi/pay', packageName: 'com.google.android.apps.nbu.paisa.user' },
-        { id: 'phonepe', label: 'PhonePe UPI', mode: 'upi', upiScheme: 'phonepe://pay', packageName: 'com.phonepe.app' },
-        { id: 'paytm', label: 'Paytm UPI', mode: 'upi', upiScheme: 'paytmmp://pay', packageName: 'net.one97.paytm' },
-        { id: 'supermoney', label: 'Super.money UPI', mode: 'upi', upiScheme: 'upi://pay', packageName: 'money.super.payments' },
-        { id: 'amazonpay', label: 'Amazon Pay UPI', mode: 'upi', upiScheme: 'amazonpay://pay', packageName: 'in.amazon.mShop.android.shopping' },
-      ];
-      for (const c of candidates) {
-        const ok = await isUpiAppInstalled(c.packageName, c.upiScheme);
-        if (ok && active) {
-          setSelectedPaymentMethod((prev) => prev || c);
-          return;
-        }
-      }
-    };
-    detectDefaultUpi();
-    return () => {
-      active = false;
-    };
-  }, []);
+  }>({ id: 'upi', label: 'Pay via UPI', mode: 'upi' });
 
   React.useEffect(() => {
     const incomingMethod = (route?.params as any)?.selectedPaymentMethod;
@@ -475,32 +598,70 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
       };
 
       if (selectedPaymentMethod.mode === 'upi') {
-        const amountRs = (bill.grandTotalPaise / 100).toFixed(2);
-        const rawIntent =
-          res?.upiIntentUrl ||
-          `upi://pay?pa=${encodeURIComponent('anga9763826.rzp@rxairtel')}&pn=${encodeURIComponent('RIKSHO')}&am=${amountRs}&cu=INR&tn=${encodeURIComponent('DusMint Order')}`;
-
-        pendingUpiOrderRef.current = orderPayloadSnapshot;
-        try {
-          await launchUpiApp(
-            rawIntent,
-            selectedPaymentMethod.packageName,
-            selectedPaymentMethod.upiScheme
-          );
-        } catch {
-          pendingUpiOrderRef.current = null;
-          setPaymentErrorDialog({
-            title: `${selectedPaymentMethod.label} Couldn't Open`,
-            message: `Make sure ${selectedPaymentMethod.label} is logged in with an active UPI bank account, or choose another payment method like Cash on Delivery.`,
-            actionLabel: 'Choose Payment Method',
-            onAction: () => {
-              setPaymentErrorDialog(null);
-              navigation.navigate('PaymentMethods', {
-                totalRupees: Math.round(bill.grandTotalPaise / 100),
-              });
-            },
-          });
+        if (!res.razorpayOrderId || !res.keyId) {
+          throw new Error('Payment gateway order unavailable right now.');
         }
+
+        hasCompletedPaymentRef.current = false;
+        appLeftForegroundRef.current = false;
+        paymentStartTimeRef.current = Date.now();
+        pendingUpiOrderRef.current = orderPayloadSnapshot;
+
+        const cleanPhone = (receiver?.phone || '').replace(/\D/g, '').slice(-10);
+        const isValidPhone = /^[6-9]\d{9}$/.test(cleanPhone);
+
+        const options: any = {
+          description: `DusMint ${res.orderCode}`,
+          currency: 'INR',
+          key: res.keyId,
+          amount: res.amountPaise || Math.round(bill.grandTotalPaise),
+          order_id: res.razorpayOrderId,
+          name: 'DusMint',
+          prefill: {
+            contact: isValidPhone ? cleanPhone : undefined,
+            name: (receiver?.name || 'DusMint Customer').replace(/["\\]/g, ''),
+            method: 'upi',
+          },
+          theme: {
+            color: '#047A36',
+          },
+          retry: {
+            enabled: false,
+            max_count: 0,
+          },
+          modal: {
+            confirm_close: false,
+            backdropclose: true,
+          },
+          send_sms_hash: false,
+        };
+
+        RazorpayCheckout.open(options)
+          .then(async (data: any) => {
+            if (data?.razorpay_order_id && data?.razorpay_payment_id && data?.razorpay_signature) {
+              try {
+                const verifyRes = await dusmintApi.verifyOrderPayment(res.orderId, {
+                  razorpay_order_id: data.razorpay_order_id,
+                  razorpay_payment_id: data.razorpay_payment_id,
+                  razorpay_signature: data.razorpay_signature,
+                });
+                if (verifyRes?.verified) {
+                  finalizeSuccessOrder(orderPayloadSnapshot);
+                  return;
+                }
+              } catch {}
+            }
+            startOrderStatusPolling(orderPayloadSnapshot);
+          })
+          .catch(() => {
+            setTimeout(() => {
+              if (hasCompletedPaymentRef.current || !pendingUpiOrderRef.current) return;
+              if (AppState.currentState === 'active' && !appLeftForegroundRef.current) {
+                startOrderStatusPolling(orderPayloadSnapshot);
+              }
+            }, 350);
+          });
+        return;
       } else if (selectedPaymentMethod.mode === 'upi_on_delivery') {
         useOrderStore.getState().addOrder({
           id: orderPayloadSnapshot.orderId,
@@ -522,6 +683,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
         setOrderSuccessModal(orderPayloadSnapshot);
       }
     } catch (err: any) {
+      setIsProcessing(false);
       const serverMsg =
         err?.response?.data?.message ||
         err?.response?.data?.error ||
@@ -541,7 +703,8 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             }
           : {}),
       });
-    } finally {
+    }
+    if (selectedPaymentMethod.mode === 'upi_on_delivery') {
       setIsProcessing(false);
     }
   };
@@ -873,6 +1036,57 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           </View>
         </View>
       </Modal>
+
+      {/* Floating Bottom Payment Toast with Running Descending Progress Bar (DusMint Green Aesthetics) */}
+      {toast && (
+        <Animated.View
+          style={{
+            position: 'absolute',
+            bottom: Math.max(insets.bottom, 12) + 86,
+            left: 16,
+            right: 16,
+            zIndex: 99999,
+            elevation: 20,
+            opacity: toastOpacityAnim,
+            transform: [{ translateY: toastSlideAnim }],
+          }}
+        >
+          <View style={styles.toastCard}>
+            <View style={styles.toastBody}>
+              <View style={styles.toastIconBox}>
+                <Ionicons name="alert-circle-outline" size={20} color="#047A36" />
+              </View>
+              <View style={styles.toastTextCol}>
+                <Text style={styles.toastTitle} numberOfLines={1}>
+                  {toast.title}
+                </Text>
+                <Text style={styles.toastSubtitle} numberOfLines={2}>
+                  {toast.subtitle}
+                </Text>
+              </View>
+              {toast.actionLabel && toast.onAction ? (
+                <TouchableOpacity
+                  onPress={toast.onAction}
+                  activeOpacity={0.8}
+                  style={styles.toastActionBtn}
+                >
+                  <Text style={styles.toastActionText}>{toast.actionLabel}</Text>
+                </TouchableOpacity>
+              ) : null}
+              <TouchableOpacity
+                onPress={dismissToast}
+                activeOpacity={0.7}
+                style={styles.toastCloseBtn}
+              >
+                <Ionicons name="close" size={15} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.toastProgressTrack}>
+              <Animated.View style={[styles.toastProgressFill, { width: progressWidth }]} />
+            </View>
+          </View>
+        </Animated.View>
+      )}
     </View>
   );
 };
@@ -1045,5 +1259,73 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 14,
     color: '#FFFFFF',
+  },
+  toastCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  toastBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 13,
+    gap: 10,
+  },
+  toastIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toastTextCol: {
+    flex: 1,
+  },
+  toastTitle: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 13.5,
+    color: '#0F172A',
+  },
+  toastSubtitle: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  toastActionBtn: {
+    backgroundColor: '#047A36',
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  toastActionText: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 12,
+    color: '#FFFFFF',
+  },
+  toastCloseBtn: {
+    padding: 5,
+    borderRadius: 999,
+    backgroundColor: '#F1F5F9',
+  },
+  toastProgressTrack: {
+    width: '100%',
+    height: 4,
+    backgroundColor: '#ECFDF5',
+    overflow: 'hidden',
+  },
+  toastProgressFill: {
+    height: '100%',
+    backgroundColor: '#047A36',
   },
 });
