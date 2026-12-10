@@ -176,6 +176,23 @@ export interface CreateOrderPayload {
   tipAmount?: number;
   distanceKm?: number;
   receiverDetails?: Record<string, any> | null;
+  couponCode?: string | null;
+}
+
+export interface DusmintCoupon {
+  id: string;
+  code: string;
+  discount_type: 'flat' | 'percent';
+  discount_value: number;
+  max_discount_rupees?: number | null;
+  min_order_rupees: number;
+  title?: string | null;
+  description?: string | null;
+  max_redemptions?: number | null;
+  redemption_count?: number;
+  expires_at?: string | null;
+  is_active: boolean;
+  is_deleted?: boolean;
 }
 
 export interface OrderSummary {

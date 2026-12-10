@@ -8,6 +8,7 @@ import {
   CatalogueCategory,
   CatalogueItem,
   CreateOrderPayload,
+  DusmintCoupon,
   OrderSummary,
   QualityClaimPayload,
   SearchItemsWithAlternativesResponse,
@@ -560,6 +561,19 @@ export class DusmintApiClient {
     orderId: string
   ): Promise<{ paid: boolean; orderId: string; status: string; acceptDeadline?: string }> {
     const res = await this.client.post(`/orders/${orderId}/check-payment-status`);
+    return res.data;
+  }
+
+  async getAvailableCoupons(): Promise<DusmintCoupon[]> {
+    const res = await this.client.get('/coupons');
+    return Array.isArray(res.data?.coupons) ? res.data.coupons : [];
+  }
+
+  async validateCoupon(
+    code: string,
+    itemTotalPaise: number
+  ): Promise<{ valid: boolean; discountPaise?: number; coupon?: DusmintCoupon; message?: string }> {
+    const res = await this.client.post('/coupons/validate', { code, itemTotalPaise });
     return res.data;
   }
 

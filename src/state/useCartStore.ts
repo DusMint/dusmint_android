@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert } from 'react-native';
-import { CatalogueItem, dusmintApi, VendorShop } from '@dusmint/api-client';
+import { CatalogueItem, dusmintApi, DusmintCoupon, VendorShop } from '@dusmint/api-client';
 import { useNetworkStore } from './useNetworkStore';
 import { ReceiverDetails } from '../screens/cart/data/cartData';
 import { calculateDistanceKm } from '../services/locationService';
@@ -37,12 +37,14 @@ interface CartState {
   cartInventoryAlerts: Record<string, CartInventoryAlert>;
   savedReceivers: ReceiverDetails[];
   selectedReceiver: ReceiverDetails | null;
+  appliedCoupon: DusmintCoupon | null;
   outOfRangeNotice: string | null;
 
   // Computed helpers
   getTotalItemsCount: () => number;
   getTotalItems: () => number;
   getTotalPaise: () => number;
+  getCouponDiscountPaise: () => number;
   getVendorCount: () => number;
   getItemQuantity: (itemId: string) => number;
 
@@ -70,6 +72,8 @@ interface CartState {
   setSavedReceivers: (receivers: ReceiverDetails[]) => void;
   upsertSavedReceiver: (receiver: ReceiverDetails) => void;
   setSelectedReceiver: (receiver: ReceiverDetails | null) => void;
+  applyCoupon: (coupon: DusmintCoupon | null) => void;
+  removeCoupon: () => void;
   clearCart: () => void;
   clearOutOfRangeNotice: () => void;
   validateCartForLocation: (
@@ -90,6 +94,7 @@ export const useCartStore = create<CartState>()(
   cartInventoryAlerts: {},
   savedReceivers: [],
   selectedReceiver: null,
+  appliedCoupon: null,
   outOfRangeNotice: null,
 
   getTotalItemsCount: () => {
@@ -102,6 +107,25 @@ export const useCartStore = create<CartState>()(
 
   getTotalPaise: () => {
     return get().items.reduce((total, i) => total + i.item.pricePaise * i.quantity, 0);
+  },
+
+  getCouponDiscountPaise: () => {
+    const coupon = get().appliedCoupon;
+    if (!coupon) return 0;
+    const itemTotalPaise = get().getTotalPaise();
+    const minOrderPaise = Math.round(Number(coupon.min_order_rupees || 0) * 100);
+    if (itemTotalPaise <= 0 || itemTotalPaise < minOrderPaise) return 0;
+
+    let discountPaise = 0;
+    if (coupon.discount_type === 'percent') {
+      discountPaise = Math.round((itemTotalPaise * Number(coupon.discount_value || 0)) / 100);
+      if (coupon.max_discount_rupees) {
+        discountPaise = Math.min(discountPaise, Math.round(Number(coupon.max_discount_rupees) * 100));
+      }
+    } else {
+      discountPaise = Math.round(Number(coupon.discount_value || 0) * 100);
+    }
+    return Math.max(0, Math.min(discountPaise, itemTotalPaise));
   },
 
   getVendorCount: () => {
@@ -357,6 +381,14 @@ export const useCartStore = create<CartState>()(
     set({ selectedReceiver: receiver });
   },
 
+  applyCoupon: (coupon) => {
+    set({ appliedCoupon: coupon });
+  },
+
+  removeCoupon: () => {
+    set({ appliedCoupon: null });
+  },
+
   clearCart: () => {
     set({
       items: [],
@@ -366,6 +398,7 @@ export const useCartStore = create<CartState>()(
       cartInventoryAlerts: {},
       savedReceivers: [],
       selectedReceiver: null,
+      appliedCoupon: null,
     });
   },
   clearOutOfRangeNotice: () => {

@@ -60,6 +60,8 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   const decrementItem = useCartStore((s) => s.decrementItem);
   const removeItem = useCartStore((s) => s.removeItem);
   const clearCart = useCartStore((s) => s.clearCart);
+  const appliedCoupon = useCartStore((s) => s.appliedCoupon);
+  const couponDiscountPaise = useCartStore((s) => s.getCouponDiscountPaise());
   const cartInventoryAlerts = useCartStore((s) => s.cartInventoryAlerts);
   const syncInventoryChange = useCartStore((s) => s.syncInventoryChange);
   const dismissInventoryAlert = useCartStore((s) => s.dismissInventoryAlert);
@@ -234,7 +236,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   const tipCardY = useRef(0);
 
   // Calculate dynamic bill
-  const bill = calculateBill(totalPaise, tipPaise, 0);
+  const bill = calculateBill(totalPaise, tipPaise, couponDiscountPaise);
   const hasOutOfStock = items.some((i) => i.item.isInStock === false);
   const activeCartAlerts = Object.values(cartInventoryAlerts);
 
@@ -445,6 +447,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
         tipAmount: Math.round(tipPaise / 100),
         distanceKm: receiverDistanceKm ?? 2.5,
         receiverDetails: receiver || null,
+        couponCode: couponDiscountPaise > 0 ? appliedCoupon?.code : null,
       });
 
       const orderPayloadSnapshot = {
@@ -600,6 +603,8 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             <FreeDeliveryCouponsCard
               itemTotalPaise={bill.itemTotalPaise}
               freeDeliveryThresholdPaise={bill.freeDeliveryThresholdPaise}
+              appliedCouponCode={couponDiscountPaise > 0 ? appliedCoupon?.code : null}
+              couponDiscountPaise={couponDiscountPaise}
               onPressSeeAllCoupons={() => navigation.navigate('Coupons')}
               onPressAddMore={handleAddMoreItems}
             />

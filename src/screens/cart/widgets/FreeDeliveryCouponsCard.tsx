@@ -11,6 +11,8 @@ import { Ionicons } from '@expo/vector-icons';
 interface Props {
   itemTotalPaise: number;
   freeDeliveryThresholdPaise: number;
+  appliedCouponCode?: string | null;
+  couponDiscountPaise?: number;
   onPressSeeAllCoupons: () => void;
   onPressAddMore?: () => void;
 }
@@ -18,6 +20,8 @@ interface Props {
 export const FreeDeliveryCouponsCard: React.FC<Props> = ({
   itemTotalPaise,
   freeDeliveryThresholdPaise,
+  appliedCouponCode,
+  couponDiscountPaise = 0,
   onPressSeeAllCoupons,
   onPressAddMore,
 }) => {
@@ -126,7 +130,11 @@ export const FreeDeliveryCouponsCard: React.FC<Props> = ({
         onPress={onPressSeeAllCoupons}
         style={styles.couponsRow}
       >
-        <Text style={styles.couponsText}>See all coupons</Text>
+        <Text style={styles.couponsText}>
+          {appliedCouponCode && couponDiscountPaise > 0
+            ? `${appliedCouponCode} applied • Saving ₹${Math.round(couponDiscountPaise / 100)}`
+            : 'See all coupons'}
+        </Text>
         <Ionicons name="chevron-forward" size={16} color="#0F172A" />
       </TouchableOpacity>
     </View>

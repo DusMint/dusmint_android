@@ -34,6 +34,7 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'price_high' | 'price_low'>('newest');
   const [filterCat, setFilterCat] = useState<string>('all');
   const [activeMenu, setActiveMenu] = useState<'sort' | 'filter' | null>(null);
+  const [itemImageMap, setItemImageMap] = useState<Record<string, string>>({});
 
   // Read orders from Zustand store (ensures newly placed orders appear instantly!)
   const storeOrders = useOrderStore((s) => s.orders);
@@ -50,7 +51,21 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
       return;
     }
     try {
-      const backendOrders = await dusmintApi.getOrders();
+      const [backendOrders, catalogItems] = await Promise.all([
+        dusmintApi.getOrders(),
+        dusmintApi.getAllItems().catch(() => []),
+      ]);
+      if (catalogItems && catalogItems.length > 0) {
+        const imgMap: Record<string, string> = {};
+        for (const ci of catalogItems) {
+          const url = ci.photoUrl || (ci as any).photo_url || (ci as any).imageUrl;
+          if (url) {
+            if (ci.id) imgMap[ci.id] = url;
+            if (ci.nameEn) imgMap[ci.nameEn.toLowerCase().trim()] = url;
+          }
+        }
+        setItemImageMap(imgMap);
+      }
       if (backendOrders && backendOrders.length > 0) {
         backendOrders.forEach((bo: any) => {
           const items: any[] =
@@ -423,18 +438,27 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
                     </View>
                   </View>
 
-                  {/* Product Images + Bigger Total Items & Amount Below */}
-                  <View style={styles.itemsPreviewCol}>
+                  {/* Product Images (Left) + Total Items & Amount (Right) */}
+                  <View style={styles.itemsPreviewRowCompact}>
                     <View style={styles.thumbsRow}>
-                      {visibleThumbs.map((item, idx) => (
-                        <View key={item.id || idx} style={styles.thumbSquare}>
-                          {item.imageUrl ? (
-                            <Image source={{ uri: item.imageUrl }} style={styles.thumbSquareImg} resizeMode="cover" />
-                          ) : (
-                            <Ionicons name="bag-handle-outline" size={18} color="#94A3B8" />
-                          )}
-                        </View>
-                      ))}
+                      {visibleThumbs.map((item, idx) => {
+                        const resolvedImg =
+                          item.imageUrl ||
+                          (item as any).photoUrl ||
+                          (item as any).photo_url ||
+                          (item as any).image_url ||
+                          itemImageMap[item.id] ||
+                          itemImageMap[(item.name || '').toLowerCase().trim()];
+                        return (
+                          <View key={item.id || idx} style={styles.thumbSquare}>
+                            {resolvedImg ? (
+                              <Image source={{ uri: resolvedImg }} style={styles.thumbSquareImg} resizeMode="cover" />
+                            ) : (
+                              <Ionicons name="bag-handle-outline" size={18} color="#94A3B8" />
+                            )}
+                          </View>
+                        );
+                      })}
                       {extraCount > 0 && (
                         <View style={[styles.thumbSquare, styles.thumbExtraSquare]}>
                           <Text style={styles.thumbExtraText}>+{extraCount}</Text>
@@ -442,10 +466,12 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
                       )}
                     </View>
 
-                    <Text style={styles.itemCountPriceBig}>
-                      {order.itemCount} {order.itemCount === 1 ? 'item' : 'items'} &bull; ₹{order.totalRupees}{' '}
-                      <Text style={styles.paidMutedText}>(Paid)</Text>
-                    </Text>
+                    <View style={styles.itemsRightSummary}>
+                      <Text style={styles.itemCountPriceBig}>
+                        {order.itemCount} {order.itemCount === 1 ? 'item' : 'items'} &bull; ₹{order.totalRupees}
+                      </Text>
+                      <Text style={styles.paidMutedText}>Paid</Text>
+                    </View>
                   </View>
 
                   {/* Date/Time & Primary Green Track Order Button */}
@@ -680,8 +706,8 @@ const styles = StyleSheet.create({
   activeCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
+    padding: 13,
+    marginBottom: 10,
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
@@ -689,7 +715,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   storeRow: {
     flexDirection: 'row',
@@ -732,31 +758,31 @@ const styles = StyleSheet.create({
   topRightOtpBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F0FDF4',
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    borderRadius: 8,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
   },
   topRightOtpLabel: {
     fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 11,
+    fontSize: 12,
     color: '#64748B',
   },
   topRightOtpDigits: {
     fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 12.5,
-    color: '#047A36',
+    fontSize: 13.5,
+    color: '#0F172A',
     letterSpacing: 1,
   },
-  itemsPreviewCol: {
-    paddingVertical: 12,
-    marginBottom: 12,
+  itemsPreviewRowCompact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    marginBottom: 9,
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderColor: '#F1F5F9',
     gap: 10,
+  },
+  itemsRightSummary: {
+    alignItems: 'flex-end',
   },
   thumbsRow: {
     flexDirection: 'row',
@@ -933,9 +959,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#047A36',
-    borderRadius: 12,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
+    borderRadius: 11,
+    paddingHorizontal: 16,
+    paddingVertical: 8.5,
   },
   trackLiveBtnText: {
     fontFamily: 'PlusJakartaSans-Bold',
