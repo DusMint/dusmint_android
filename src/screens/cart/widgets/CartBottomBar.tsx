@@ -197,7 +197,10 @@ export const CartBottomBar: React.FC<Props> = ({
             activeOpacity={0.85}
           >
             {isLoading ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <View style={styles.placeOrderCtaRow}>
+                <ActivityIndicator color="#FFFFFF" size="small" style={{ marginRight: 6 }} />
+                <Text style={styles.actionBtnText}>Checking...</Text>
+              </View>
             ) : selectedPaymentLabel ? (
               <View style={styles.placeOrderInner}>
                 <View style={styles.placeOrderPriceCol}>

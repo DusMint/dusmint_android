@@ -13,6 +13,9 @@ import {
   Modal,
   TouchableOpacity,
   AppState,
+  BackHandler,
+  DeviceEventEmitter,
+  Linking,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import RazorpayCheckout from 'react-native-razorpay';
@@ -102,6 +105,8 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   const isPollingRef = useRef(false);
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasCompletedPaymentRef = useRef(false);
+  const isVerifyingPaymentRef = useRef(false);
+  const pollWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const billRef = useRef({ deliveryFeePaise: 0, grandTotalPaise: 0 });
 
   // Floating Bottom Toast + Running Descending Progress Bar (DusMint Green Aesthetics)
@@ -183,12 +188,17 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
       clearTimeout(pollTimerRef.current);
       pollTimerRef.current = null;
     }
+    if (pollWatchdogRef.current) {
+      clearTimeout(pollWatchdogRef.current);
+      pollWatchdogRef.current = null;
+    }
   }, []);
 
   const finalizeSuccessOrder = useCallback(
     (snapshot: NonNullable<typeof orderSuccessModal>) => {
       if (hasCompletedPaymentRef.current) return;
       hasCompletedPaymentRef.current = true;
+      isVerifyingPaymentRef.current = false;
       stopOrderPolling();
       pendingUpiOrderRef.current = null;
       appLeftForegroundRef.current = false;
@@ -215,12 +225,41 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     [clearCart, stopOrderPolling]
   );
 
+  const failAndUnlockOrder = useCallback(() => {
+    stopOrderPolling();
+    isVerifyingPaymentRef.current = false;
+    pendingUpiOrderRef.current = null;
+    appLeftForegroundRef.current = false;
+    setIsProcessing(false);
+    showPaymentToast(
+      'Payment not completed',
+      'No amount was deducted from your account',
+      'Switch',
+      () => {
+        dismissToast();
+        navigation.navigate('PaymentMethods', {
+          totalRupees: Math.round(billRef.current.grandTotalPaise / 100),
+          selectedPaymentId: 'upi',
+        });
+      }
+    );
+  }, [stopOrderPolling, showPaymentToast, dismissToast, navigation]);
+
   const startOrderStatusPolling = useCallback(
     (snapshot: NonNullable<typeof orderSuccessModal>) => {
       stopOrderPolling();
       isPollingRef.current = true;
+      isVerifyingPaymentRef.current = true;
+      setIsProcessing(true);
       let attempts = 0;
-      const maxAttempts = 2; // 0ms + 800ms fast catch
+      const maxAttempts = 3; // 0ms + 800ms + 1200ms -> < 3s verification
+
+      // Hard watchdog so spinner can never hang beyond 4.5s
+      pollWatchdogRef.current = setTimeout(() => {
+        if (!hasCompletedPaymentRef.current && isPollingRef.current) {
+          failAndUnlockOrder();
+        }
+      }, 4500);
 
       const runPoll = async () => {
         if (!isPollingRef.current || hasCompletedPaymentRef.current) return;
@@ -235,33 +274,18 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
         } catch {}
 
         if (attempts >= maxAttempts) {
-          stopOrderPolling();
-          pendingUpiOrderRef.current = null;
-          appLeftForegroundRef.current = false;
-          setIsProcessing(false);
-          showPaymentToast(
-            'Payment not completed',
-            'No amount was deducted from your account',
-            'Switch',
-            () => {
-              dismissToast();
-              navigation.navigate('PaymentMethods', {
-                totalRupees: Math.round(billRef.current.grandTotalPaise / 100),
-                selectedPaymentId: 'upi',
-              });
-            }
-          );
+          failAndUnlockOrder();
           return;
         }
 
         if (isPollingRef.current) {
-          pollTimerRef.current = setTimeout(runPoll, 800);
+          pollTimerRef.current = setTimeout(runPoll, 900);
         }
       };
 
       runPoll();
     },
-    [stopOrderPolling, finalizeSuccessOrder, showPaymentToast, dismissToast, navigation]
+    [stopOrderPolling, finalizeSuccessOrder, failAndUnlockOrder]
   );
   const [liveGpsCoords, setLiveGpsCoords] = useState<{
     latitude: number;
@@ -424,8 +448,62 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     }, [currentVendorId, syncInventoryChange])
   );
 
+  const handleBackNavigation = useCallback(() => {
+    const isVerifying =
+      isProcessing || isVerifyingPaymentRef.current || isPollingRef.current || Boolean(pendingUpiOrderRef.current);
+    if (isVerifying) {
+      showPaymentToast('Payment in progress', 'Please wait while we confirm your payment');
+      return;
+    }
+    navigation.goBack();
+  }, [isProcessing, navigation, showPaymentToast]);
+
+  // Block Android hardware back while verifying payment
   React.useEffect(() => {
-    const sub = AppState.addEventListener('change', (nextState) => {
+    const backSub = BackHandler.addEventListener('hardwareBackPress', () => {
+      const isVerifying =
+        isProcessing || isVerifyingPaymentRef.current || isPollingRef.current || Boolean(pendingUpiOrderRef.current);
+      if (isVerifying) {
+        showPaymentToast('Payment in progress', 'Please wait while we confirm your payment');
+        return true;
+      }
+      return false;
+    });
+    return () => backSub.remove();
+  }, [isProcessing, showPaymentToast]);
+
+  // Multi-channel listeners: DeviceEventEmitter + AppState + Linking (matching Riksho Buddy)
+  React.useEffect(() => {
+    const successSub = DeviceEventEmitter.addListener('Razorpay::PAYMENT_SUCCESS', async (data: any) => {
+      const pending = pendingUpiOrderRef.current;
+      if (!pending || hasCompletedPaymentRef.current) return;
+      if (data?.razorpay_order_id && data?.razorpay_payment_id && data?.razorpay_signature) {
+        try {
+          const verifyRes = await dusmintApi.verifyOrderPayment(pending.orderId, {
+            razorpay_order_id: data.razorpay_order_id,
+            razorpay_payment_id: data.razorpay_payment_id,
+            razorpay_signature: data.razorpay_signature,
+          });
+          if (verifyRes?.verified) {
+            finalizeSuccessOrder(pending);
+            return;
+          }
+        } catch {}
+      }
+      startOrderStatusPolling(pending);
+    });
+
+    const errorSub = DeviceEventEmitter.addListener('Razorpay::PAYMENT_ERROR', () => {
+      const pending = pendingUpiOrderRef.current;
+      if (!pending || hasCompletedPaymentRef.current) return;
+      setTimeout(() => {
+        if (!hasCompletedPaymentRef.current && pendingUpiOrderRef.current && AppState.currentState === 'active') {
+          startOrderStatusPolling(pendingUpiOrderRef.current);
+        }
+      }, 250);
+    });
+
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
       const pending = pendingUpiOrderRef.current;
       if (!pending || hasCompletedPaymentRef.current) return;
 
@@ -434,20 +512,32 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
         return;
       }
 
-      if (nextState === 'active' && appLeftForegroundRef.current) {
+      if (nextState === 'active') {
         appLeftForegroundRef.current = false;
         const elapsed = Date.now() - paymentStartTimeRef.current;
         if (elapsed < 180000) {
-          setIsProcessing(true);
           startOrderStatusPolling(pending);
         }
       }
     });
+
+    const linkSub = Linking.addEventListener('url', () => {
+      const pending = pendingUpiOrderRef.current;
+      if (!pending || hasCompletedPaymentRef.current) return;
+      const elapsed = Date.now() - paymentStartTimeRef.current;
+      if (elapsed < 180000) {
+        startOrderStatusPolling(pending);
+      }
+    });
+
     return () => {
-      sub.remove();
+      successSub.remove();
+      errorSub.remove();
+      appStateSub.remove();
+      linkSub.remove();
       stopOrderPolling();
     };
-  }, [startOrderStatusPolling, stopOrderPolling]);
+  }, [finalizeSuccessOrder, startOrderStatusPolling, stopOrderPolling]);
 
   const handleClearCart = () => {
     Alert.alert(
@@ -605,6 +695,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
         }
 
         hasCompletedPaymentRef.current = false;
+        isVerifyingPaymentRef.current = true;
         appLeftForegroundRef.current = false;
         paymentStartTimeRef.current = Date.now();
         pendingUpiOrderRef.current = orderPayloadSnapshot;
@@ -623,7 +714,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           name: 'DusMint',
           prefill: {
             contact: isValidPhone ? cleanPhone : undefined,
-            name: (authUser?.name || receiver?.name || 'DusMint Customer').replace(/["\\]/g, ''),
+            name: ((authUser as any)?.fullName || (authUser as any)?.name || receiver?.name || 'DusMint Customer').replace(/["\\]/g, ''),
           },
           theme: {
             color: '#047A36',
@@ -659,10 +750,10 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           .catch(() => {
             setTimeout(() => {
               if (hasCompletedPaymentRef.current || !pendingUpiOrderRef.current) return;
-              if (AppState.currentState === 'active' && !appLeftForegroundRef.current) {
+              if (AppState.currentState === 'active') {
                 startOrderStatusPolling(orderPayloadSnapshot);
               }
-            }, 350);
+            }, 250);
           });
         return;
       } else if (selectedPaymentMethod.mode === 'upi_on_delivery') {
@@ -718,7 +809,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
 
       {/* 1. Pinned App Bar with 'Your Cart' */}
       <CartAppBar
-        onBackPress={() => navigation.goBack()}
+        onBackPress={handleBackNavigation}
         onClearCart={items.length > 0 ? handleClearCart : undefined}
         onSharePress={items.length > 0 ? handleShareCart : undefined}
         showTrustBanner={items.length > 0}
