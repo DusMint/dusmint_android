@@ -1,7 +1,11 @@
 package com.dusmint.customer
 
+import android.app.Activity
 import android.app.Application
 import android.content.res.Configuration
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
@@ -17,6 +21,23 @@ import expo.modules.ApplicationLifecycleDispatcher
 import expo.modules.ReactNativeHostWrapper
 
 class MainApplication : Application(), ReactApplication {
+
+  companion object {
+    private var checkoutActivityRef: java.lang.ref.WeakReference<Activity>? = null
+
+    fun dismissCheckoutActivity() {
+      try {
+        Handler(Looper.getMainLooper()).post {
+          checkoutActivityRef?.get()?.let { act ->
+            if (!act.isFinishing && !act.isDestroyed) {
+              act.finish()
+            }
+          }
+          checkoutActivityRef = null
+        }
+      } catch (_: Exception) {}
+    }
+  }
 
   override val reactNativeHost: ReactNativeHost = ReactNativeHostWrapper(
       this,
@@ -47,6 +68,40 @@ class MainApplication : Application(), ReactApplication {
     }
     loadReactNative(this)
     ApplicationLifecycleDispatcher.onApplicationCreate(this)
+
+    registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+      private var resumeCount = 0
+
+      override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+        if (activity.javaClass.name.contains("CheckoutActivity")) {
+          checkoutActivityRef = java.lang.ref.WeakReference(activity)
+          resumeCount = 0
+        }
+      }
+
+      override fun onActivityResumed(activity: Activity) {
+        if (activity.javaClass.name.contains("CheckoutActivity")) {
+          resumeCount++
+          if (resumeCount > 1) {
+            Handler(Looper.getMainLooper()).postDelayed({
+              dismissCheckoutActivity()
+            }, 400)
+          }
+        } else if (activity.javaClass.name.contains("MainActivity")) {
+          dismissCheckoutActivity()
+        }
+      }
+
+      override fun onActivityPaused(activity: Activity) {}
+      override fun onActivityStarted(activity: Activity) {}
+      override fun onActivityStopped(activity: Activity) {}
+      override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+      override fun onActivityDestroyed(activity: Activity) {
+        if (activity.javaClass.name.contains("CheckoutActivity")) {
+          checkoutActivityRef = null
+        }
+      }
+    })
   }
 
   override fun onConfigurationChanged(newConfig: Configuration) {

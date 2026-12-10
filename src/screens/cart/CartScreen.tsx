@@ -16,6 +16,7 @@ import {
   BackHandler,
   DeviceEventEmitter,
   Linking,
+  NativeModules,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import RazorpayCheckout from 'react-native-razorpay';
@@ -196,6 +197,9 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const finalizeSuccessOrder = useCallback(
     (snapshot: NonNullable<typeof orderSuccessModal>) => {
+      try {
+        NativeModules.UpiLauncher?.dismissCheckout?.();
+      } catch {}
       if (hasCompletedPaymentRef.current) return;
       hasCompletedPaymentRef.current = true;
       isVerifyingPaymentRef.current = false;
@@ -226,6 +230,9 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   );
 
   const failAndUnlockOrder = useCallback(() => {
+    try {
+      NativeModules.UpiLauncher?.dismissCheckout?.();
+    } catch {}
     stopOrderPolling();
     isVerifyingPaymentRef.current = false;
     pendingUpiOrderRef.current = null;
@@ -513,6 +520,9 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
       }
 
       if (nextState === 'active') {
+        try {
+          NativeModules.UpiLauncher?.dismissCheckout?.();
+        } catch {}
         appLeftForegroundRef.current = false;
         const elapsed = Date.now() - paymentStartTimeRef.current;
         if (elapsed < 180000) {

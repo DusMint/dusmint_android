@@ -41,4 +41,9 @@ class UpiLauncherModule(private val reactContext: ReactApplicationContext) :
             promise.reject("UPI_LAUNCH_FAILED", e.message ?: "Failed to launch UPI app", e)
         }
     }
+
+    @ReactMethod
+    fun dismissCheckout() {
+        com.dusmint.customer.MainApplication.dismissCheckoutActivity()
+    }
 }
