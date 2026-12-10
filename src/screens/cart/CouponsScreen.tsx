@@ -9,7 +9,14 @@ import {
   ActivityIndicator,
   Image,
   Modal,
+  LayoutAnimation,
+  Platform,
+  UIManager,
 } from 'react-native';
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -127,6 +134,12 @@ export const CouponsScreen: React.FC = () => {
   };
 
   const toggleReadMore = (key: string) => {
+    LayoutAnimation.configureNext({
+      duration: 240,
+      create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
+      update: { type: LayoutAnimation.Types.easeInEaseOut },
+      delete: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
+    });
     setExpandedIds((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
@@ -258,24 +271,13 @@ export const CouponsScreen: React.FC = () => {
                     </Text>
                   </View>
 
-                  {isApplied ? (
-                    <TouchableOpacity
-                      onPress={() => removeCoupon()}
-                      activeOpacity={0.8}
-                      style={styles.removeBtn}
-                    >
-                      <Text style={styles.removeBtnText}>Remove</Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <TouchableOpacity
-                      onPress={() => handleApplyCouponCode(coupon.code)}
-                      disabled={checking}
-                      activeOpacity={0.8}
-                      style={styles.applyBtn}
-                    >
-                      <Text style={styles.applyBtnText}>Apply</Text>
-                    </TouchableOpacity>
-                  )}
+                  <TouchableOpacity
+                    disabled={true}
+                    activeOpacity={1}
+                    style={styles.applyBtnDisabled}
+                  >
+                    <Text style={styles.applyBtnDisabledText}>Apply</Text>
+                  </TouchableOpacity>
                 </View>
 
                 {/* Ticket Notch + Dashed Separator */}
@@ -287,7 +289,12 @@ export const CouponsScreen: React.FC = () => {
                       <View style={styles.notchRight} />
                     </View>
 
-                    <View style={styles.pointsWrap}>
+                    <TouchableOpacity
+                      activeOpacity={hasMorePoints ? 0.75 : 1}
+                      disabled={!hasMorePoints}
+                      onPress={() => toggleReadMore(cardKey)}
+                      style={styles.pointsWrap}
+                    >
                       {visiblePoints.map((pt, idx) => (
                         <View key={idx} style={styles.bulletRow}>
                           <Text style={styles.bulletDot}>•</Text>
@@ -296,17 +303,13 @@ export const CouponsScreen: React.FC = () => {
                       ))}
 
                       {hasMorePoints && (
-                        <TouchableOpacity
-                          onPress={() => toggleReadMore(cardKey)}
-                          activeOpacity={0.7}
-                          style={styles.readMoreBtn}
-                        >
+                        <View style={styles.readMoreBtn}>
                           <Text style={styles.readMoreText}>
                             {isExpanded ? '– Read less' : '+ Read more'}
                           </Text>
-                        </TouchableOpacity>
+                        </View>
                       )}
-                    </View>
+                    </TouchableOpacity>
                   </>
                 )}
               </View>
@@ -493,16 +496,16 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Bold',
     color: '#1F2937',
   },
-  applyBtn: {
-    backgroundColor: '#227E1B',
+  applyBtnDisabled: {
+    backgroundColor: '#E5E7EB',
     paddingHorizontal: 18,
     paddingVertical: 9,
     borderRadius: 10,
   },
-  applyBtnText: {
+  applyBtnDisabledText: {
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 13.5,
-    color: '#FFFFFF',
+    color: '#9CA3AF',
   },
   removeBtn: {
     borderWidth: 1,
@@ -579,6 +582,7 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     color: '#4B5563',
+    textDecorationLine: 'underline',
   },
   emptyCard: {
     backgroundColor: '#FFFFFF',
