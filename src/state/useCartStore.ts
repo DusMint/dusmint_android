@@ -125,7 +125,13 @@ export const useCartStore = create<CartState>()(
     } else {
       discountPaise = Math.round(Number(coupon.discount_value || 0) * 100);
     }
-    return Math.max(0, Math.min(discountPaise, itemTotalPaise));
+    const handlingFeePaise = 1000;
+    const partnerFeePaise = 2000;
+    const smallCartFeePaise = itemTotalPaise < 4900 ? 1500 : 0;
+    const deliveryFeePaise = itemTotalPaise >= 20000 ? 0 : 3500;
+    const overallOrderPaise = itemTotalPaise + handlingFeePaise + partnerFeePaise + smallCartFeePaise + deliveryFeePaise;
+
+    return Math.max(0, Math.min(discountPaise, overallOrderPaise));
   },
 
   getVendorCount: () => {

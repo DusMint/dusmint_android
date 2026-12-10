@@ -7,10 +7,16 @@ import { AppTypography, AppTextColors } from '../../../ui/theme/appTypography';
 
 interface Props {
   bill: BillSummary;
+  appliedCouponCode?: string | null;
+  couponDiscountPaise?: number;
   onAddTipPress: () => void;
 }
 
-export const BillDetailsCard: React.FC<Props> = ({ bill, onAddTipPress }) => {
+export const BillDetailsCard: React.FC<Props> = ({
+  bill,
+  appliedCouponCode,
+  couponDiscountPaise = 0,
+}) => {
   const itemTotalRupees = (bill.itemTotalPaise / 100).toFixed(0);
   const itemMrpRupees = (bill.itemMrpPaise / 100).toFixed(0);
   const handlingFeeRupees = (bill.handlingFeePaise / 100).toFixed(0);
@@ -71,23 +77,6 @@ export const BillDetailsCard: React.FC<Props> = ({ bill, onAddTipPress }) => {
 
       <View style={styles.divider} />
 
-      {/* 4. Delivery Partner Tip */}
-      <View style={styles.row}>
-        <View style={styles.labelWithIcon}>
-          <Ionicons name="heart-outline" size={15} color="#475569" />
-          <Text style={styles.label}>Delivery Partner Tip</Text>
-        </View>
-        {bill.tipPaise > 0 ? (
-          <Text style={styles.boldValue}>₹{tipRupees}</Text>
-        ) : (
-          <TouchableOpacity onPress={onAddTipPress} activeOpacity={0.7}>
-            <Text style={[styles.linkText, { color: '#047A36' }]}>Add a tip</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-
-      <View style={styles.divider} />
-
       {/* 5. Delivery Partner Fee */}
       {bill.partnerFeePaise > 0 && (
         <View style={styles.row}>
@@ -145,6 +134,21 @@ export const BillDetailsCard: React.FC<Props> = ({ bill, onAddTipPress }) => {
         </View>
         <Text style={styles.label}>Zero. Always</Text>
       </View>
+
+      {/* Coupon Discount */}
+      {couponDiscountPaise > 0 && (
+        <View style={styles.row}>
+          <View style={styles.labelWithIcon}>
+            <Ionicons name="pricetag-outline" size={15} color="#047A36" />
+            <Text style={[styles.label, { color: '#047A36', fontFamily: 'PlusJakartaSans-SemiBold' }]}>
+              Coupon ({appliedCouponCode || 'Applied'})
+            </Text>
+          </View>
+          <Text style={[styles.boldValue, { color: '#047A36' }]}>
+            -₹{Math.round(couponDiscountPaise / 100)}
+          </Text>
+        </View>
+      )}
 
       <View style={styles.divider} />
 

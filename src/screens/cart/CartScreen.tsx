@@ -62,6 +62,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   const clearCart = useCartStore((s) => s.clearCart);
   const appliedCoupon = useCartStore((s) => s.appliedCoupon);
   const couponDiscountPaise = useCartStore((s) => s.getCouponDiscountPaise());
+  const removeCoupon = useCartStore((s) => s.removeCoupon);
   const cartInventoryAlerts = useCartStore((s) => s.cartInventoryAlerts);
   const syncInventoryChange = useCartStore((s) => s.syncInventoryChange);
   const dismissInventoryAlert = useCartStore((s) => s.dismissInventoryAlert);
@@ -606,6 +607,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
               appliedCouponCode={couponDiscountPaise > 0 ? appliedCoupon?.code : null}
               couponDiscountPaise={couponDiscountPaise}
               onPressSeeAllCoupons={() => navigation.navigate('Coupons')}
+              onRemoveCoupon={removeCoupon}
               onPressAddMore={handleAddMoreItems}
             />
 
@@ -632,26 +634,11 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             >
               <BillDetailsCard
                 bill={bill}
-                onAddTipPress={() => {
-                  scrollRef.current?.scrollTo({
-                    y: Math.max(0, tipCardY.current - 16),
-                    animated: true,
-                  });
-                }}
+                appliedCouponCode={couponDiscountPaise > 0 ? appliedCoupon?.code : null}
+                couponDiscountPaise={couponDiscountPaise}
+                onAddTipPress={() => {}}
               />
             </Animated.View>
-
-            {/* Delivery Partner Tip */}
-            <View
-              onLayout={(e) => {
-                tipCardY.current = e.nativeEvent.layout.y;
-              }}
-            >
-              <DeliveryPartnerTipCard
-                selectedTipPaise={tipPaise}
-                onSelectTip={setTipPaise}
-              />
-            </View>
 
             {/* Receiver Details */}
             <OrderForSomeoneCard

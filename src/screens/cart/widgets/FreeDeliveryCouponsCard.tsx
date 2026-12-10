@@ -14,6 +14,7 @@ interface Props {
   appliedCouponCode?: string | null;
   couponDiscountPaise?: number;
   onPressSeeAllCoupons: () => void;
+  onRemoveCoupon?: () => void;
   onPressAddMore?: () => void;
 }
 
@@ -23,6 +24,7 @@ export const FreeDeliveryCouponsCard: React.FC<Props> = ({
   appliedCouponCode,
   couponDiscountPaise = 0,
   onPressSeeAllCoupons,
+  onRemoveCoupon,
   onPressAddMore,
 }) => {
   const isFreeDelivery = itemTotalPaise >= freeDeliveryThresholdPaise;
@@ -124,19 +126,53 @@ export const FreeDeliveryCouponsCard: React.FC<Props> = ({
 
       <View style={styles.divider} />
 
-      {/* Bottom: See all coupons */}
-      <TouchableOpacity
-        activeOpacity={0.75}
-        onPress={onPressSeeAllCoupons}
-        style={styles.couponsRow}
-      >
-        <Text style={styles.couponsText}>
-          {appliedCouponCode && couponDiscountPaise > 0
-            ? `${appliedCouponCode} applied • Saving ₹${Math.round(couponDiscountPaise / 100)}`
-            : 'See all coupons'}
-        </Text>
-        <Ionicons name="chevron-forward" size={16} color="#0F172A" />
-      </TouchableOpacity>
+      {/* Bottom: Applied Coupon Bar OR See all coupons */}
+      {appliedCouponCode && couponDiscountPaise > 0 ? (
+        <View style={styles.appliedCouponRow}>
+          <View style={styles.appliedLeft}>
+            <View style={styles.appliedBadge}>
+              <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.appliedTitle} numberOfLines={1}>
+                {appliedCouponCode} applied
+              </Text>
+              <Text style={styles.appliedSub} numberOfLines={1}>
+                Saving ₹{Math.round(couponDiscountPaise / 100)} on this order
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.appliedActions}>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={onPressSeeAllCoupons}
+              style={styles.changeCouponBtn}
+            >
+              <Text style={styles.changeCouponText}>Change</Text>
+            </TouchableOpacity>
+            {onRemoveCoupon && (
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={onRemoveCoupon}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                style={styles.deleteCouponBtn}
+              >
+                <Ionicons name="trash-outline" size={16} color="#DC2626" />
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      ) : (
+        <TouchableOpacity
+          activeOpacity={0.75}
+          onPress={onPressSeeAllCoupons}
+          style={styles.couponsRow}
+        >
+          <Text style={styles.couponsText}>See all coupons</Text>
+          <Ionicons name="chevron-forward" size={16} color="#0F172A" />
+        </TouchableOpacity>
+      )}
     </View>
   );
 };
@@ -221,5 +257,58 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 13,
     color: '#0F172A',
+  },
+  appliedCouponRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    backgroundColor: '#F0FDF4',
+    gap: 10,
+  },
+  appliedLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    flex: 1,
+  },
+  appliedBadge: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#047A36',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  appliedTitle: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 13,
+    color: '#047A36',
+  },
+  appliedSub: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 11.5,
+    color: '#15803D',
+  },
+  appliedActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  changeCouponBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  changeCouponText: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 12.5,
+    color: '#047A36',
+    textDecorationLine: 'underline',
+  },
+  deleteCouponBtn: {
+    padding: 5,
+    borderRadius: 8,
+    backgroundColor: '#FEE2E2',
   },
 });
