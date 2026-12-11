@@ -32,6 +32,8 @@ import { useAuthStore } from '../../state/useAuthStore';
 import {
   calculateDistanceKm,
   getCurrentGPSPosition,
+  checkNotificationPermission,
+  promptEnableNotifications,
 } from '../../services/locationService';
 import { subscribeVendorInventory } from '../../services/realtimeInventory';
 import { dusmintApi } from '@dusmint/api-client';
@@ -82,6 +84,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   // Cart Local States
   const receiver = useCartStore((s) => s.selectedReceiver);
   const validateCartForLocation = useCartStore((s) => s.validateCartForLocation);
+  const [hasNotificationPermission, setHasNotificationPermission] = useState<boolean>(true);
   const [paymentErrorDialog, setPaymentErrorDialog] = useState<{
     title: string;
     message: string;
@@ -341,9 +344,21 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [(route?.params as any)?.selectedReceiver, upsertSavedReceiver]);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
-  // Sync saved addresses & fresh live GPS on screen focus
+  // Sync notification permission, saved addresses & fresh live GPS on screen focus + Settings resume
   useFocusEffect(
     useCallback(() => {
+      checkNotificationPermission()
+        .then((granted) => setHasNotificationPermission(granted))
+        .catch(() => {});
+
+      const appSub = AppState.addEventListener('change', (next) => {
+        if (next === 'active') {
+          checkNotificationPermission()
+            .then((granted) => setHasNotificationPermission(granted))
+            .catch(() => {});
+        }
+      });
+
       getCurrentGPSPosition()
         .then((pos) => {
           if (pos) setLiveGpsCoords(pos);
@@ -354,7 +369,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
         .getSavedAddresses()
         .then((backendAddrs) => {
           const customerAddrs = (Array.isArray(backendAddrs) ? backendAddrs : []).filter((a) => {
-            if ((a.label || '').toLowerCase() === 'shop') return false;
+            if ((a.label || '').toLowerCase() === 'shop' || (a.label || '').toLowerCase() === 'receiver') return false;
             const combined = `${a.houseNo || ''} ${a.streetArea || ''} ${a.landmark || ''}`.toLowerCase();
             if (combined.includes('shanti heights') && combined.includes('vijay nagar')) return false;
             return true;
@@ -427,6 +442,10 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           }
         })
         .catch(() => {});
+
+      return () => {
+        appSub.remove();
+      };
     }, [setSavedAddresses])
   );
 
@@ -791,19 +810,22 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
         err?.message ||
         'Could not place order. Please try again.';
       const isDistanceError = /10\s*km|delivery limit|outside/i.test(String(serverMsg));
-      setPaymentErrorDialog({
-        title: isDistanceError ? 'Outside Delivery Area' : 'Order Could Not Be Placed',
-        message: serverMsg,
-        ...(isDistanceError
-          ? {
-              actionLabel: 'Change Address',
-              onAction: () => {
-                setPaymentErrorDialog(null);
-                navigation.navigate('SelectLocation');
-              },
-            }
-          : {}),
-      });
+      if (isDistanceError) {
+        showPaymentToast(
+          'Outside Delivery Area',
+          serverMsg,
+          'Change Address',
+          () => {
+            dismissToast();
+            navigation.navigate('SelectLocation');
+          }
+        );
+      } else {
+        setPaymentErrorDialog({
+          title: 'Order Could Not Be Placed',
+          message: serverMsg,
+        });
+      }
     }
     if (selectedPaymentMethod.mode === 'upi_on_delivery') {
       setIsProcessing(false);
@@ -820,6 +842,11 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
         onClearCart={items.length > 0 ? handleClearCart : undefined}
         onSharePress={items.length > 0 ? handleShareCart : undefined}
         showTrustBanner={items.length > 0}
+        hasNotificationPermission={hasNotificationPermission}
+        onEnableNotificationsPress={async () => {
+          const granted = await promptEnableNotifications();
+          setHasNotificationPermission(granted);
+        }}
       />
 
       {items.length === 0 ? (

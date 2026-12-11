@@ -7,6 +7,7 @@ import {
   getCurrentGPSPosition,
   reverseGeocodeCoordinates,
   checkLocationPermission,
+  checkLocationPermissionDetail,
   requestLocationAndNotificationPermissions,
   promptEnableLocation,
   calculateDistanceKm,
@@ -27,6 +28,8 @@ interface LocationState {
 
   // Permissions & Loading
   hasPermission: boolean;
+  hasCheckedPermission: boolean;
+  locationPermanentlyDenied: boolean;
   isLocating: boolean;
   hasManualAddressSelection: boolean;
 
@@ -123,6 +126,8 @@ export const useLocationStore = create<LocationState>()(
       pincode: '',
 
       hasPermission: false,
+      hasCheckedPermission: false,
+      locationPermanentlyDenied: false,
       isLocating: false,
       hasManualAddressSelection: false,
 
@@ -171,9 +176,12 @@ export const useLocationStore = create<LocationState>()(
         }),
 
       syncPermissionStatus: async () => {
-        const permitted = await checkLocationPermission();
-        set({ hasPermission: permitted });
-        return permitted;
+        const detail = await checkLocationPermissionDetail();
+        set({
+          hasPermission: detail.granted,
+          locationPermanentlyDenied: detail.granted ? false : get().locationPermanentlyDenied || !detail.canAskAgain,
+        });
+        return detail.granted;
       },
 
       setUserLocation: (data) =>
@@ -198,9 +206,17 @@ export const useLocationStore = create<LocationState>()(
       fetchUserLocation: async () => {
         set({ isLocating: true });
         try {
-          await requestLocationAndNotificationPermissions().catch(() => {});
+          const permRes = await requestLocationAndNotificationPermissions().catch(() => ({
+            locationGranted: false,
+            notificationGranted: true,
+            canAskAgain: true,
+          }));
           const permitted = await checkLocationPermission();
-          set({ hasPermission: permitted });
+          set({
+            hasPermission: permitted,
+            hasCheckedPermission: true,
+            locationPermanentlyDenied: permitted ? false : !permRes.canAskAgain,
+          });
 
           if (!permitted) {
             set({ isLocating: false });
@@ -222,7 +238,7 @@ export const useLocationStore = create<LocationState>()(
           // Fetch real saved addresses from backend only (never retain seeded or shop addresses)
           const isValidCustomerAddr = (a: { id?: string; label?: string; houseNo?: string; streetArea?: string }) => {
             if (!a) return false;
-            if ((a.label || '').toLowerCase() === 'shop') return false;
+            if ((a.label || '').toLowerCase() === 'shop' || (a.label || '').toLowerCase() === 'receiver') return false;
             if (a.id === 'addr-1' || a.id === 'addr-2') return false;
             const combined = `${a.houseNo || ''} ${a.streetArea || ''}`.toLowerCase();
             if (combined.includes('royal palms') && combined.includes('vijay nagar')) return false;
@@ -343,12 +359,16 @@ export const useLocationStore = create<LocationState>()(
       },
 
       handleEnableLocation: async () => {
-        const success = await promptEnableLocation();
-        set({ hasPermission: success });
-        if (success) {
+        const res = await promptEnableLocation();
+        set({
+          hasPermission: res.granted,
+          hasCheckedPermission: true,
+          locationPermanentlyDenied: res.granted ? false : res.permanentlyDenied,
+        });
+        if (res.granted) {
           await get().fetchUserLocation();
         }
-        return success;
+        return res.granted;
       },
 
       checkLocationServiceability: async (lat, lng) => {

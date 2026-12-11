@@ -222,7 +222,7 @@ export class DusmintApiClient {
     const filterCustomerAddresses = (rows: Address[]) =>
       rows.filter((a) => {
         const lbl = String(a.label || '').toLowerCase();
-        if (lbl === 'shop') return false;
+        if (lbl === 'shop' || lbl === 'receiver') return false;
         const combined = `${a.houseNo || ''} ${a.streetArea || ''} ${a.landmark || ''}`.toLowerCase();
         if (combined.includes('shanti heights') && combined.includes('vijay nagar')) return false;
         return true;

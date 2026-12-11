@@ -49,7 +49,7 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
       const refLat = state.gpsLatitude ?? state.userLatitude;
       const refLng = state.gpsLongitude ?? state.userLongitude;
       const customerAddrs = (Array.isArray(backendAddrs) ? backendAddrs : []).filter((a) => {
-        if ((a.label || '').toLowerCase() === 'shop') return false;
+        if ((a.label || '').toLowerCase() === 'shop' || (a.label || '').toLowerCase() === 'receiver') return false;
         const combined = `${a.houseNo || ''} ${a.streetArea || ''} ${a.landmark || ''}`.toLowerCase();
         if (combined.includes('shanti heights') && combined.includes('vijay nagar')) return false;
         return true;

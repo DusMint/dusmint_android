@@ -15,6 +15,8 @@ interface Props {
   onClearCart?: () => void;
   onSharePress?: () => void;
   showTrustBanner?: boolean;
+  hasNotificationPermission?: boolean;
+  onEnableNotificationsPress?: () => void;
 }
 
 export const CartAppBar: React.FC<Props> = ({
@@ -22,6 +24,8 @@ export const CartAppBar: React.FC<Props> = ({
   onClearCart,
   onSharePress,
   showTrustBanner = false,
+  hasNotificationPermission = true,
+  onEnableNotificationsPress,
 }) => {
   const insets = useSafeAreaInsets();
   const statusBarHeight = Platform.OS === 'android' ? StatusBar.currentHeight || 24 : insets.top;
@@ -55,13 +59,27 @@ export const CartAppBar: React.FC<Props> = ({
         ) : null}
       </View>
 
-      {/* Attached Trust Banner: flush with top bar, only bottom curved */}
+      {/* Attached Trust Banner: exact same #047A36 bar & typography, swaps copy to enable notifications when disabled */}
       {showTrustBanner && (
-        <View style={styles.trustBanner}>
-          <Text style={styles.trustBannerText}>
-            No confusing fees. No hidden charges.
-          </Text>
-        </View>
+        hasNotificationPermission ? (
+          <View style={styles.trustBanner}>
+            <Text style={styles.trustBannerText}>
+              No confusing fees. No hidden charges.
+            </Text>
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={styles.trustBanner}
+            onPress={onEnableNotificationsPress}
+            activeOpacity={0.88}
+            accessibilityRole="button"
+            accessibilityLabel="Turn on notifications for order updates"
+          >
+            <Text style={styles.trustBannerText} numberOfLines={1}>
+              Don&apos;t miss order updates. Tap to turn on notifications
+            </Text>
+          </TouchableOpacity>
+        )
       )}
     </View>
   );

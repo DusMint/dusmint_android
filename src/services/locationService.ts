@@ -257,6 +257,7 @@ export async function reverseGeocodeCoordinates(
 let permissionFlowPromise: Promise<{
   locationGranted: boolean;
   notificationGranted: boolean;
+  canAskAgain: boolean;
 }> | null = null;
 let hasRequestedNotificationInSession = false;
 
@@ -267,6 +268,7 @@ let hasRequestedNotificationInSession = false;
 export async function requestLocationAndNotificationPermissions(): Promise<{
   locationGranted: boolean;
   notificationGranted: boolean;
+  canAskAgain: boolean;
 }> {
   if (permissionFlowPromise) {
     return permissionFlowPromise;
@@ -275,18 +277,23 @@ export async function requestLocationAndNotificationPermissions(): Promise<{
   permissionFlowPromise = (async () => {
     let locationGranted = false;
     let notificationGranted = true;
+    let canAskAgain = true;
 
     try {
       const perm = await Location.getForegroundPermissionsAsync().catch(() => ({
         status: 'undetermined',
+        canAskAgain: true,
       }));
       if (perm.status === 'granted') {
         locationGranted = true;
+        canAskAgain = true;
       } else {
         const req = await Location.requestForegroundPermissionsAsync().catch(() => ({
           status: 'denied',
+          canAskAgain: false,
         }));
         locationGranted = req.status === 'granted';
+        canAskAgain = locationGranted ? true : (req as any).canAskAgain !== false;
       }
     } catch {
       locationGranted = false;
@@ -317,12 +324,48 @@ export async function requestLocationAndNotificationPermissions(): Promise<{
       }
     }
 
-    return { locationGranted, notificationGranted };
+    return { locationGranted, notificationGranted, canAskAgain };
   })().finally(() => {
     permissionFlowPromise = null;
   });
 
   return permissionFlowPromise;
+}
+
+export async function checkNotificationPermission(): Promise<boolean> {
+  if (Platform.OS !== 'android' || Number(Platform.Version) < 33) {
+    return true;
+  }
+  try {
+    return await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+  } catch {
+    return true;
+  }
+}
+
+export async function promptEnableNotifications(): Promise<boolean> {
+  if (Platform.OS !== 'android' || Number(Platform.Version) < 33) {
+    return true;
+  }
+  try {
+    const already = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+    if (already) return true;
+
+    const startedAt = Date.now();
+    const res = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+    const elapsedMs = Date.now() - startedAt;
+
+    if (res === PermissionsAndroid.RESULTS.GRANTED) {
+      return true;
+    }
+    if (res === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN || elapsedMs < 250) {
+      Linking.openSettings();
+    }
+    return false;
+  } catch {
+    Linking.openSettings();
+    return false;
+  }
 }
 
 /**
@@ -337,10 +380,31 @@ export async function checkLocationPermission(): Promise<boolean> {
   }
 }
 
+export async function checkLocationPermissionDetail(): Promise<{
+  granted: boolean;
+  canAskAgain: boolean;
+}> {
+  try {
+    const perm = await Location.getForegroundPermissionsAsync().catch(() => ({
+      status: 'undetermined',
+      canAskAgain: true,
+    }));
+    return {
+      granted: perm.status === 'granted',
+      canAskAgain: perm.status === 'granted' ? true : (perm as any).canAskAgain !== false,
+    };
+  } catch {
+    return { granted: false, canAskAgain: true };
+  }
+}
+
 /**
  * Native Android 1-tap dialog first; only opens Settings if Android permanently denied ("Don't ask again").
  */
-export async function promptEnableLocation(): Promise<boolean> {
+export async function promptEnableLocation(): Promise<{
+  granted: boolean;
+  permanentlyDenied: boolean;
+}> {
   try {
     let { status } = await Location.getForegroundPermissionsAsync().catch(() => ({ status: 'undetermined' }));
 
@@ -354,10 +418,11 @@ export async function promptEnableLocation(): Promise<boolean> {
       status = req.status;
 
       if (status !== 'granted') {
-        if ((req as any).canAskAgain === false && elapsedMs < 250) {
+        const permDenied = (req as any).canAskAgain === false;
+        if (permDenied && elapsedMs < 250) {
           Linking.openSettings();
         }
-        return false;
+        return { granted: false, permanentlyDenied: permDenied };
       }
     }
 
@@ -367,16 +432,16 @@ export async function promptEnableLocation(): Promise<boolean> {
         try {
           await Location.enableNetworkProviderAsync();
         } catch {
-          return true;
+          return { granted: true, permanentlyDenied: false };
         }
       } else {
         Linking.openSettings();
       }
     }
 
-    return true;
+    return { granted: true, permanentlyDenied: false };
   } catch {
-    return false;
+    return { granted: false, permanentlyDenied: false };
   }
 }
 

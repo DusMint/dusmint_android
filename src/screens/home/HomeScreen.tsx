@@ -105,13 +105,16 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   }, []);
 
   const hasPermission = useLocationStore((s) => s.hasPermission);
+  const hasCheckedPermission = useLocationStore((s) => s.hasCheckedPermission);
+  const locationPermanentlyDenied = useLocationStore((s) => s.locationPermanentlyDenied);
   const savedAddresses = useLocationStore((s) => s.savedAddresses);
+  const showPermissionBanner = hasCheckedPermission && !hasPermission;
 
   const topInset = Math.max(
     insets.top,
     Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 0
   );
-  const HEADER_MAX_HEIGHT = topInset + (hasPermission ? 140 : 178);
+  const HEADER_MAX_HEIGHT = topInset + (showPermissionBanner ? 178 : 140);
 
   const scrollY = useRef(new Animated.Value(0)).current;
 
@@ -492,6 +495,8 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         <HomeHeader
           isGuest={!isAuthenticated}
           hasLocationPermission={hasPermission}
+          showPermissionBanner={showPermissionBanner}
+          isLocationPermanentlyDenied={locationPermanentlyDenied}
           locationLabel={locationLabel}
           deliveryMins="9 mins"
           addressText={displayAddress}
@@ -521,6 +526,8 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
       <HomeHeader
         isGuest={!isAuthenticated}
         hasLocationPermission={hasPermission}
+        showPermissionBanner={showPermissionBanner}
+        isLocationPermanentlyDenied={locationPermanentlyDenied}
         locationLabel={locationLabel}
         selectedStoreType={selectedStoreType}
         deliveryMins="9 mins"

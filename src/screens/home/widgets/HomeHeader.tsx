@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform, StatusBar, Animated } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Platform, StatusBar, Animated, Easing } from 'react-native';
 import Svg, { Defs, LinearGradient as SvgGradient, Stop, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,6 +10,8 @@ import { useCartStore } from '../../../state/useCartStore';
 interface Props {
   isGuest?: boolean;
   hasLocationPermission?: boolean;
+  showPermissionBanner?: boolean;
+  isLocationPermanentlyDenied?: boolean;
   locationLabel?: string;
   selectedStoreType?: string;
   deliveryMins?: string;
@@ -49,6 +51,8 @@ const CATEGORY_GRADIENTS: Record<string, [string, string, string]> = {
 export const HomeHeader: React.FC<Props> = ({
   isGuest = false,
   hasLocationPermission = false,
+  showPermissionBanner = false,
+  isLocationPermanentlyDenied = false,
   locationLabel = 'Home',
   selectedStoreType = 'vegetables_fruits',
   deliveryMins = '9 mins',
@@ -72,6 +76,16 @@ export const HomeHeader: React.FC<Props> = ({
   const [hintIndex, setHintIndex] = useState(0);
   const translateYAnim = useRef(new Animated.Value(0)).current;
   const opacityAnim = useRef(new Animated.Value(1)).current;
+  const bannerAnim = useRef(new Animated.Value(showPermissionBanner ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.timing(bannerAnim, {
+      toValue: showPermissionBanner ? 1 : 0,
+      duration: 320,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [showPermissionBanner, bannerAnim]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -172,8 +186,30 @@ export const HomeHeader: React.FC<Props> = ({
         </Svg>
       </View>
 
-      {/* Dark green location permission top bar when permission is denied */}
-      {!hasLocationPermission && (
+      {/* Dark green location permission top bar — slides smoothly top-down ONLY after user denies location */}
+      <Animated.View
+        pointerEvents={showPermissionBanner ? 'auto' : 'none'}
+        style={{
+          maxHeight: bannerAnim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0, 44],
+          }),
+          marginBottom: bannerAnim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0, 8],
+          }),
+          opacity: bannerAnim,
+          overflow: 'hidden',
+          transform: [
+            {
+              translateY: bannerAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [-18, 0],
+              }),
+            },
+          ],
+        }}
+      >
         <TouchableOpacity
           style={styles.permissionTopBar}
           onPress={onAllowLocationPress || onAddressPress}
@@ -181,13 +217,15 @@ export const HomeHeader: React.FC<Props> = ({
           accessibilityRole="button"
           accessibilityLabel="Click to allow location permission"
         >
-          <Ionicons name="location-outline" size={14} color="#FFFFFF" />
+          <Ionicons name={isLocationPermanentlyDenied ? 'settings-outline' : 'location-outline'} size={14} color="#FFFFFF" />
           <Text style={styles.permissionTopBarText} numberOfLines={1}>
-            Click to allow location permission
+            {isLocationPermanentlyDenied
+              ? 'Tap here → Permissions → Location → Allow'
+              : 'Click to allow location permission'}
           </Text>
           <Ionicons name="chevron-forward" size={14} color="#FFFFFF" />
         </TouchableOpacity>
-      )}
+      </Animated.View>
 
       {/* Row 1: Address & Profile Button (No green pin, properly aligned chevron) */}
       <Animated.View
@@ -347,7 +385,6 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 12,
     borderRadius: 10,
-    marginBottom: 8,
   },
   permissionTopBarText: {
     fontFamily: 'PlusJakartaSans-SemiBold',
