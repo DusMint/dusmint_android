@@ -130,8 +130,6 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   // Cart Store State
   const totalItemsCount = useCartStore((s) => s.getTotalItemsCount());
   const totalPaise = useCartStore((s) => s.getTotalPaise());
-  const outOfRangeNotice = useCartStore((s) => s.outOfRangeNotice);
-  const clearOutOfRangeNotice = useCartStore((s) => s.clearOutOfRangeNotice);
   const validateCartForLocation = useCartStore((s) => s.validateCartForLocation);
 
   // Location Store State (Persistent & Auto-Detected via GPS)
@@ -152,12 +150,13 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   } | null>(null);
 
   useEffect(() => {
+    if (!hasPermission) return;
     getCurrentGPSPosition()
       .then((pos) => {
         if (pos) setLiveGpsCoords(pos);
       })
       .catch(() => {});
-  }, [currentAddress?.id, userLatitude, userLongitude]);
+  }, [hasPermission, currentAddress?.id, userLatitude, userLongitude]);
 
   const distanceAwayKm = useMemo(() => {
     const targetLat = currentAddress?.latitude ?? userLatitude;
@@ -889,32 +888,6 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           });
         }}
       />
-
-      {/* Sleek Modal when Cart is cleared due to > 10 km location switch */}
-      <Modal
-        visible={Boolean(outOfRangeNotice)}
-        transparent
-        animationType="fade"
-        statusBarTranslucent
-        onRequestClose={clearOutOfRangeNotice}
-      >
-        <View style={styles.rangeModalBackdrop}>
-          <View style={styles.rangeModalCard}>
-            <View style={styles.rangeModalIconWrap}>
-              <Ionicons name="location-outline" size={26} color="#D97706" />
-            </View>
-            <Text style={styles.rangeModalTitle}>Shop Too Far</Text>
-            <Text style={styles.rangeModalText}>{outOfRangeNotice}</Text>
-            <TouchableOpacity
-              style={styles.rangeModalBtn}
-              onPress={clearOutOfRangeNotice}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.rangeModalBtnText}>Browse Nearby Stores</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 };

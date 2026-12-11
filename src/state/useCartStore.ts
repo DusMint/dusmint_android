@@ -412,7 +412,14 @@ export const useCartStore = create<CartState>()(
   },
   validateCartForLocation: async (destLat, destLng, knownVendors) => {
     const items = get().items;
-    if (items.length === 0 || typeof destLat !== 'number' || typeof destLng !== 'number') {
+    if (
+      items.length === 0 ||
+      typeof destLat !== 'number' ||
+      typeof destLng !== 'number' ||
+      !Number.isFinite(destLat) ||
+      !Number.isFinite(destLng) ||
+      (Math.abs(destLat) < 0.01 && Math.abs(destLng) < 0.01)
+    ) {
       return true;
     }
 

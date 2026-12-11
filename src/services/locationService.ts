@@ -254,53 +254,75 @@ export async function reverseGeocodeCoordinates(
   };
 }
 
+let permissionFlowPromise: Promise<{
+  locationGranted: boolean;
+  notificationGranted: boolean;
+}> | null = null;
+let hasRequestedNotificationInSession = false;
+
 /**
- * Prompts both Location (important) and Notification permissions on Android 13+.
- * Notification denial/cancel never blocks app usage.
+ * Prompts Location FIRST (sequentially, never concurrently with Notifications),
+ * then asks Notification permission once settled so Android never suppresses Location.
  */
 export async function requestLocationAndNotificationPermissions(): Promise<{
   locationGranted: boolean;
   notificationGranted: boolean;
 }> {
-  let locationGranted = false;
-  let notificationGranted = true;
-
-  try {
-    const perm = await Location.getForegroundPermissionsAsync().catch(() => ({
-      status: 'undetermined',
-      canAskAgain: true,
-    }));
-    if (perm.status === 'granted') {
-      locationGranted = true;
-    } else if (perm.canAskAgain !== false) {
-      const req = await Location.requestForegroundPermissionsAsync().catch(() => ({
-        status: 'denied',
-      }));
-      locationGranted = req.status === 'granted';
-    }
-  } catch {
-    locationGranted = false;
+  if (permissionFlowPromise) {
+    return permissionFlowPromise;
   }
 
-  if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+  permissionFlowPromise = (async () => {
+    let locationGranted = false;
+    let notificationGranted = true;
+
     try {
-      const hasNotif = await PermissionsAndroid.check(
-        PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
-      );
-      if (hasNotif) {
-        notificationGranted = true;
+      const perm = await Location.getForegroundPermissionsAsync().catch(() => ({
+        status: 'undetermined',
+      }));
+      if (perm.status === 'granted') {
+        locationGranted = true;
       } else {
-        const res = await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
-        );
-        notificationGranted = res === PermissionsAndroid.RESULTS.GRANTED;
+        const req = await Location.requestForegroundPermissionsAsync().catch(() => ({
+          status: 'denied',
+        }));
+        locationGranted = req.status === 'granted';
       }
     } catch {
-      notificationGranted = false;
+      locationGranted = false;
     }
-  }
 
-  return { locationGranted, notificationGranted };
+    if (
+      Platform.OS === 'android' &&
+      Number(Platform.Version) >= 33 &&
+      !hasRequestedNotificationInSession
+    ) {
+      hasRequestedNotificationInSession = true;
+      try {
+        const hasNotif = await PermissionsAndroid.check(
+          PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+        );
+        if (hasNotif) {
+          notificationGranted = true;
+        } else {
+          // Wait briefly so Android finishes dismissing the Location dialog before showing Notification dialog
+          await new Promise((resolve) => setTimeout(resolve, 450));
+          const res = await PermissionsAndroid.request(
+            PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+          );
+          notificationGranted = res === PermissionsAndroid.RESULTS.GRANTED;
+        }
+      } catch {
+        notificationGranted = false;
+      }
+    }
+
+    return { locationGranted, notificationGranted };
+  })().finally(() => {
+    permissionFlowPromise = null;
+  });
+
+  return permissionFlowPromise;
 }
 
 /**
@@ -316,28 +338,23 @@ export async function checkLocationPermission(): Promise<boolean> {
 }
 
 /**
- * Native Android 1-tap dialog or Settings redirect to allow location access + enable GPS
+ * Native Android 1-tap dialog first; only opens Settings if Android permanently denied ("Don't ask again").
  */
 export async function promptEnableLocation(): Promise<boolean> {
   try {
-    const perm = await Location.getForegroundPermissionsAsync().catch(() => ({
-      status: 'undetermined',
-      canAskAgain: true,
-    }));
-    let status = perm.status;
+    let { status } = await Location.getForegroundPermissionsAsync().catch(() => ({ status: 'undetermined' }));
 
     if (status !== 'granted') {
-      if (perm.canAskAgain === false) {
-        Linking.openSettings();
-        return false;
-      }
+      const startedAt = Date.now();
       const req = await Location.requestForegroundPermissionsAsync().catch(() => ({
         status: 'denied',
         canAskAgain: false,
       }));
+      const elapsedMs = Date.now() - startedAt;
       status = req.status;
+
       if (status !== 'granted') {
-        if ((req as any).canAskAgain === false) {
+        if ((req as any).canAskAgain === false && elapsedMs < 250) {
           Linking.openSettings();
         }
         return false;
@@ -364,23 +381,14 @@ export async function promptEnableLocation(): Promise<boolean> {
 }
 
 /**
- * Instant GPS Position Acquisition:
- * 1. Always requests foreground location permission first (even if GPS toggle is off)
+ * Instant GPS Position Acquisition (read-only permission check so background calls never collide with dialogs):
+ * 1. Checks if Location.getForegroundPermissionsAsync() is granted
  * 2. Checks Location.getLastKnownPositionAsync (< 50ms instant fix)
  * 3. Requests Location.getCurrentPositionAsync (balanced accuracy)
  */
 export async function getCurrentGPSPosition(): Promise<{ latitude: number; longitude: number } | null> {
   try {
-    const perm = await Location.getForegroundPermissionsAsync().catch(() => ({
-      status: 'undetermined',
-      canAskAgain: true,
-    }));
-    let status = perm.status;
-    if (status !== 'granted' && perm.canAskAgain !== false) {
-      const req = await Location.requestForegroundPermissionsAsync().catch(() => ({ status: 'denied' }));
-      status = req.status;
-    }
-
+    const { status } = await Location.getForegroundPermissionsAsync().catch(() => ({ status: 'undetermined' }));
     if (status !== 'granted') return null;
 
     const hasService = await Location.hasServicesEnabledAsync().catch(() => false);

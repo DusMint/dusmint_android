@@ -8,6 +8,7 @@ import { useFonts } from 'expo-font';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { OfflineTopBanner } from './src/ui/components/OfflineTopBanner';
 import { CartDropOverlay } from './src/ui/components/CartDropOverlay';
+import { OutOfRangeToast } from './src/ui/components/OutOfRangeToast';
 import { initNetworkMonitoring } from './src/state/useNetworkStore';
 import { initI18n } from './src/i18n';
 import { useAuthStore } from './src/state/useAuthStore';
@@ -94,6 +95,7 @@ export default function App() {
           <RootNavigator />
           <OfflineTopBanner />
           <CartDropOverlay />
+          <OutOfRangeToast />
         </NavigationContainer>
       </QueryClientProvider>
     </SafeAreaProvider>

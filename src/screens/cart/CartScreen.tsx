@@ -81,8 +81,6 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // Cart Local States
   const receiver = useCartStore((s) => s.selectedReceiver);
-  const outOfRangeNotice = useCartStore((s) => s.outOfRangeNotice);
-  const clearOutOfRangeNotice = useCartStore((s) => s.clearOutOfRangeNotice);
   const validateCartForLocation = useCartStore((s) => s.validateCartForLocation);
   const [paymentErrorDialog, setPaymentErrorDialog] = useState<{
     title: string;
@@ -986,37 +984,6 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           />
         </>
       )}
-
-      {/* Sleek Modal when Cart is cleared due to > 10 km location switch */}
-      <Modal
-        visible={Boolean(outOfRangeNotice)}
-        transparent
-        animationType="fade"
-        statusBarTranslucent
-        onRequestClose={clearOutOfRangeNotice}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <View style={[styles.modalIconCircle, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }]}>
-              <Ionicons name="location-outline" size={26} color="#D97706" />
-            </View>
-            <Text style={styles.modalTitle}>Shop Too Far</Text>
-            <Text style={styles.modalMessage}>{outOfRangeNotice}</Text>
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={styles.modalPrimaryBtn}
-                onPress={() => {
-                  clearOutOfRangeNotice();
-                  navigation.navigate('MainTabs', { screen: 'HomeTab' });
-                }}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.modalPrimaryText}>Browse Nearby Stores</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
 
       {/* Branded Payment / Order Error Modal */}
       <Modal
