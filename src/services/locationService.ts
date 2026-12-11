@@ -43,7 +43,7 @@ export function deduplicateAddress(rawAddress: string): string {
 }
 
 import * as Location from 'expo-location';
-import { Platform, Linking } from 'react-native';
+import { Platform, Linking, PermissionsAndroid } from 'react-native';
 
 const OLA_KEY = process.env.EXPO_PUBLIC_OLA_MAPS_API_KEY;
 const PLACES_KEY = process.env.EXPO_PUBLIC_PLACES_API_KEY;
@@ -187,7 +187,7 @@ export async function reverseGeocodeCoordinates(
             .filter((s: string) => s && !/^\d{6}$/.test(s) && s.toLowerCase() !== 'india');
           shortAddress = segments.slice(0, 3).join(', ');
         } else {
-          shortAddress = locality ? `${locality}, ${city || 'Indore'}` : primary.name || 'Vijay Nagar, Indore';
+          shortAddress = locality ? `${locality}${city ? `, ${city}` : ''}` : primary.name || 'Current Location';
         }
       }
     }
@@ -212,10 +212,10 @@ export async function reverseGeocodeCoordinates(
           addr.postalCode,
         ];
         fullAddress = [...new Set(parts.filter(Boolean))].join(', ');
-        locality = addr.district || addr.subregion || safeName || 'Vijay Nagar';
-        city = addr.city || addr.region || 'Indore';
+        locality = addr.district || addr.subregion || safeName || 'Current Location';
+        city = addr.city || addr.region || '';
         pincode = addr.postalCode || '';
-        shortAddress = locality ? `${locality}, ${city}` : safeName || 'Vijay Nagar, Indore';
+        shortAddress = locality ? `${locality}${city ? `, ${city}` : ''}` : safeName || 'Current Location';
       }
     } catch (err) {
       console.warn('[LocationService] Expo reverseGeocode error:', err);
@@ -223,11 +223,11 @@ export async function reverseGeocodeCoordinates(
   }
 
   if (!fullAddress) {
-    fullAddress = 'Flat 402, Royal Palms, Scheme 54, Vijay Nagar, Indore';
-    shortAddress = 'Vijay Nagar, Indore';
-    locality = 'Vijay Nagar';
-    city = 'Indore';
-    pincode = '452010';
+    fullAddress = 'Current GPS Location';
+    shortAddress = 'Current Location';
+    locality = 'Current Location';
+    city = '';
+    pincode = '';
   }
 
   fullAddress = deduplicateAddress(fullAddress);
@@ -243,25 +243,71 @@ export async function reverseGeocodeCoordinates(
     shortAddress = `${shortAddress}, ${pincode}`;
   }
 
-    return {
-      fullAddress,
-      shortAddress: shortAddress || 'Vijay Nagar, Indore',
-    locality: locality || 'Vijay Nagar',
-    city: city || 'Indore',
-    pincode: pincode || '452010',
+  return {
+    fullAddress,
+    shortAddress: shortAddress || 'Current Location',
+    locality: locality || 'Current Location',
+    city: city || '',
+    pincode: pincode || '',
     latitude,
     longitude,
   };
 }
 
 /**
- * Checks GPS service health and requests foreground permission
+ * Prompts both Location (important) and Notification permissions on Android 13+.
+ * Notification denial/cancel never blocks app usage.
+ */
+export async function requestLocationAndNotificationPermissions(): Promise<{
+  locationGranted: boolean;
+  notificationGranted: boolean;
+}> {
+  let locationGranted = false;
+  let notificationGranted = true;
+
+  try {
+    const perm = await Location.getForegroundPermissionsAsync().catch(() => ({
+      status: 'undetermined',
+      canAskAgain: true,
+    }));
+    if (perm.status === 'granted') {
+      locationGranted = true;
+    } else if (perm.canAskAgain !== false) {
+      const req = await Location.requestForegroundPermissionsAsync().catch(() => ({
+        status: 'denied',
+      }));
+      locationGranted = req.status === 'granted';
+    }
+  } catch {
+    locationGranted = false;
+  }
+
+  if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+    try {
+      const hasNotif = await PermissionsAndroid.check(
+        PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+      );
+      if (hasNotif) {
+        notificationGranted = true;
+      } else {
+        const res = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+        );
+        notificationGranted = res === PermissionsAndroid.RESULTS.GRANTED;
+      }
+    } catch {
+      notificationGranted = false;
+    }
+  }
+
+  return { locationGranted, notificationGranted };
+}
+
+/**
+ * Checks foreground location permission state
  */
 export async function checkLocationPermission(): Promise<boolean> {
   try {
-    const servicesEnabled = await Location.hasServicesEnabledAsync().catch(() => false);
-    if (!servicesEnabled) return false;
-
     const { status } = await Location.getForegroundPermissionsAsync().catch(() => ({ status: 'undetermined' }));
     return status === 'granted';
   } catch {
@@ -270,36 +316,48 @@ export async function checkLocationPermission(): Promise<boolean> {
 }
 
 /**
- * Native Android 1-tap dialog or Settings redirect to turn on GPS / Location Services
+ * Native Android 1-tap dialog or Settings redirect to allow location access + enable GPS
  */
 export async function promptEnableLocation(): Promise<boolean> {
   try {
+    const perm = await Location.getForegroundPermissionsAsync().catch(() => ({
+      status: 'undetermined',
+      canAskAgain: true,
+    }));
+    let status = perm.status;
+
+    if (status !== 'granted') {
+      if (perm.canAskAgain === false) {
+        Linking.openSettings();
+        return false;
+      }
+      const req = await Location.requestForegroundPermissionsAsync().catch(() => ({
+        status: 'denied',
+        canAskAgain: false,
+      }));
+      status = req.status;
+      if (status !== 'granted') {
+        if ((req as any).canAskAgain === false) {
+          Linking.openSettings();
+        }
+        return false;
+      }
+    }
+
     const servicesEnabled = await Location.hasServicesEnabledAsync().catch(() => false);
     if (!servicesEnabled) {
       if (Platform.OS === 'android') {
         try {
           await Location.enableNetworkProviderAsync();
         } catch {
-          return false;
+          return true;
         }
       } else {
         Linking.openSettings();
-        return false;
       }
     }
 
-    let { status } = await Location.getForegroundPermissionsAsync().catch(() => ({ status: 'undetermined' }));
-    if (status !== 'granted') {
-      const req = await Location.requestForegroundPermissionsAsync().catch(() => ({ status: 'denied' }));
-      status = req.status;
-    }
-
-    if (status === 'granted') {
-      return true;
-    }
-
-    Linking.openSettings();
-    return false;
+    return true;
   } catch {
     return false;
   }
@@ -307,21 +365,26 @@ export async function promptEnableLocation(): Promise<boolean> {
 
 /**
  * Instant GPS Position Acquisition:
- * 1. Checks Location.getLastKnownPositionAsync (< 50ms instant fix)
- * 2. Requests Location.getCurrentPositionAsync (balanced accuracy)
+ * 1. Always requests foreground location permission first (even if GPS toggle is off)
+ * 2. Checks Location.getLastKnownPositionAsync (< 50ms instant fix)
+ * 3. Requests Location.getCurrentPositionAsync (balanced accuracy)
  */
 export async function getCurrentGPSPosition(): Promise<{ latitude: number; longitude: number } | null> {
   try {
-    const hasService = await Location.hasServicesEnabledAsync().catch(() => false);
-    if (!hasService) return null;
-
-    let { status } = await Location.getForegroundPermissionsAsync().catch(() => ({ status: 'undetermined' }));
-    if (status !== 'granted') {
+    const perm = await Location.getForegroundPermissionsAsync().catch(() => ({
+      status: 'undetermined',
+      canAskAgain: true,
+    }));
+    let status = perm.status;
+    if (status !== 'granted' && perm.canAskAgain !== false) {
       const req = await Location.requestForegroundPermissionsAsync().catch(() => ({ status: 'denied' }));
       status = req.status;
     }
 
     if (status !== 'granted') return null;
+
+    const hasService = await Location.hasServicesEnabledAsync().catch(() => false);
+    if (!hasService) return null;
 
     // 1. Instant Last Known Position (< 50ms)
     try {

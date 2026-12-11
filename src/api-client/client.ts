@@ -219,13 +219,22 @@ export class DusmintApiClient {
   }
 
   async getSavedAddresses(): Promise<Address[]> {
+    const filterCustomerAddresses = (rows: Address[]) =>
+      rows.filter((a) => {
+        const lbl = String(a.label || '').toLowerCase();
+        if (lbl === 'shop') return false;
+        const combined = `${a.houseNo || ''} ${a.streetArea || ''} ${a.landmark || ''}`.toLowerCase();
+        if (combined.includes('shanti heights') && combined.includes('vijay nagar')) return false;
+        return true;
+      });
+
     try {
       // 1. Try Supabase RPC get_user_addresses
       const rpcRes = await this.supabase.post('/rpc/get_user_addresses', {
         p_user_id: this.currentUserId,
       });
       if (Array.isArray(rpcRes.data) && rpcRes.data.length > 0) {
-        return rpcRes.data;
+        return filterCustomerAddresses(rpcRes.data);
       }
 
       // 2. Try direct Supabase table query
@@ -233,27 +242,29 @@ export class DusmintApiClient {
         `/addresses?user_id=eq.${this.currentUserId}&order=is_default.desc,created_at.desc`
       );
       if (res.data && res.data.length > 0) {
-        return res.data.map((a: any) => ({
-          id: a.id,
-          userId: a.user_id,
-          clusterId: a.cluster_id,
-          label: (a.label || 'home').toLowerCase() as any,
-          houseNo: a.house || 'Flat 402',
-          buildingName: a.landmark || '',
-          streetArea: a.street_area || a.landmark || '',
-          landmark: a.landmark || '',
-          pincode: a.pincode || '',
-          latitude: a.lat || 22.7533,
-          longitude: a.lng || 75.8937,
-          isDefault: a.is_default || false,
-        }));
+        return filterCustomerAddresses(
+          res.data.map((a: any) => ({
+            id: a.id,
+            userId: a.user_id,
+            clusterId: a.cluster_id,
+            label: (a.label || 'home').toLowerCase() as any,
+            houseNo: a.house || '',
+            buildingName: a.landmark || '',
+            streetArea: a.street_area || a.landmark || '',
+            landmark: a.landmark || '',
+            pincode: a.pincode || '',
+            latitude: a.lat || 0,
+            longitude: a.lng || 0,
+            isDefault: a.is_default || false,
+          }))
+        );
       }
     } catch {
       // fallback to fastify
     }
     try {
       const res = await this.client.get('/user/addresses');
-      return res.data;
+      return Array.isArray(res.data) ? filterCustomerAddresses(res.data) : [];
     } catch {
       return [];
     }
@@ -267,10 +278,10 @@ export class DusmintApiClient {
       const rpcRes = await this.supabase.post('/rpc/save_user_address', {
         p_user_id: this.currentUserId,
         p_label: address.label || 'Home',
-        p_house: address.houseNo || 'Flat 402',
+        p_house: address.houseNo || '',
         p_landmark: address.landmark || address.buildingName || '',
-        p_street_area: address.streetArea || 'Scheme 54, Vijay Nagar',
-        p_pincode: address.pincode || '452010',
+        p_street_area: address.streetArea || '',
+        p_pincode: address.pincode || '',
         p_lat: lat,
         p_lng: lng,
         p_is_default: address.isDefault ?? true,

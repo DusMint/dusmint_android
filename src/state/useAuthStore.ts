@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { UserProfile, dusmintApi } from '@dusmint/api-client';
+import { useLocationStore } from './useLocationStore';
 
 interface AuthState {
   token: string | null;
@@ -66,6 +67,10 @@ export const useAuthStore = create<AuthState>()(
               isEmailVerified: cleanEmail ? (user.isEmailVerified ?? true) : false,
             }
           : null;
+        const prevUserId = useAuthStore.getState().user?.id;
+        if (cleanUser?.id && prevUserId && prevUserId !== cleanUser.id) {
+          useLocationStore.getState().resetLocationSession();
+        }
         dusmintApi.setAuthToken(token, cleanUser?.id);
         set({
           token,
@@ -113,6 +118,7 @@ export const useAuthStore = create<AuthState>()(
 
       logout: () => {
         dusmintApi.setAuthToken(null, '');
+        useLocationStore.getState().resetLocationSession();
         set({
           token: null,
           user: null,

@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { SavedAddressItem } from '../data/locationData';
 import { InstamartColors } from '../../../ui/theme/instamartTheme';
+import { useLocationStore } from '../../../state/useLocationStore';
 
 interface Props {
   visible: boolean;
@@ -36,7 +37,7 @@ export const AddNewAddressModal: React.FC<Props> = ({
   const [houseNo, setHouseNo] = useState('');
   const [streetArea, setStreetArea] = useState('');
   const [landmark, setLandmark] = useState('');
-  const [pincode, setPincode] = useState('452010');
+  const [pincode, setPincode] = useState('');
   const [label, setLabel] = useState<'Home' | 'Work' | 'Other'>('Home');
 
   const handleSave = () => {
@@ -49,6 +50,7 @@ export const AddNewAddressModal: React.FC<Props> = ({
       return;
     }
 
+    const locState = useLocationStore.getState();
     const newAddress: SavedAddressItem = {
       id: `addr-${Date.now()}`,
       label,
@@ -56,10 +58,10 @@ export const AddNewAddressModal: React.FC<Props> = ({
       houseNo: houseNo.trim(),
       streetArea: streetArea.trim(),
       landmark: landmark.trim() || undefined,
-      pincode: pincode.trim() || '452010',
-      distanceKm: '0.5 km',
-      latitude: 22.7533,
-      longitude: 75.8937,
+      pincode: pincode.trim() || locState.pincode || '',
+      distanceKm: '0.2 km',
+      latitude: locState.gpsLatitude || locState.userLatitude || 0,
+      longitude: locState.gpsLongitude || locState.userLongitude || 0,
       isSelected: true,
       isDefault: false,
     };

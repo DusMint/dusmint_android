@@ -355,9 +355,15 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
       dusmintApi
         .getSavedAddresses()
         .then((backendAddrs) => {
-          if (backendAddrs && backendAddrs.length > 0) {
+          const customerAddrs = (Array.isArray(backendAddrs) ? backendAddrs : []).filter((a) => {
+            if ((a.label || '').toLowerCase() === 'shop') return false;
+            const combined = `${a.houseNo || ''} ${a.streetArea || ''} ${a.landmark || ''}`.toLowerCase();
+            if (combined.includes('shanti heights') && combined.includes('vijay nagar')) return false;
+            return true;
+          });
+          if (customerAddrs.length > 0) {
             const activeId = useLocationStore.getState().currentAddress?.id;
-            const mapped: SavedAddressItem[] = backendAddrs.map((a, idx) => ({
+            const mapped: SavedAddressItem[] = customerAddrs.map((a, idx) => ({
               id: a.id,
               label: (a.label ? a.label.charAt(0).toUpperCase() + a.label.slice(1) : 'Home') as any,
               name: a.label ? a.label.charAt(0).toUpperCase() + a.label.slice(1) : 'Home',
@@ -366,19 +372,15 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
               landmark: a.landmark,
               pincode: a.pincode || '',
               distanceKm: '0.2 km',
-              latitude: a.latitude || 22.7533,
-              longitude: a.longitude || 75.8937,
+              latitude: a.latitude || 0,
+              longitude: a.longitude || 0,
               isSelected: activeId ? a.id === activeId : (a.isDefault || idx === 0),
               isDefault: a.isDefault || false,
             }));
-            const existing = useLocationStore.getState().savedAddresses;
-            const merged = [...mapped];
-            for (const loc of existing) {
-              if (!merged.some((m) => m.id === loc.id || (m.houseNo === loc.houseNo && m.streetArea === loc.streetArea))) {
-                merged.push(loc);
-              }
-            }
-            setSavedAddresses(merged);
+            setSavedAddresses(mapped);
+          } else {
+            setSavedAddresses([]);
+            useLocationStore.setState({ currentAddress: null, hasManualAddressSelection: false });
           }
         })
         .catch(() => {});
@@ -628,26 +630,15 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const handleProceedToPay = async () => {
-    const locState = useLocationStore.getState();
-    const hasStreetAddress = Boolean(
-      (activeSavedAddress?.houseNo || locState.currentAddress?.houseNo || '').trim() ||
-        (activeSavedAddress?.streetArea || locState.currentAddress?.streetArea || '').trim()
+    const hasSavedDeliveryAddress = Boolean(
+      activeSavedAddress &&
+        ((activeSavedAddress.houseNo || '').trim() || (activeSavedAddress.streetArea || '').trim())
     );
-    if (!hasStreetAddress) {
-      Alert.alert(
-        'Street Address Required',
-        'Please add your house/flat number and street address for your current GPS location before placing the order.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Add Address',
-            onPress: () =>
-              navigation.navigate('SelectLocation', {
-                returnSelected: true,
-              }),
-          },
-        ]
-      );
+    const hasReceiverAddress = Boolean(
+      receiver && ((receiver.houseNo || '').trim() || (receiver.areaLocality || '').trim())
+    );
+    if (!hasSavedDeliveryAddress && !hasReceiverAddress) {
+      navigation.navigate('SelectLocation');
       return;
     }
 
@@ -719,11 +710,12 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           description: `DusMint ${res.orderCode}`,
           currency: 'INR',
           key: res.keyId,
-          amount: res.amountPaise || Math.round(bill.grandTotalPaise),
+          amount: Math.round(res.amountPaise || bill.grandTotalPaise),
           order_id: res.razorpayOrderId,
           name: 'DusMint',
           prefill: {
             contact: isValidPhone ? cleanPhone : undefined,
+            email: isValidPhone ? `${cleanPhone}@dusmint.app` : undefined,
             name: ((authUser as any)?.fullName || (authUser as any)?.name || receiver?.name || 'DusMint Customer').replace(/["\\]/g, ''),
           },
           theme: {
@@ -739,6 +731,13 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           },
           send_sms_hash: false,
         };
+
+        if (!RazorpayCheckout || typeof RazorpayCheckout.open !== 'function') {
+          pendingUpiOrderRef.current = null;
+          isVerifyingPaymentRef.current = false;
+          setIsProcessing(false);
+          throw new Error('Razorpay payment module is unavailable in this build. Please update the app or choose Cash on Delivery.');
+        }
 
         RazorpayCheckout.open(options)
           .then(async (data: any) => {
@@ -757,7 +756,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             }
             startOrderStatusPolling(orderPayloadSnapshot);
           })
-          .catch(() => {
+          .catch((rzpErr: any) => {
             setTimeout(() => {
               if (hasCompletedPaymentRef.current || !pendingUpiOrderRef.current) return;
               if (AppState.currentState === 'active') {
@@ -981,7 +980,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
                 : activeSavedAddress
             }
             onChangeAddress={() => navigation.navigate('SelectLocation')}
-            onAddAddress={() => navigation.navigate('ConfirmLocationMap')}
+            onAddAddress={() => navigation.navigate('SelectLocation')}
             onViewDetailedBill={handleScrollToBill}
             onProceedToPay={handleProceedToPay}
           />

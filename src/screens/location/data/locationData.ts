@@ -21,36 +21,7 @@ export interface PlaceSuggestion {
   longitude: number;
 }
 
-export const INITIAL_SAVED_ADDRESSES: SavedAddressItem[] = [
-  {
-    id: 'addr-1',
-    label: 'Home',
-    name: 'Home',
-    houseNo: 'Flat 402, Royal Palms',
-    streetArea: 'Scheme 54, Vijay Nagar',
-    landmark: 'Near Sayaji Hotel',
-    pincode: '452010',
-    distanceKm: '0.2 km',
-    latitude: 22.7533,
-    longitude: 75.8937,
-    isSelected: true,
-    isDefault: true,
-  },
-  {
-    id: 'addr-2',
-    label: 'Work',
-    name: 'Office',
-    houseNo: 'Plot 42, 3rd Floor, IT Park',
-    streetArea: 'Ring Road, Electronic Complex',
-    landmark: 'Opposite Crystal IT Park',
-    pincode: '452014',
-    distanceKm: '3.4 km',
-    latitude: 22.7196,
-    longitude: 75.8577,
-    isSelected: false,
-    isDefault: false,
-  },
-];
+export const INITIAL_SAVED_ADDRESSES: SavedAddressItem[] = [];
 
 export const MOCK_PLACES_DATABASE: PlaceSuggestion[] = [
   {

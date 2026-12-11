@@ -18,6 +18,7 @@ interface Props {
   scrollY?: Animated.Value;
   isAbsolute?: boolean;
   onAddressPress?: () => void;
+  onAllowLocationPress?: () => void;
   onProfilePress?: () => void;
   onBookmarkPress?: () => void;
   onCartPress?: () => void;
@@ -56,6 +57,7 @@ export const HomeHeader: React.FC<Props> = ({
   scrollY,
   isAbsolute = true,
   onAddressPress,
+  onAllowLocationPress,
   onProfilePress,
   onBookmarkPress,
   onCartPress,
@@ -170,6 +172,23 @@ export const HomeHeader: React.FC<Props> = ({
         </Svg>
       </View>
 
+      {/* Dark green location permission top bar when permission is denied */}
+      {!hasLocationPermission && (
+        <TouchableOpacity
+          style={styles.permissionTopBar}
+          onPress={onAllowLocationPress || onAddressPress}
+          activeOpacity={0.88}
+          accessibilityRole="button"
+          accessibilityLabel="Click to allow location permission"
+        >
+          <Ionicons name="location-outline" size={14} color="#FFFFFF" />
+          <Text style={styles.permissionTopBarText} numberOfLines={1}>
+            Click to allow location permission
+          </Text>
+          <Ionicons name="chevron-forward" size={14} color="#FFFFFF" />
+        </TouchableOpacity>
+      )}
+
       {/* Row 1: Address & Profile Button (No green pin, properly aligned chevron) */}
       <Animated.View
         style={[
@@ -186,7 +205,7 @@ export const HomeHeader: React.FC<Props> = ({
         <TouchableOpacity style={styles.addressContainer} onPress={onAddressPress} activeOpacity={0.7}>
           <View style={styles.locationTitleRow}>
             <Text style={styles.locationTitleText} numberOfLines={1}>
-              {!isGuest && hasLocationPermission ? locationLabel : 'Current Location'}
+              {hasLocationPermission ? locationLabel : 'Current Location'}
             </Text>
             <Ionicons name="chevron-down" size={15} color="#0F172A" style={styles.chevronIcon} />
             {typeof distanceAwayKm === 'number' && distanceAwayKm > 0.6 && (
@@ -198,7 +217,7 @@ export const HomeHeader: React.FC<Props> = ({
             )}
           </View>
           <Text style={styles.addressSubText} numberOfLines={1}>
-            {!isGuest && hasLocationPermission ? addressText : 'Tap to add address'}
+            {hasLocationPermission ? addressText : 'Tap to add address'}
           </Text>
         </TouchableOpacity>
 
@@ -318,6 +337,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  permissionTopBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#064E3B',
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    marginBottom: 8,
+  },
+  permissionTopBarText: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 12.5,
+    color: '#FFFFFF',
+    flexShrink: 1,
   },
   addressContainer: {
     flex: 1,

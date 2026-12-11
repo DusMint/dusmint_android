@@ -150,12 +150,12 @@ export const ConfirmLocationMapScreen: React.FC<Props> = ({ navigation, route })
   });
 
   const [locality, setLocality] = useState(
-    route.params?.initialLocality || shortAddress || 'Vijay Nagar'
+    route.params?.initialLocality || shortAddress || 'Current Location'
   );
   const [fullAddress, setFullAddress] = useState(
     route.params?.initialAddress ||
       userAddress ||
-      'Flat 402, Royal Palms, Scheme 54, Vijay Nagar, Indore, Madhya Pradesh 452010, India'
+      'Fetching current location...'
   );
 
   const [searchQuery, setSearchQuery] = useState('');

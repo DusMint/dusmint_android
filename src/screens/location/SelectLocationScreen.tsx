@@ -44,57 +44,38 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
   const loadSavedAddresses = useCallback(async () => {
     try {
       const backendAddrs = await dusmintApi.getSavedAddresses();
-      if (backendAddrs && backendAddrs.length > 0) {
-        const state = useLocationStore.getState();
-        const activeId = state.currentAddress?.id;
-        const refLat = state.gpsLatitude ?? state.userLatitude;
-        const refLng = state.gpsLongitude ?? state.userLongitude;
-        const customerAddrs = backendAddrs.filter(
-          (a) => (a.label || '').toLowerCase() !== 'shop'
-        );
-        const mapped: SavedAddressItem[] = customerAddrs.map((a, idx) => ({
-          id: a.id,
-          label: (a.label ? a.label.charAt(0).toUpperCase() + a.label.slice(1) : 'Home') as any,
-          name: a.label ? a.label.charAt(0).toUpperCase() + a.label.slice(1) : 'Home',
-          houseNo: a.houseNo || 'Flat 402',
-          streetArea: a.streetArea || a.landmark || 'Vijay Nagar, Indore',
-          landmark: a.landmark,
-          pincode: a.pincode || '',
-          distanceKm: '0.2 km',
-          latitude: a.latitude || 22.7533,
-          longitude: a.longitude || 75.8937,
-          isSelected: activeId ? a.id === activeId : idx === 0,
-          isDefault: a.isDefault || false,
-        }));
-        const existing = useLocationStore.getState().savedAddresses;
-        const unsyncedLocal = existing.filter((loc) => loc.id.startsWith('addr-'));
-        const merged: SavedAddressItem[] = [];
-        for (const m of [...mapped, ...unsyncedLocal]) {
-          if ((m.label || '').toLowerCase() === 'shop') continue;
-          const isDuplicate = merged.some(
-            (x) =>
-              x.id === m.id ||
-              (x.houseNo.toLowerCase() === m.houseNo.toLowerCase() &&
-                (x.streetArea.toLowerCase() === m.streetArea.toLowerCase() ||
-                  (Math.abs(x.latitude - m.latitude) < 0.001 &&
-                    Math.abs(x.longitude - m.longitude) < 0.001)))
-          );
-          if (!isDuplicate) {
-            merged.push(m);
-          }
-        }
-        const sorted = sortSavedAddressesByDistance(merged, refLat, refLng);
-        if (activeId) {
-          setStoreSavedAddresses(
-            sorted.map((a) => ({ ...a, isSelected: a.id === activeId }))
-          );
-        } else if (sorted.length > 0) {
-          setStoreSavedAddresses(
-            sorted.map((a, idx) => ({ ...a, isSelected: idx === 0 }))
-          );
-        } else {
-          setStoreSavedAddresses(sorted);
-        }
+      const state = useLocationStore.getState();
+      const activeId = state.currentAddress?.id;
+      const refLat = state.gpsLatitude ?? state.userLatitude;
+      const refLng = state.gpsLongitude ?? state.userLongitude;
+      const customerAddrs = (Array.isArray(backendAddrs) ? backendAddrs : []).filter((a) => {
+        if ((a.label || '').toLowerCase() === 'shop') return false;
+        const combined = `${a.houseNo || ''} ${a.streetArea || ''} ${a.landmark || ''}`.toLowerCase();
+        if (combined.includes('shanti heights') && combined.includes('vijay nagar')) return false;
+        return true;
+      });
+      const mapped: SavedAddressItem[] = customerAddrs.map((a, idx) => ({
+        id: a.id,
+        label: (a.label ? a.label.charAt(0).toUpperCase() + a.label.slice(1) : 'Home') as any,
+        name: a.label ? a.label.charAt(0).toUpperCase() + a.label.slice(1) : 'Home',
+        houseNo: a.houseNo || '',
+        streetArea: a.streetArea || a.landmark || '',
+        landmark: a.landmark,
+        pincode: a.pincode || '',
+        distanceKm: '0.2 km',
+        latitude: a.latitude || refLat || 0,
+        longitude: a.longitude || refLng || 0,
+        isSelected: activeId ? a.id === activeId : idx === 0,
+        isDefault: a.isDefault || false,
+      }));
+      const sorted = sortSavedAddressesByDistance(mapped, refLat, refLng);
+      if (sorted.length === 0) {
+        setStoreSavedAddresses([]);
+        useLocationStore.setState({ currentAddress: null, hasManualAddressSelection: false });
+      } else if (activeId && sorted.some((a) => a.id === activeId)) {
+        setStoreSavedAddresses(sorted.map((a) => ({ ...a, isSelected: a.id === activeId })));
+      } else {
+        setStoreSavedAddresses(sorted.map((a, idx) => ({ ...a, isSelected: idx === 0 })));
       }
     } catch {
       // Maintain local store addresses

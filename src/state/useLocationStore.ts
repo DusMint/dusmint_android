@@ -7,6 +7,7 @@ import {
   getCurrentGPSPosition,
   reverseGeocodeCoordinates,
   checkLocationPermission,
+  requestLocationAndNotificationPermissions,
   promptEnableLocation,
   calculateDistanceKm,
   ResolvedLocation,
@@ -50,6 +51,8 @@ interface LocationState {
   autoDetectLocation: () => Promise<ResolvedLocation | null>;
   fetchUserLocation: () => Promise<ResolvedLocation | null>;
   handleEnableLocation: () => Promise<boolean>;
+  syncPermissionStatus: () => Promise<boolean>;
+  resetLocationSession: () => void;
   checkLocationServiceability: (lat: number, lng: number) => Promise<boolean>;
   addSavedAddress: (address: SavedAddressItem) => void;
   setSavedAddresses: (addresses: SavedAddressItem[]) => void;
@@ -109,17 +112,17 @@ export function formatHeaderShortAddress(houseNo?: string | null, streetArea?: s
 export const useLocationStore = create<LocationState>()(
   persist(
     (set, get) => ({
-      userLatitude: 22.7533,
-      userLongitude: 75.8937,
+      userLatitude: 0,
+      userLongitude: 0,
       gpsLatitude: null,
       gpsLongitude: null,
-      userAddress: 'Location permission needed',
-      shortAddress: 'Tap to enable location access',
-      locality: 'Set location',
-      city: 'Indore',
-      pincode: '452010',
+      userAddress: '',
+      shortAddress: 'Tap to add address',
+      locality: '',
+      city: '',
+      pincode: '',
 
-      hasPermission: true,
+      hasPermission: false,
       isLocating: false,
       hasManualAddressSelection: false,
 
@@ -155,6 +158,24 @@ export const useLocationStore = create<LocationState>()(
 
       setCluster: (cluster) => set({ currentCluster: cluster }),
 
+      resetLocationSession: () =>
+        set({
+          savedAddresses: [],
+          currentAddress: null,
+          hasManualAddressSelection: false,
+          userAddress: '',
+          shortAddress: get().hasPermission ? 'Current Location' : 'Tap to add address',
+          locality: '',
+          city: '',
+          pincode: '',
+        }),
+
+      syncPermissionStatus: async () => {
+        const permitted = await checkLocationPermission();
+        set({ hasPermission: permitted });
+        return permitted;
+      },
+
       setUserLocation: (data) =>
         set({
           userLatitude: data.latitude,
@@ -162,10 +183,10 @@ export const useLocationStore = create<LocationState>()(
           userAddress: data.address,
           shortAddress:
             data.shortAddress ||
-            (data.locality ? `${data.locality}, ${data.city || 'Indore'}` : 'Vijay Nagar, Indore'),
-          locality: data.locality || 'Vijay Nagar',
-          city: data.city || 'Indore',
-          pincode: data.pincode || '452010',
+            (data.locality ? `${data.locality}${data.city ? `, ${data.city}` : ''}` : 'Current Location'),
+          locality: data.locality || 'Current Location',
+          city: data.city || '',
+          pincode: data.pincode || '',
         }),
 
       // Seamless GPS auto-detection called whenever the app opens
@@ -177,10 +198,18 @@ export const useLocationStore = create<LocationState>()(
       fetchUserLocation: async () => {
         set({ isLocating: true });
         try {
+          await requestLocationAndNotificationPermissions().catch(() => {});
+          const permitted = await checkLocationPermission();
+          set({ hasPermission: permitted });
+
+          if (!permitted) {
+            set({ isLocating: false });
+            return null;
+          }
+
           const coords = await getCurrentGPSPosition();
           if (!coords) {
-            const permitted = await checkLocationPermission();
-            set({ isLocating: false, hasPermission: permitted });
+            set({ isLocating: false });
             return null;
           }
 
@@ -190,22 +219,28 @@ export const useLocationStore = create<LocationState>()(
             gpsLongitude: coords.longitude,
           });
 
-          // Fetch saved addresses from backend so fresh app launches pick the nearest saved address
-          let mergedSaved: SavedAddressItem[] = get().savedAddresses.filter(
-            (a) => (a.label || '').toLowerCase() !== 'shop'
-          );
+          // Fetch real saved addresses from backend only (never retain seeded or shop addresses)
+          const isValidCustomerAddr = (a: { id?: string; label?: string; houseNo?: string; streetArea?: string }) => {
+            if (!a) return false;
+            if ((a.label || '').toLowerCase() === 'shop') return false;
+            if (a.id === 'addr-1' || a.id === 'addr-2') return false;
+            const combined = `${a.houseNo || ''} ${a.streetArea || ''}`.toLowerCase();
+            if (combined.includes('royal palms') && combined.includes('vijay nagar')) return false;
+            if (combined.includes('shanti heights') && combined.includes('vijay nagar')) return false;
+            return true;
+          };
+
+          let mergedSaved: SavedAddressItem[] = [];
           try {
             const backendAddrs = await dusmintApi.getSavedAddresses();
             if (Array.isArray(backendAddrs) && backendAddrs.length > 0) {
-              const customerAddrs = backendAddrs.filter(
-                (a) => (a.label || '').toLowerCase() !== 'shop'
-              );
+              const customerAddrs = backendAddrs.filter((a) => isValidCustomerAddr(a));
               const mapped: SavedAddressItem[] = customerAddrs.map((a) => ({
                 id: a.id,
                 label: (a.label ? a.label.charAt(0).toUpperCase() + a.label.slice(1) : 'Home') as any,
                 name: a.label ? a.label.charAt(0).toUpperCase() + a.label.slice(1) : 'Home',
-                houseNo: a.houseNo || 'Flat 402',
-                streetArea: a.streetArea || a.landmark || 'Vijay Nagar, Indore',
+                houseNo: a.houseNo || '',
+                streetArea: a.streetArea || a.landmark || '',
                 landmark: a.landmark,
                 pincode: a.pincode || '',
                 distanceKm: '0.2 km',
@@ -214,9 +249,8 @@ export const useLocationStore = create<LocationState>()(
                 isSelected: false,
                 isDefault: a.isDefault || false,
               }));
-              const unsyncedLocal = mergedSaved.filter((loc) => loc.id.startsWith('addr-'));
               const deduped: SavedAddressItem[] = [];
-              for (const m of [...mapped, ...unsyncedLocal]) {
+              for (const m of mapped) {
                 const isDup = deduped.some(
                   (x) =>
                     x.id === m.id ||
@@ -228,8 +262,13 @@ export const useLocationStore = create<LocationState>()(
                 if (!isDup) deduped.push(m);
               }
               mergedSaved = deduped;
+            } else {
+              // Empty saved addresses in backend -> ensure local cache stays empty too
+              mergedSaved = [];
             }
-          } catch {}
+          } catch {
+            mergedSaved = get().savedAddresses.filter((a) => isValidCustomerAddr(a));
+          }
 
           // Sort all saved addresses nearest-first from current GPS location
           const sortedSaved = sortSavedAddressesByDistance(
@@ -276,10 +315,12 @@ export const useLocationStore = create<LocationState>()(
             return null;
           }
 
-          // Fresh user with 0 saved addresses -> reverse geocode current GPS and show with Home tag
+          // Fresh user with 0 saved addresses -> keep temporary live GPS coords ONLY (do NOT save to DB or savedAddresses)
           const resolved = await reverseGeocodeCoordinates(coords.latitude, coords.longitude);
           set({
+            savedAddresses: [],
             currentAddress: null,
+            hasManualAddressSelection: false,
             userLatitude: resolved.latitude,
             userLongitude: resolved.longitude,
             userAddress: resolved.fullAddress,
@@ -325,6 +366,23 @@ export const useLocationStore = create<LocationState>()(
     {
       name: 'dusmint-location-storage',
       storage: createJSONStorage(() => AsyncStorage),
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        const cleanSaved = (state.savedAddresses || []).filter((a) => {
+          if (!a) return false;
+          if ((a.label || '').toLowerCase() === 'shop') return false;
+          if (a.id === 'addr-1' || a.id === 'addr-2') return false;
+          const combined = `${a.houseNo || ''} ${a.streetArea || ''} ${a.landmark || ''}`.toLowerCase();
+          if (combined.includes('royal palms') && combined.includes('vijay nagar')) return false;
+          if (combined.includes('shanti heights') && combined.includes('vijay nagar')) return false;
+          return true;
+        });
+        state.savedAddresses = cleanSaved;
+        if (cleanSaved.length === 0) {
+          state.currentAddress = null;
+          state.hasManualAddressSelection = false;
+        }
+      },
       partialize: (state) => ({
         userLatitude: state.userLatitude,
         userLongitude: state.userLongitude,

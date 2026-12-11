@@ -13,6 +13,7 @@ import {
   Linking,
   Animated,
   Modal,
+  AppState,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CompositeScreenProps, useFocusEffect } from '@react-navigation/native';
@@ -107,13 +108,15 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     insets.top,
     Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 0
   );
-  const HEADER_MAX_HEIGHT = topInset + 140;
+  const HEADER_MAX_HEIGHT = topInset + (hasPermission ? 140 : 178);
 
   const scrollY = useRef(new Animated.Value(0)).current;
 
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isVegOnly = useAuthStore((s) => s.isVegOnly);
+  const hasPermission = useLocationStore((s) => s.hasPermission);
+  const savedAddresses = useLocationStore((s) => s.savedAddresses);
   const isOffline = useNetworkStore((s) => s.isOffline);
   const checkConnectivity = useNetworkStore((s) => s.checkConnectivity);
   const [refreshing, setRefreshing] = useState(false);
@@ -138,7 +141,6 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const userLatitude = useLocationStore((s) => s.userLatitude);
   const userLongitude = useLocationStore((s) => s.userLongitude);
   const storePincode = useLocationStore((s) => s.pincode);
-  const hasPermission = useLocationStore((s) => s.hasPermission);
   const currentAddress = useLocationStore((s) => s.currentAddress);
   const currentCluster = useLocationStore((s) => s.currentCluster);
   const isCheckingServiceability = useLocationStore((s) => s.isCheckingServiceability);
@@ -175,28 +177,48 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     return dist > 0.6 ? dist : null;
   }, [liveGpsCoords, currentAddress?.latitude, currentAddress?.longitude, userLatitude, userLongitude]);
 
-  const locationLabel = currentAddress?.label
-    ? currentAddress.label.charAt(0).toUpperCase() + currentAddress.label.slice(1)
-    : 'Home';
+  const locationLabel =
+    savedAddresses.length > 0 && currentAddress?.label
+      ? currentAddress.label.charAt(0).toUpperCase() + currentAddress.label.slice(1)
+      : 'Current Location';
 
   const displayAddress = useMemo(() => {
-    if (currentAddress && (currentAddress.houseNo || currentAddress.streetArea)) {
+    if (
+      savedAddresses.length > 0 &&
+      currentAddress &&
+      (currentAddress.houseNo || currentAddress.streetArea)
+    ) {
       return [currentAddress.houseNo, currentAddress.streetArea]
         .filter(Boolean)
         .join(', ');
     }
+    if (!hasPermission) {
+      return 'Tap to add address';
+    }
     const raw =
       shortAddress ||
       userAddress ||
-      (locality ? `${locality}${city ? `, ${city}` : ''}` : 'Tap to enable location access');
+      (locality ? `${locality}${city ? `, ${city}` : ''}` : 'Fetching current location...');
     return raw.replace(/^To Home:\s*/i, '').replace(/^To:\s*/i, '');
-  }, [currentAddress, shortAddress, locality, city, userAddress]);
+  }, [savedAddresses.length, currentAddress, hasPermission, shortAddress, locality, city, userAddress]);
 
-  // Filter & sort shops by category & active quick filter pill (Zomato/Swiggy Style)
+  // Filter & sort shops by category, 10 km radius & active quick filter pill (Zomato/Swiggy Style)
   const filteredShops = useMemo(() => {
     let list = ENABLE_LIVE_MEDICINE_ORDERS
       ? shops
       : shops.filter((shop) => !isMedicineOnlyShop(shop));
+
+    if (userLatitude && userLongitude) {
+      list = list.filter((shop) => {
+        if (typeof shop.distanceKm === 'number') {
+          return shop.distanceKm <= 10;
+        }
+        if (typeof shop.lat === 'number' && typeof shop.lng === 'number') {
+          return calculateDistanceKm(userLatitude, userLongitude, shop.lat, shop.lng) <= 10;
+        }
+        return true;
+      });
+    }
 
     // Filter by active main Store Type tab (default legacy/empty category to 'vegetables_fruits')
     if (selectedStoreType) {
@@ -253,7 +275,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     }
 
     return list;
-  }, [shops, selectedStoreType, selectedCategory, activeFilter, sortBy, isVegOnly]);
+  }, [shops, selectedStoreType, selectedCategory, activeFilter, sortBy, isVegOnly, userLatitude, userLongitude]);
 
   const [liveItems, setLiveItems] = useState<CatalogueItem[]>([]);
   const cartItems = useCartStore((s) => s.items);
@@ -312,13 +334,21 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
       const { userLatitude: uLat, userLongitude: uLng } = useLocationStore.getState();
 
       if (uLat && uLng && liveShops.length > 0) {
-        const dests = liveShops
+        const withHaversine = liveShops.map((s) => {
+          if (typeof s.lat === 'number' && typeof s.lng === 'number') {
+            const d = calculateDistanceKm(uLat, uLng, s.lat, s.lng);
+            return { ...s, distanceKm: d };
+          }
+          return s;
+        });
+
+        const dests = withHaversine
           .filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number')
           .map((s) => ({ id: s.id, lat: s.lat as number, lng: s.lng as number }));
 
         if (dests.length > 0) {
           const olaMatrix = await getOlaDistanceMatrix(uLat, uLng, dests);
-          const enriched = liveShops.map((s) => {
+          const enriched = withHaversine.map((s) => {
             const match = olaMatrix[s.id];
             if (match) {
               return {
@@ -332,6 +362,8 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           setShops(enriched);
           return;
         }
+        setShops(withHaversine);
+        return;
       }
 
       setShops(liveShops);
@@ -373,14 +405,26 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   }, [userLatitude, userLongitude, shops.length, validateCartForLocation]);
 
   useEffect(() => {
-    // Auto-detect accurate street-level location via GPS + Ola Maps on launch
+    // Auto-detect accurate street-level location via GPS + request Location & Notification permissions on launch
     useLocationStore.getState().autoDetectLocation();
     loadShops();
+
+    const appSub = AppState.addEventListener('change', async (nextState) => {
+      if (nextState === 'active') {
+        const wasGranted = useLocationStore.getState().hasPermission;
+        const nowGranted = await useLocationStore.getState().syncPermissionStatus();
+        if (!wasGranted && nowGranted) {
+          await useLocationStore.getState().fetchUserLocation();
+        }
+      }
+    });
+    return () => appSub.remove();
   }, [loadShops]);
 
   // Refetch live store open/closed status & stock whenever Home gains focus or every 15s
   useFocusEffect(
     useCallback(() => {
+      useLocationStore.getState().syncPermissionStatus().catch(() => {});
       loadShops();
       const timer = setInterval(() => {
         loadShops();
@@ -389,7 +433,15 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     }, [loadShops])
   );
 
-  const handleAddressPress = () => {
+  const handleAllowLocationPress = async () => {
+    await useLocationStore.getState().handleEnableLocation();
+  };
+
+  const handleAddressPress = async () => {
+    if (!hasPermission) {
+      await useLocationStore.getState().handleEnableLocation();
+      return;
+    }
     if (!isAuthenticated) {
       navigation.navigate('Login', { canGoBack: true, fromModal: true });
     } else {
@@ -445,6 +497,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           addressText={displayAddress}
           isAbsolute={false}
           onAddressPress={handleAddressPress}
+          onAllowLocationPress={handleAllowLocationPress}
           onProfilePress={handleProfilePress}
           onBookmarkPress={() => navigation.navigate('Wishlist')}
           onCartPress={() => navigation.navigate('Cart')}
@@ -476,6 +529,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         scrollY={scrollY}
         isAbsolute={true}
         onAddressPress={handleAddressPress}
+        onAllowLocationPress={handleAllowLocationPress}
         onProfilePress={handleProfilePress}
         onBookmarkPress={() => navigation.navigate('Wishlist')}
         onCartPress={() => navigation.navigate('Cart')}

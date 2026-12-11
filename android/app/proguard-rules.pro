@@ -38,7 +38,12 @@
 -keepattributes *Annotation*
 -dontwarn com.razorpay.**
 -keep class com.razorpay.** { *; }
+-keep class com.razorpay.rn.** { *; }
+-optimizations !method/inlining/
 -keepclasseswithmembers class * {
   public void onPayment*(...);
+}
+-keepclassmembers class * {
+  @android.webkit.JavascriptInterface <methods>;
 }
 
