@@ -104,6 +104,9 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     }
   }, []);
 
+  const hasPermission = useLocationStore((s) => s.hasPermission);
+  const savedAddresses = useLocationStore((s) => s.savedAddresses);
+
   const topInset = Math.max(
     insets.top,
     Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 0
@@ -115,8 +118,6 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isVegOnly = useAuthStore((s) => s.isVegOnly);
-  const hasPermission = useLocationStore((s) => s.hasPermission);
-  const savedAddresses = useLocationStore((s) => s.savedAddresses);
   const isOffline = useNetworkStore((s) => s.isOffline);
   const checkConnectivity = useNetworkStore((s) => s.checkConnectivity);
   const [refreshing, setRefreshing] = useState(false);
