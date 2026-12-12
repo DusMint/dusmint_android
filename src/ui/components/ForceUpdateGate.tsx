@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -10,11 +10,14 @@ import {
   AppState,
   AppStateStatus,
   StatusBar,
+  NativeModules,
 } from 'react-native';
 import appConfig from '../../../app.json';
 import { Ionicons } from '@expo/vector-icons';
 
-const LOCAL_VERSION_CODE = appConfig?.expo?.android?.versionCode ?? 12;
+const NATIVE_CONSTANTS = NativeModules?.InAppUpdate?.getConstants?.();
+const LOCAL_VERSION_CODE =
+  Number(NATIVE_CONSTANTS?.versionCode) || appConfig?.expo?.android?.versionCode || 12;
 
 interface VersionConfig {
   app: string;
@@ -30,6 +33,19 @@ interface VersionConfig {
 export function ForceUpdateGate() {
   const [updateRequired, setUpdateRequired] = useState(false);
   const [config, setConfig] = useState<VersionConfig | null>(null);
+  const hasTriggeredSoftUpdateRef = useRef(false);
+  const hasTriggeredForceSheetRef = useRef(false);
+
+  const tryPlayInAppUpdate = useCallback(async (isImmediate: boolean): Promise<boolean> => {
+    try {
+      const mod = NativeModules?.InAppUpdate;
+      if (!mod?.checkAndStartUpdate) return false;
+      const res = await mod.checkAndStartUpdate(isImmediate);
+      return Boolean(res?.started);
+    } catch {
+      return false;
+    }
+  }, []);
 
   const checkVersion = useCallback(async () => {
     try {
@@ -50,13 +66,24 @@ export function ForceUpdateGate() {
 
       if (data.force_update && LOCAL_VERSION_CODE < data.min_version_code) {
         setUpdateRequired(true);
+        if (!hasTriggeredForceSheetRef.current) {
+          hasTriggeredForceSheetRef.current = true;
+          tryPlayInAppUpdate(true);
+        }
       } else {
         setUpdateRequired(false);
+        if (!hasTriggeredSoftUpdateRef.current) {
+          hasTriggeredSoftUpdateRef.current = true;
+          tryPlayInAppUpdate(false);
+        }
       }
     } catch {
-      // Network error or offline — don't block user if backend is unreachable
+      if (!hasTriggeredSoftUpdateRef.current) {
+        hasTriggeredSoftUpdateRef.current = true;
+        tryPlayInAppUpdate(false);
+      }
     }
-  }, []);
+  }, [tryPlayInAppUpdate]);
 
   useEffect(() => {
     checkVersion();
@@ -83,6 +110,9 @@ export function ForceUpdateGate() {
   }
 
   const handleUpdatePress = async () => {
+    const startedInApp = await tryPlayInAppUpdate(true);
+    if (startedInApp) return;
+
     const storeUrl = config?.store_url || 'market://details?id=com.dusmint.customer';
     const webUrl = config?.web_url || 'https://play.google.com/store/apps/details?id=com.dusmint.customer';
 
