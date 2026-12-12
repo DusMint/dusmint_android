@@ -11,10 +11,10 @@ import {
   AppStateStatus,
   StatusBar,
 } from 'react-native';
-import Constants from 'expo-constants';
+import appConfig from '../../../app.json';
 import { Ionicons } from '@expo/vector-icons';
 
-const LOCAL_VERSION_CODE = Constants.expoConfig?.android?.versionCode ?? 12;
+const LOCAL_VERSION_CODE = appConfig?.expo?.android?.versionCode ?? 12;
 
 interface VersionConfig {
   app: string;
