@@ -46,6 +46,7 @@ class MainApplication : Application(), ReactApplication {
             PackageList(this).packages.apply {
               add(com.dusmint.customer.sms.GoogleSmsConsentPackage())
               add(com.dusmint.customer.upi.UpiLauncherPackage())
+              add(com.dusmint.customer.update.InAppUpdatePackage())
             }
 
           override fun getJSMainModuleName(): String = ".expo/.virtual-metro-entry"
