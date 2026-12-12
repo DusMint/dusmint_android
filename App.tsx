@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { OfflineTopBanner } from './src/ui/components/OfflineTopBanner';
+import { ForceUpdateGate } from './src/ui/components/ForceUpdateGate';
 import { CartDropOverlay } from './src/ui/components/CartDropOverlay';
 import { OutOfRangeToast } from './src/ui/components/OutOfRangeToast';
 import { initNetworkMonitoring } from './src/state/useNetworkStore';
@@ -94,6 +95,7 @@ export default function App() {
           <StatusBar style="dark" />
           <RootNavigator />
           <OfflineTopBanner />
+          <ForceUpdateGate />
           <CartDropOverlay />
           <OutOfRangeToast />
         </NavigationContainer>
