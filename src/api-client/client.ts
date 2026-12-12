@@ -108,7 +108,12 @@ export class DusmintApiClient {
     platform: 'android' | 'ios' = 'android',
     app: 'dusmint_customer' | 'dusmint_vendor' = 'dusmint_customer'
   ): Promise<{ success: boolean }> {
-    const res = await this.client.post('/push/fcm-register', { token, platform, app });
+    const rootUrl = (this.client.defaults.baseURL || 'https://api.riksho.com/api/v1').replace(/\/api\/v1\/?$/, '');
+    const res = await this.client.post(
+      '/push/fcm-register',
+      { token, platform, app },
+      { baseURL: rootUrl }
+    );
     return res.data;
   }
 
