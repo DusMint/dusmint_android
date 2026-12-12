@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import com.facebook.react.bridge.ActivityEventListener
 import com.facebook.react.bridge.BaseActivityEventListener
+import com.facebook.react.bridge.LifecycleEventListener
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -22,7 +23,7 @@ import com.google.android.gms.common.api.Status
 import java.util.regex.Pattern
 
 class GoogleSmsConsentModule(reactContext: ReactApplicationContext) :
-    ReactContextBaseJavaModule(reactContext) {
+    ReactContextBaseJavaModule(reactContext), LifecycleEventListener {
 
     companion object {
         const val NAME = "GoogleSmsConsent"
@@ -91,6 +92,7 @@ class GoogleSmsConsentModule(reactContext: ReactApplicationContext) :
 
     init {
         reactContext.addActivityEventListener(activityEventListener)
+        reactContext.addLifecycleEventListener(this)
     }
 
     override fun getName(): String = NAME
@@ -166,5 +168,11 @@ class GoogleSmsConsentModule(reactContext: ReactApplicationContext) :
                 .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
                 .emit(eventName, params)
         } catch (e: Exception) {}
+    }
+
+    override fun onHostResume() {}
+    override fun onHostPause() {}
+    override fun onHostDestroy() {
+        unregisterReceiver()
     }
 }

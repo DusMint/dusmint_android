@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { Alert, Keyboard } from 'react-native';
 import { dusmintApi } from '@dusmint/api-client';
+import { armGoogleSmsConsent } from '../../../utils/GoogleSmsConsent';
 
 declare const __DEV__: boolean;
 
@@ -28,6 +29,7 @@ export const useLoginController = (onSuccessNavigate: (phone: string) => void) =
 
     try {
       const fullPhone = `+91${cleanPhone}`;
+      armGoogleSmsConsent();
       await dusmintApi.sendPhoneOtp(fullPhone);
 
       setLoading(false);

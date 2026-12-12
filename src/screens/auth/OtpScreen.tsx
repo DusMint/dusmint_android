@@ -13,8 +13,6 @@ import {
   useWindowDimensions,
   Dimensions,
   LayoutChangeEvent,
-  Clipboard,
-  AppState,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,7 +31,7 @@ import {
 } from '../../config/splashVideo';
 import { OtpInputBoxes } from './widgets/OtpInputBoxes';
 import { PrimaryButton } from './widgets/PrimaryButton';
-import { startGoogleSmsConsent } from '../../utils/GoogleSmsConsent';
+import { startGoogleSmsConsent, armGoogleSmsConsent } from '../../utils/GoogleSmsConsent';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Otp'>;
 
@@ -66,6 +64,7 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const [otp, setOtp] = useState('');
   const [timer, setTimer] = useState(25);
+  const [smsAttemptKey, setSmsAttemptKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [showResendModal, setShowResendModal] = useState(false);
@@ -73,7 +72,6 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const setAuth = useAuthStore((s) => s.setAuth);
   const hasVerified = useRef(false);
-  const lastCheckedOtp = useRef('');
 
   const handleVerify = useCallback(
     async (codeToVerify?: string) => {
@@ -135,7 +133,7 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
     });
 
     return () => cleanup();
-  }, [handleVerify]);
+  }, [handleVerify, smsAttemptKey]);
 
   // 2. Auto-verify as soon as 6 digits are typed or captured
   useEffect(() => {
@@ -145,44 +143,6 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
     } else if (otp.length < 6) {
       hasVerified.current = false;
     }
-  }, [otp, loading, handleVerify]);
-
-  // 3. Passive auto-capture from Clipboard if user copies code from notification
-  useEffect(() => {
-    let isMounted = true;
-
-    const checkClipboardForOtp = async () => {
-      if (otp.length === 6 || loading) return;
-      try {
-        const text = await Clipboard.getString();
-        if (!isMounted || !text) return;
-        const match = text.match(/\b(\d{6})\b/);
-        if (match && match[1]) {
-          const extractedOtp = match[1];
-          if (extractedOtp !== lastCheckedOtp.current && extractedOtp !== otp) {
-            lastCheckedOtp.current = extractedOtp;
-            setOtp(extractedOtp);
-            handleVerify(extractedOtp);
-          }
-        }
-      } catch { }
-    };
-
-    checkClipboardForOtp();
-
-    const appStateSub = AppState.addEventListener('change', (nextAppState) => {
-      if (nextAppState === 'active') {
-        checkClipboardForOtp();
-      }
-    });
-
-    const interval = setInterval(checkClipboardForOtp, 1500);
-
-    return () => {
-      isMounted = false;
-      appStateSub.remove();
-      clearInterval(interval);
-    };
   }, [otp, loading, handleVerify]);
 
   const cleanPhone = phone.replace(/^\+91/, '').trim();
@@ -245,8 +205,10 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
 
     try {
       const fullPhone = phone.startsWith('+91') ? phone : `+91${phone}`;
+      armGoogleSmsConsent();
       await dusmintApi.sendPhoneOtp(fullPhone);
       setTimer(30);
+      setSmsAttemptKey((prev) => prev + 1);
     } catch {
       setTimer(30);
     } finally {
