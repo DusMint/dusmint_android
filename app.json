@@ -3,6 +3,13 @@
     "name": "Dusmint",
     "slug": "dusmint-customer",
     "version": "1.0.12",
+    "runtimeVersion": "1.0.12",
+    "updates": {
+      "enabled": true,
+      "url": "https://api.riksho.com/ota/dusmint",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "dusmint",
@@ -52,7 +59,8 @@
             "com.google.android.as"
           ]
         }
-      ]
+      ],
+      "expo-updates"
     ]
   }
 }
