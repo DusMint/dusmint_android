@@ -13,6 +13,13 @@ import { OutOfRangeToast } from './src/ui/components/OutOfRangeToast';
 import { initNetworkMonitoring } from './src/state/useNetworkStore';
 import { initI18n } from './src/i18n';
 import { useAuthStore } from './src/state/useAuthStore';
+import {
+  registerCustomerBackgroundMessageHandler,
+  registerCustomerPushToken,
+  attachCustomerPushListeners,
+} from './src/services/pushNotifications';
+
+registerCustomerBackgroundMessageHandler();
 
 // Clamp system font scale between 0.9 and 1.15 to prevent text overflow breaks on small screens (360px)
 // @ts-ignore
@@ -78,11 +85,21 @@ export default function App() {
     'Okra-ExtraBold': require('./assets/font/PlusJakartaSans-Bold.ttf'),
   });
 
+  const authToken = useAuthStore((s) => s.token);
+
   useEffect(() => {
     initI18n(useAuthStore.getState().preferredLanguage);
     const cleanup = initNetworkMonitoring();
-    return () => cleanup?.();
+    const cleanupPush = attachCustomerPushListeners(() => useAuthStore.getState().token);
+    return () => {
+      cleanup?.();
+      cleanupPush?.();
+    };
   }, []);
+
+  useEffect(() => {
+    registerCustomerPushToken(authToken);
+  }, [authToken]);
 
   if (!fontsLoaded) {
     return null;
