@@ -38,7 +38,6 @@
       "@react-native-firebase/app",
       "expo-notifications",
       [
-      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Dusmint needs your location to check if your neighbourhood is in our 2km service cluster."
