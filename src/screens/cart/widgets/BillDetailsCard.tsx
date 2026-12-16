@@ -9,7 +9,7 @@ interface Props {
   bill: BillSummary;
   appliedCouponCode?: string | null;
   couponDiscountPaise?: number;
-  onAddTipPress: () => void;
+  onAddTipPress?: () => void;
 }
 
 export const BillDetailsCard: React.FC<Props> = ({

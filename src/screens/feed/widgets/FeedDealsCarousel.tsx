@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppTypography } from '../../../ui/theme/appTypography';
 import { InstamartColors } from '../../../ui/theme/instamartTheme';
 import { useCartStore } from '../../../state/useCartStore';
-import { DUMMY_PRODUCTS, resolveProductVendor, ProductItem } from '../../home/data/homeData';
+import { resolveProductVendor, ProductItem } from '../../home/data/homeData';
+import { dusmintApi } from '@dusmint/api-client';
 
 interface Props {
   onExploreMore?: () => void;
@@ -28,10 +29,41 @@ export const FeedDealsCarousel: React.FC<Props> = ({
   onProductPress,
 }) => {
   const addItem = useCartStore((s) => s.addItem);
-  const cartItems = useCartStore((s) => s.items);
+  const [deals, setDeals] = useState<ProductItem[]>([]);
 
-  // Top curated savings deals
-  const deals = DUMMY_PRODUCTS.slice(0, 5);
+  useEffect(() => {
+    let active = true;
+    dusmintApi
+      .getAllItems()
+      .then((items) => {
+        if (!active || !Array.isArray(items)) return;
+        const mapped: ProductItem[] = items.slice(0, 12).map((i) => {
+          const price = Math.round((i.pricePaise || 0) / 100);
+          const mrp = i.mrpPaise ? Math.round(i.mrpPaise / 100) : Math.round(price * 1.2);
+          return {
+            id: i.id,
+            name: i.nameEn,
+            quantityLabel: i.unit || '1 pc',
+            price,
+            mrp,
+            rating: i.rating || 4.8,
+            ratingCount: 120,
+            deliveryMins: i.deliveryMins || '9 MINS',
+            imageUrl: i.photoUrl || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300',
+            inStock: i.isInStock,
+            category: i.categorySlug || 'groceries',
+            vendorId: i.vendorId,
+          };
+        });
+        setDeals(mapped.slice(0, 5));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (deals.length === 0) return null;
 
   const handleAddToCart = (product: ProductItem, e: any) => {
     e.stopPropagation();

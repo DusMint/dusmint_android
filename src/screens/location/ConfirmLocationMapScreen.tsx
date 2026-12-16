@@ -36,43 +36,7 @@ interface SearchPlaceItem {
   longitude: number;
 }
 
-const PRESET_PLACES: SearchPlaceItem[] = [
-  {
-    id: 'ind-1',
-    mainText: 'Vijay Nagar',
-    secondaryText: 'Scheme 54, Near Sayaji, Indore, Madhya Pradesh 452010',
-    latitude: 22.7533,
-    longitude: 75.8937,
-  },
-  {
-    id: 'ind-2',
-    mainText: 'Old Palasia',
-    secondaryText: 'Near 56 Dukan, Indore, Madhya Pradesh 452001',
-    latitude: 22.7244,
-    longitude: 75.8839,
-  },
-  {
-    id: 'ind-3',
-    mainText: 'Bhawarkua',
-    secondaryText: 'Bhawarkua Square, AB Road, Indore, Madhya Pradesh 452001',
-    latitude: 22.6926,
-    longitude: 75.8676,
-  },
-  {
-    id: 'ind-4',
-    mainText: 'Super Corridor',
-    secondaryText: 'TCS & Infosys Campus, Indore, Madhya Pradesh 452005',
-    latitude: 22.7758,
-    longitude: 75.8219,
-  },
-  {
-    id: 'ind-5',
-    mainText: 'Scheme 78',
-    secondaryText: 'Near Brilliant Convention Centre, Vijay Nagar, Indore 452010',
-    latitude: 22.7612,
-    longitude: 75.8901,
-  },
-];
+const PRESET_PLACES: SearchPlaceItem[] = [];
 
 function generateLeafletHtml(lat: number, lng: number) {
   return `<!DOCTYPE html>
@@ -359,8 +323,8 @@ export const ConfirmLocationMapScreen: React.FC<Props> = ({ navigation, route })
     navigation.navigate({
       name: 'LocationDetails',
       params: {
-        locality: locality || 'Vijay Nagar',
-        fullAddress: fullAddress || 'Scheme 54, Vijay Nagar, Indore',
+        locality: locality || 'Selected Area',
+        fullAddress: fullAddress || `${centerCoord.latitude.toFixed(5)}, ${centerCoord.longitude.toFixed(5)}`,
         latitude: centerCoord.latitude,
         longitude: centerCoord.longitude,
       },

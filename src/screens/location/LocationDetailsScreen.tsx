@@ -34,12 +34,19 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
   const user = useAuthStore((s) => s.user);
   const setUserLocation = useLocationStore((s) => s.setUserLocation);
 
-  const locality = route.params?.locality || 'Vijay Nagar';
+  const storeLat = useLocationStore((s) => s.userLatitude);
+  const storeLng = useLocationStore((s) => s.userLongitude);
+  const storeLocality = useLocationStore((s) => s.locality);
+  const storeAddress = useLocationStore((s) => s.userAddress);
+  const storeCity = useLocationStore((s) => s.city);
+
+  const locality = route.params?.locality || storeLocality || 'Selected Area';
   const fullAddress =
     route.params?.fullAddress ||
-    'Scheme 54, Vijay Nagar, Indore, Madhya Pradesh 452010, India';
-  const latitude = route.params?.latitude || 22.7533;
-  const longitude = route.params?.longitude || 75.8937;
+    storeAddress ||
+    '';
+  const latitude = route.params?.latitude ?? storeLat ?? 0;
+  const longitude = route.params?.longitude ?? storeLng ?? 0;
 
   const editAddressId: string | undefined = route.params?.editAddressId;
 
@@ -81,8 +88,8 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
 
   // Photos & Instructions
 
-  const accountUserName = user?.fullName || 'DusMint Customer';
-  const accountUserPhone = user?.phone ? user.phone.slice(-10) : '9876543210';
+  const accountUserName = user?.fullName || 'Customer';
+  const accountUserPhone = user?.phone ? user.phone.slice(-10) : '';
 
   const isFormValid =
     houseNo.trim().length > 0 &&
@@ -112,11 +119,13 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
       formatHeaderShortAddress(houseNo.trim(), fullAddress || locality)
     );
 
-    const detectedCity = fullAddress.includes('Delhi')
-      ? 'Delhi'
-      : fullAddress.includes('Indore')
-      ? 'Indore'
-      : 'Indore';
+    const detectedCity =
+      route.params?.city ||
+      (fullAddress.includes('Delhi')
+        ? 'Delhi'
+        : fullAddress.includes('Indore')
+        ? 'Indore'
+        : storeCity || '');
 
     const newAddressItem: SavedAddressItem = {
       id: editAddressId || `addr-${Date.now()}`,
@@ -182,7 +191,7 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
       longitude,
       address: constructedAddress,
       shortAddress: shortAreaAddress,
-      locality: locality || 'Vijay Nagar',
+      locality: locality || 'Selected Area',
       city: detectedCity,
       pincode: extractedPincode,
     });

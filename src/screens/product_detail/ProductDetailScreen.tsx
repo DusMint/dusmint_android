@@ -25,7 +25,7 @@ import { ProductAttributesCard } from './widgets/ProductAttributesCard';
 import { SimilarProductsSection } from './widgets/SimilarProductsSection';
 import { DetailBottomBar } from './widgets/DetailBottomBar';
 import { ProductItem, resolveProductVendor } from '../home/data/homeData';
-import { dusmintApi } from '@dusmint/api-client';
+import { dusmintApi, VendorShop } from '@dusmint/api-client';
 import { useWishlistStore } from '../../state/useWishlistStore';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ProductDetail'>;
@@ -33,14 +33,17 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ProductDetail'>;
 export const ProductDetailScreen: React.FC<Props> = ({ route, navigation }) => {
   const { productId, initialVariantId, vendorId: passedVendorId } = route.params;
   const [product, setProduct] = useState<ProductDetailModel>(() => getProductDetailById(productId));
+  const [liveVendorId, setLiveVendorId] = useState<string | undefined>(passedVendorId);
+  const [liveShop, setLiveShop] = useState<VendorShop | null>(null);
 
-  // Resolved Vendor Shop (Zomato Multi-Vendor Model)
+  // Resolved Vendor Shop (prefer live backend vendor over static fallback)
   const resolvedShop = useMemo(() => {
+    if (liveShop) return liveShop;
     return resolveProductVendor({
-      vendorId: passedVendorId,
+      vendorId: liveVendorId || passedVendorId,
       category: product.categoryId,
     });
-  }, [passedVendorId, product.categoryId]);
+  }, [liveShop, liveVendorId, passedVendorId, product.categoryId]);
 
   // Selected Variant State
   const initialVariant =
@@ -78,42 +81,53 @@ export const ProductDetailScreen: React.FC<Props> = ({ route, navigation }) => {
 
   useEffect(() => {
     let active = true;
-    dusmintApi.getAllItems().then((items) => {
-      const match = items.find((i) => i.id === productId);
-      if (match && active) {
-        const price = Math.round(match.pricePaise / 100);
-        const mrp = match.mrpPaise ? Math.round(match.mrpPaise / 100) : Math.round(price * 1.25);
-        const updatedVariant: ProductVariantDetail = {
-          id: match.id,
-          label: match.unit,
-          price,
-          mrp,
-          unitPriceLabel: `₹${price}/${match.unit}`,
-          inStock: match.isInStock,
-          discountPercent: mrp > price ? Math.round(((mrp - price) / mrp) * 100) : undefined,
-        };
-        setSelectedVariant(updatedVariant);
-        setProduct({
-          id: match.id,
-          name: match.nameEn,
-          shortDescription:
-            (match as any).descriptionEn ||
-            'Farm fresh high quality product sourced directly from local verified mandi merchants.',
-          categoryId: match.categorySlug || 'groceries',
-          categoryName: match.categoryName || 'Groceries & Kitchen',
-          images: [match.photoUrl || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=500'],
-          deliveryMins: '9 MINS',
-          variants: [updatedVariant],
-          offers: SAMPLE_TENDER_COCONUT.offers,
-          attributes: SAMPLE_TENDER_COCONUT.attributes,
-          similarProducts: SAMPLE_TENDER_COCONUT.similarProducts,
-        });
+    Promise.allSettled([dusmintApi.getAllItems(), dusmintApi.getAllVendors()]).then(
+      ([itemsRes, vendorsRes]) => {
+        if (!active) return;
+        const items = itemsRes.status === 'fulfilled' ? itemsRes.value : [];
+        const vendors = vendorsRes.status === 'fulfilled' ? vendorsRes.value : [];
+        const match = items.find((i) => i.id === productId);
+        if (match) {
+          if (match.vendorId) setLiveVendorId(match.vendorId);
+          const matchedVendor = vendors.find((v) => v.id === (match.vendorId || passedVendorId));
+          if (matchedVendor) setLiveShop(matchedVendor);
+          const price = Math.round(match.pricePaise / 100);
+          const mrp = match.mrpPaise ? Math.round(match.mrpPaise / 100) : Math.round(price * 1.25);
+          const updatedVariant: ProductVariantDetail = {
+            id: match.id,
+            label: match.unit,
+            price,
+            mrp,
+            unitPriceLabel: `₹${price}/${match.unit}`,
+            inStock: match.isInStock,
+            discountPercent: mrp > price ? Math.round(((mrp - price) / mrp) * 100) : undefined,
+          };
+          setSelectedVariant(updatedVariant);
+          setProduct({
+            id: match.id,
+            name: match.nameEn,
+            shortDescription:
+              (match as any).descriptionEn ||
+              'Farm fresh high quality product sourced directly from local verified mandi merchants.',
+            categoryId: match.categorySlug || 'groceries',
+            categoryName: match.categoryName || 'Groceries & Kitchen',
+            images: [match.photoUrl || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=500'],
+            deliveryMins: '9 MINS',
+            variants: [updatedVariant],
+            offers: SAMPLE_TENDER_COCONUT.offers,
+            attributes: SAMPLE_TENDER_COCONUT.attributes,
+            similarProducts: SAMPLE_TENDER_COCONUT.similarProducts,
+          });
+        } else if (passedVendorId) {
+          const matchedVendor = vendors.find((v) => v.id === passedVendorId);
+          if (matchedVendor) setLiveShop(matchedVendor);
+        }
       }
-    }).catch(() => {});
+    );
     return () => {
       active = false;
     };
-  }, [productId]);
+  }, [productId, passedVendorId]);
 
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetY = event.nativeEvent.contentOffset.y;

@@ -78,6 +78,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   // Location Store
   const savedAddresses = useLocationStore((s) => s.savedAddresses);
   const setSavedAddresses = useLocationStore((s) => s.setSavedAddresses);
+  const currentCluster = useLocationStore((s) => s.currentCluster);
   const activeSavedAddress = savedAddresses.find((a) => a.isSelected) || savedAddresses[0] || null;
   const authUser = useAuthStore((s) => s.user);
 
@@ -218,7 +219,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
         itemCount: snapshot.items.reduce((acc, i) => acc + i.quantity, 0),
         totalRupees: snapshot.totalRupees,
         deliveryFeeRupees: Math.round(billRef.current.deliveryFeePaise / 100),
-        deliveryOtp: '4291',
+        deliveryOtp: undefined,
         deliveryAddress: snapshot.deliveryAddress,
         paymentModeTitle: snapshot.paymentModeTitle,
         storeName: snapshot.storeName,
@@ -668,7 +669,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     setIsProcessing(true);
     try {
       const res = await dusmintApi.createOrder({
-        clusterId: (activeSavedAddress as any)?.clusterId || '30ed6f87-45ec-484c-9a49-d70166473aa2',
+        clusterId: (activeSavedAddress as any)?.clusterId || currentCluster?.clusterId || '',
         deliverySlotId: 'asap',
         addressId: activeSavedAddress?.id || '',
         substitutionPreference: 'remove_if_unavailable',
@@ -793,7 +794,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           itemCount: orderPayloadSnapshot.items.reduce((acc, i) => acc + i.quantity, 0),
           totalRupees: orderPayloadSnapshot.totalRupees,
           deliveryFeeRupees: Math.round(bill.deliveryFeePaise / 100),
-          deliveryOtp: '4291',
+          deliveryOtp: undefined,
           deliveryAddress: orderPayloadSnapshot.deliveryAddress,
           paymentModeTitle: orderPayloadSnapshot.paymentModeTitle,
           storeName: orderPayloadSnapshot.storeName,
@@ -927,7 +928,6 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
                 bill={bill}
                 appliedCouponCode={couponDiscountPaise > 0 ? appliedCoupon?.code : null}
                 couponDiscountPaise={couponDiscountPaise}
-                onAddTipPress={() => {}}
               />
             </Animated.View>
 

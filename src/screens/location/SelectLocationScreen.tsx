@@ -106,13 +106,20 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
       [address.houseNo, address.streetArea, address.pincode].filter(Boolean).join(', ')
     );
 
+    const currentCity = useLocationStore.getState().city;
+    const inferredCity = address.streetArea?.includes('Delhi')
+      ? 'Delhi'
+      : address.streetArea?.includes('Indore')
+      ? 'Indore'
+      : currentCity || '';
+
     setUserLocation({
       latitude: address.latitude,
       longitude: address.longitude,
       address: fullAddr,
       shortAddress: shortAddr,
       locality: address.streetArea,
-      city: address.streetArea.includes('Delhi') ? 'Delhi' : 'Indore',
+      city: inferredCity,
       pincode: address.pincode,
     });
 

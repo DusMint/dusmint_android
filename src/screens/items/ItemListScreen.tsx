@@ -32,8 +32,8 @@ export const ItemListScreen: React.FC<Props> = ({ route, navigation }) => {
   const { title, categoryId, vendorId } = route.params;
 
   // Live products & fallback state
-  const [productsList, setProductsList] = useState<ListingProduct[]>(LISTING_PRODUCTS);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [productsList, setProductsList] = useState<ListingProduct[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Selected Subcategory State
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('sub-all');
@@ -57,7 +57,9 @@ export const ItemListScreen: React.FC<Props> = ({ route, navigation }) => {
     const fetchCatalog = async () => {
       try {
         setIsLoading(true);
-        const liveItems = await dusmintApi.getAllItems(categoryId);
+        const liveItems = vendorId
+          ? await dusmintApi.getCatalogueItems(vendorId)
+          : await dusmintApi.getAllItems(categoryId);
         if (liveItems && liveItems.length > 0 && active) {
           let mapped: ListingProduct[] = liveItems.map((item: any) => ({
             id: item.id,
