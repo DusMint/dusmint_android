@@ -17,10 +17,7 @@ export type MainTabParamList = {
 
 export type RootStackParamList = {
   Splash: undefined;
-  OnBoarding: undefined;
-  Welcome: undefined;
   Login: { canGoBack?: boolean; fromModal?: boolean } | undefined;
-  SignUp: undefined;
   UserOnboarding: undefined;
   Otp: { phone: string };
   Profile: undefined;
@@ -42,10 +39,6 @@ export type RootStackParamList = {
   ReceiverLocation: { initialReceiver?: any } | undefined;
   PaymentMethods: { totalRupees?: string | number; selectedPaymentId?: string } | undefined;
   Wishlist: undefined;
-  SlotAndAddress?: {
-    bill?: BillSummary;
-    grandTotalPaise?: number;
-  };
   SelectLocation?: { returnSelected?: boolean };
   ConfirmLocationMap?: { initialAddress?: string; initialLocality?: string };
   LocationDetails: {

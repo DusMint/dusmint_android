@@ -2,10 +2,7 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from './types';
 import { SplashScreen } from '../screens/onboarding/SplashScreen';
-import { OnBoardingScreen } from '../screens/onboarding/OnBoardingScreen';
-import { WelcomeScreen } from '../screens/onboarding/WelcomeScreen';
 import { LoginScreen } from '../screens/auth/LoginScreen';
-import { SignUpScreen } from '../screens/auth/SignUpScreen';
 import { UserOnboardingScreen } from '../screens/auth/UserOnboardingScreen';
 import { OtpScreen } from '../screens/auth/OtpScreen';
 import { MainTabNavigator } from './MainTabNavigator';
@@ -16,7 +13,6 @@ import { CartScreen } from '../screens/cart/CartScreen';
 import { CouponsScreen } from '../screens/cart/CouponsScreen';
 import { ReceiverLocationScreen } from '../screens/cart/ReceiverLocationScreen';
 import { PaymentMethodsScreen } from '../screens/cart/PaymentMethodsScreen';
-import { SlotAndAddressScreen } from '../screens/checkout/SlotAndAddressScreen';
 import { SelectLocationScreen } from '../screens/location/SelectLocationScreen';
 import { ConfirmLocationMapScreen } from '../screens/location/ConfirmLocationMapScreen';
 import { LocationDetailsScreen } from '../screens/location/LocationDetailsScreen';
@@ -52,8 +48,6 @@ export const RootNavigator: React.FC = () => {
         component={SplashScreen}
         options={{ animation: 'fade', animationDuration: 250 }}
       />
-      <Stack.Screen name="OnBoarding" component={OnBoardingScreen} />
-      <Stack.Screen name="Welcome" component={WelcomeScreen} />
       <Stack.Screen
         name="Login"
         component={LoginScreen}
@@ -61,7 +55,6 @@ export const RootNavigator: React.FC = () => {
           animation: route?.params?.fromModal ? 'slide_from_bottom' : 'fade',
         })}
       />
-      <Stack.Screen name="SignUp" component={SignUpScreen} />
       <Stack.Screen name="UserOnboarding" component={UserOnboardingScreen} />
       <Stack.Screen name="Otp" component={OtpScreen} />
       <Stack.Screen
@@ -105,7 +98,6 @@ export const RootNavigator: React.FC = () => {
       <Stack.Screen name="Coupons" component={CouponsScreen} />
       <Stack.Screen name="ReceiverLocation" component={ReceiverLocationScreen} />
       <Stack.Screen name="PaymentMethods" component={PaymentMethodsScreen} />
-      <Stack.Screen name="SlotAndAddress" component={SlotAndAddressScreen} />
 
       {/* Instamart Wishlist Screen */}
       <Stack.Screen name="Wishlist" component={WishlistScreen} />

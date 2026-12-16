@@ -32,7 +32,7 @@ export class DusmintApiClient {
   private client: AxiosInstance;
   private supabase: AxiosInstance;
   private authToken: string | null = null;
-  private currentUserId: string = '76a64e55-e036-4d6b-9875-a8a7214ba6d3';
+  private currentUserId: string = '';
 
   constructor(baseURL: string = process.env.EXPO_PUBLIC_API_URL || 'https://api.riksho.com/api/v1') {
     this.client = axios.create({
@@ -83,7 +83,7 @@ export class DusmintApiClient {
 
   public setAuthToken(token: string | null, userId?: string) {
     this.authToken = token;
-    if (userId) {
+    if (userId !== undefined) {
       this.currentUserId = userId;
     }
   }
@@ -123,7 +123,11 @@ export class DusmintApiClient {
   }
 
   async updateProfile(updates: Partial<UserProfile>): Promise<UserProfile> {
-    try {
+    if (this.authToken) {
+      const res = await this.client.patch('/user/profile', updates);
+      return res.data;
+    }
+    if (this.currentUserId) {
       const payload: any = {};
       if (updates.fullName !== undefined) payload.name = updates.fullName;
       if (updates.email !== undefined) payload.email = updates.email;
@@ -149,10 +153,31 @@ export class DusmintApiClient {
           createdAt: p.created_at,
         };
       }
-    } catch {
-      // fallback to fastify
     }
     const res = await this.client.patch('/user/profile', updates);
+    return res.data;
+  }
+
+  async deleteAccount(): Promise<{ success: boolean; mode?: string }> {
+    const res = await this.client.delete('/user/account');
+    return res.data;
+  }
+
+  async getUserRefunds(): Promise<{ totalProcessedRupees: number; refunds: any[] }> {
+    const res = await this.client.get('/user/refunds');
+    return res.data;
+  }
+
+  async submitServiceAreaRequest(payload: {
+    userId?: string;
+    category: string;
+    latitude: number;
+    longitude: number;
+    address: string;
+    pincode: string;
+    areaName: string;
+  }): Promise<{ success: boolean }> {
+    const res = await this.client.post('/service-area-requests', payload);
     return res.data;
   }
 
@@ -233,39 +258,41 @@ export class DusmintApiClient {
         return true;
       });
 
-    try {
-      // 1. Try Supabase RPC get_user_addresses
-      const rpcRes = await this.supabase.post('/rpc/get_user_addresses', {
-        p_user_id: this.currentUserId,
-      });
-      if (Array.isArray(rpcRes.data) && rpcRes.data.length > 0) {
-        return filterCustomerAddresses(rpcRes.data);
-      }
+    if (this.currentUserId) {
+      try {
+        // 1. Try Supabase RPC get_user_addresses
+        const rpcRes = await this.supabase.post('/rpc/get_user_addresses', {
+          p_user_id: this.currentUserId,
+        });
+        if (Array.isArray(rpcRes.data) && rpcRes.data.length > 0) {
+          return filterCustomerAddresses(rpcRes.data);
+        }
 
-      // 2. Try direct Supabase table query
-      const res = await this.supabase.get(
-        `/addresses?user_id=eq.${this.currentUserId}&order=is_default.desc,created_at.desc`
-      );
-      if (res.data && res.data.length > 0) {
-        return filterCustomerAddresses(
-          res.data.map((a: any) => ({
-            id: a.id,
-            userId: a.user_id,
-            clusterId: a.cluster_id,
-            label: (a.label || 'home').toLowerCase() as any,
-            houseNo: a.house || '',
-            buildingName: a.landmark || '',
-            streetArea: a.street_area || a.landmark || '',
-            landmark: a.landmark || '',
-            pincode: a.pincode || '',
-            latitude: a.lat || 0,
-            longitude: a.lng || 0,
-            isDefault: a.is_default || false,
-          }))
+        // 2. Try direct Supabase table query
+        const res = await this.supabase.get(
+          `/addresses?user_id=eq.${this.currentUserId}&order=is_default.desc,created_at.desc`
         );
+        if (res.data && res.data.length > 0) {
+          return filterCustomerAddresses(
+            res.data.map((a: any) => ({
+              id: a.id,
+              userId: a.user_id,
+              clusterId: a.cluster_id,
+              label: (a.label || 'home').toLowerCase() as any,
+              houseNo: a.house || '',
+              buildingName: a.landmark || '',
+              streetArea: a.street_area || a.landmark || '',
+              landmark: a.landmark || '',
+              pincode: a.pincode || '',
+              latitude: a.lat || 0,
+              longitude: a.lng || 0,
+              isDefault: a.is_default || false,
+            }))
+          );
+        }
+      } catch {
+        // fallback to fastify
       }
-    } catch {
-      // fallback to fastify
     }
     try {
       const res = await this.client.get('/user/addresses');
@@ -276,53 +303,53 @@ export class DusmintApiClient {
   }
 
   async saveAddress(address: Partial<Address>): Promise<Address> {
-    try {
-      const lat = address.latitude || 22.7533;
-      const lng = address.longitude || 75.8937;
-      // 1. Try Supabase RPC save_user_address
-      const rpcRes = await this.supabase.post('/rpc/save_user_address', {
-        p_user_id: this.currentUserId,
-        p_label: address.label || 'Home',
-        p_house: address.houseNo || '',
-        p_landmark: address.landmark || address.buildingName || '',
-        p_street_area: address.streetArea || '',
-        p_pincode: address.pincode || '',
-        p_lat: lat,
-        p_lng: lng,
-        p_is_default: address.isDefault ?? true,
-        p_cluster_id: address.clusterId || '30ed6f87-45ec-484c-9a49-d70166473aa2',
-      });
-      if (rpcRes.data && rpcRes.data.id) {
-        return rpcRes.data;
+    if (this.currentUserId && typeof address.latitude === 'number' && typeof address.longitude === 'number') {
+      try {
+        // 1. Try Supabase RPC save_user_address
+        const rpcRes = await this.supabase.post('/rpc/save_user_address', {
+          p_user_id: this.currentUserId,
+          p_label: address.label || 'Home',
+          p_house: address.houseNo || '',
+          p_landmark: address.landmark || address.buildingName || '',
+          p_street_area: address.streetArea || '',
+          p_pincode: address.pincode || '',
+          p_lat: address.latitude,
+          p_lng: address.longitude,
+          p_is_default: address.isDefault ?? true,
+          p_cluster_id: address.clusterId || null,
+        });
+        if (rpcRes.data && rpcRes.data.id) {
+          return rpcRes.data;
+        }
+      } catch {
+        // fallback to fastify
       }
-    } catch {
-      // fallback to fastify
     }
     const res = await this.client.post('/user/addresses', address);
     return res.data;
   }
 
   async updateAddress(addressId: string, address: Partial<Address>): Promise<Address> {
-    try {
-      const lat = address.latitude || 22.7533;
-      const lng = address.longitude || 75.8937;
-      const rpcRes = await this.supabase.post('/rpc/update_user_address', {
-        p_address_id: addressId,
-        p_user_id: this.currentUserId,
-        p_label: address.label || 'Home',
-        p_house: address.houseNo || 'Flat 402',
-        p_landmark: address.landmark || address.buildingName || '',
-        p_street_area: address.streetArea || '',
-        p_pincode: address.pincode || '',
-        p_lat: lat,
-        p_lng: lng,
-        p_is_default: address.isDefault ?? true,
-      });
-      if (rpcRes.data && rpcRes.data.id) {
-        return rpcRes.data;
+    if (this.currentUserId && typeof address.latitude === 'number' && typeof address.longitude === 'number') {
+      try {
+        const rpcRes = await this.supabase.post('/rpc/update_user_address', {
+          p_address_id: addressId,
+          p_user_id: this.currentUserId,
+          p_label: address.label || 'Home',
+          p_house: address.houseNo || '',
+          p_landmark: address.landmark || address.buildingName || '',
+          p_street_area: address.streetArea || '',
+          p_pincode: address.pincode || '',
+          p_lat: address.latitude,
+          p_lng: address.longitude,
+          p_is_default: address.isDefault ?? true,
+        });
+        if (rpcRes.data && rpcRes.data.id) {
+          return rpcRes.data;
+        }
+      } catch {
+        // fallback to fastify
       }
-    } catch {
-      // fallback to fastify
     }
     const res = await this.client.put(`/user/addresses/${addressId}`, address);
     return res.data;
@@ -338,6 +365,7 @@ export class DusmintApiClient {
     latitude?: number;
     longitude?: number;
   }): Promise<boolean> {
+    if (!this.currentUserId) return false;
     try {
       await this.supabase.post('/rpc/save_user_receiver', {
         p_user_id: this.currentUserId,
@@ -381,6 +409,7 @@ export class DusmintApiClient {
   }
 
   async getSavedReceivers(): Promise<any[]> {
+    if (!this.currentUserId) return [];
     try {
       const rpcRes = await this.supabase.post('/rpc/get_user_receivers', {
         p_user_id: this.currentUserId,
@@ -402,20 +431,22 @@ export class DusmintApiClient {
   }
 
   async deleteAddress(addressId: string): Promise<boolean> {
-    try {
-      await this.supabase.post('/rpc/delete_user_address', {
-        p_address_id: addressId,
-        p_user_id: this.currentUserId,
-      });
-      return true;
-    } catch {
-      // fallback
-    }
-    try {
-      await this.supabase.delete(`/addresses?id=eq.${addressId}&user_id=eq.${this.currentUserId}`);
-      return true;
-    } catch {
-      // fallback
+    if (this.currentUserId) {
+      try {
+        await this.supabase.post('/rpc/delete_user_address', {
+          p_address_id: addressId,
+          p_user_id: this.currentUserId,
+        });
+        return true;
+      } catch {
+        // fallback
+      }
+      try {
+        await this.supabase.delete(`/addresses?id=eq.${addressId}&user_id=eq.${this.currentUserId}`);
+        return true;
+      } catch {
+        // fallback
+      }
     }
     try {
       await this.client.delete(`/user/addresses/${addressId}`);
@@ -442,8 +473,8 @@ export class DusmintApiClient {
     } catch {
       // fallback to fastify
     }
-    const cId = clusterId || '30ed6f87-45ec-484c-9a49-d70166473aa2';
-    const res = await this.client.get(`/clusters/${cId}/categories`);
+    if (!clusterId) return [];
+    const res = await this.client.get(`/clusters/${clusterId}/categories`);
     return res.data;
   }
 
@@ -623,6 +654,7 @@ export class DusmintApiClient {
       // Fallback seamlessly to Supabase RPC
     }
 
+    if (!this.currentUserId) return [];
     const rpcRes = await this.supabase.post('/rpc/get_customer_orders_json', {
       p_user_id: this.currentUserId,
       p_limit: 20,
@@ -638,9 +670,12 @@ export class DusmintApiClient {
         return res.data;
       }
     } catch {
-      // Fallback seamlessly to Supabase RPC
+      // Fallback seamlessly to Supabase RPC if userId is known
     }
 
+    if (!this.currentUserId) {
+      throw new Error('Unable to load order details');
+    }
     const rpcRes = await this.supabase.post('/rpc/get_order_details_json', {
       p_order_id: orderId,
       p_user_id: this.currentUserId,
@@ -650,24 +685,28 @@ export class DusmintApiClient {
 
   // --- Claims & Trust ---
   async scanSealAndOpenBag(orderId: string, sealQr: string): Promise<{ claimWindowExpiresAt: string }> {
-    try {
-      const rpcRes = await this.supabase.post('/rpc/verify_order_seal', {
-        p_order_id: orderId,
-        p_seal_qr: sealQr,
-        p_user_id: this.currentUserId,
-      });
-      if (rpcRes.data && rpcRes.data.claimWindowExpiresAt) {
-        return { claimWindowExpiresAt: rpcRes.data.claimWindowExpiresAt };
+    if (this.currentUserId) {
+      try {
+        const rpcRes = await this.supabase.post('/rpc/verify_order_seal', {
+          p_order_id: orderId,
+          p_seal_qr: sealQr,
+          p_user_id: this.currentUserId,
+        });
+        if (rpcRes.data && rpcRes.data.claimWindowExpiresAt) {
+          return { claimWindowExpiresAt: rpcRes.data.claimWindowExpiresAt };
+        }
+      } catch {
+        // Fallback seamlessly to Fastify Node.js server
       }
-    } catch {
-      // Fallback seamlessly to Fastify Node.js server
     }
 
     const res = await this.client.post(`/orders/${orderId}/scan-seal`, { sealQr });
     return res.data;
   }
 
-  async submitQualityClaim(payload: QualityClaimPayload): Promise<{ claimId: string; status: string; decision: string }> {
+  async submitQualityClaim(
+    payload: QualityClaimPayload
+  ): Promise<{ claimId: string; status: string; decision: string; refundAmount?: number; message?: string }> {
     const res = await this.client.post('/claims', payload);
     return res.data;
   }

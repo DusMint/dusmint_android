@@ -4,6 +4,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { UserProfile, dusmintApi } from '@dusmint/api-client';
 import { useLocationStore } from './useLocationStore';
 
+/**
+ * Returns true only when the authenticated user has not yet saved a real display name
+ * (i.e. when the Welcome name onboarding screen should be shown).
+ */
+export function needsNameOnboarding(user?: { fullName?: string | null } | null): boolean {
+  const name = (user?.fullName || '').trim().toLowerCase();
+  return !name || name === 'dusmint customer' || name === 'dusmint partner' || name === 'deleted user';
+}
+
 interface AuthState {
   token: string | null;
   user: UserProfile | null;

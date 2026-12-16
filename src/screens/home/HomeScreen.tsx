@@ -468,23 +468,29 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
   const handleBannerPress = (banner: PromoBanner) => {
     if (banner.categoryId === 'vegetables') {
-      const shop = LOCAL_SHOPS.find((s) => s.category === 'vegetables');
+      const shop = shops.find((s) => s.category === 'vegetables');
       if (shop) {
         navigation.navigate('VendorShop', { vendorId: shop.id, shop });
         return;
       }
     } else if (banner.categoryId === 'groceries') {
-      const shop = LOCAL_SHOPS.find((s) => s.category === 'groceries');
+      const shop = shops.find((s) => s.category === 'groceries');
       if (shop) {
         navigation.navigate('VendorShop', { vendorId: shop.id, shop });
         return;
       }
     }
-    // Default fallback to first shop
-    navigation.navigate('VendorShop', {
-      vendorId: LOCAL_SHOPS[0].id,
-      shop: LOCAL_SHOPS[0],
-    });
+    if (shops.length > 0) {
+      navigation.navigate('VendorShop', {
+        vendorId: shops[0].id,
+        shop: shops[0],
+      });
+    } else {
+      navigation.navigate('CategoryShops', {
+        categoryId: banner.categoryId || 'vegetables',
+        title: banner.title || 'Local Stores',
+      });
+    }
   };
 
   // Cold launch / startup offline state: Show Instamart-grade Offline View

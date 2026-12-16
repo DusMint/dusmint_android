@@ -22,7 +22,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 import { AuthSplashTheme, Colors, Typography } from '@dusmint/ui';
 import { dusmintApi } from '@dusmint/api-client';
-import { useAuthStore } from '../../state/useAuthStore';
+import { useAuthStore, needsNameOnboarding } from '../../state/useAuthStore';
 import { LoopingVideoBackground } from '../../components/LoopingVideoBackground';
 import {
   SPLASH_POSTER_SOURCE,
@@ -90,13 +90,7 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
         setLoading(false);
         setAuth(res.token, res.user);
 
-        const isNameEmpty =
-          !res.user?.fullName ||
-          res.user.fullName.trim() === '' ||
-          res.user.fullName.toLowerCase() === 'dusmint customer' ||
-          res.user.fullName.toLowerCase() === 'dusmint partner';
-
-        if (isNameEmpty) {
+        if (needsNameOnboarding(res.user)) {
           navigation.reset({
             index: 0,
             routes: [{ name: 'UserOnboarding' }],

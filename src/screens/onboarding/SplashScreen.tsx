@@ -9,7 +9,8 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
-import { useAuthStore } from '../../state/useAuthStore';
+import { useAuthStore, needsNameOnboarding } from '../../state/useAuthStore';
+import { dusmintApi } from '@dusmint/api-client';
 import { InstamartColors } from '../../ui/theme/instamartTheme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
@@ -39,12 +40,27 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
 
     let hasNavigated = false;
 
-    const navigateToNext = () => {
+    const navigateToNext = async () => {
       if (hasNavigated) return;
       hasNavigated = true;
       const state = useAuthStore.getState();
       if (state.isAuthenticated && state.token) {
-        navigation.replace('MainTabs', { screen: 'HomeTab' });
+        if (!needsNameOnboarding(state.user)) {
+          navigation.replace('MainTabs', { screen: 'HomeTab' });
+          return;
+        }
+        // Double-check latest server profile before showing the Welcome name screen
+        try {
+          const freshProfile = await dusmintApi.getProfile();
+          if (freshProfile && !needsNameOnboarding(freshProfile)) {
+            state.updateUser(freshProfile);
+            navigation.replace('MainTabs', { screen: 'HomeTab' });
+            return;
+          }
+        } catch {
+          // Fall back to local state check
+        }
+        navigation.replace('UserOnboarding');
       } else {
         navigation.replace('Login');
       }

@@ -19,7 +19,7 @@ export interface PlacedOrder {
   itemCount: number;
   totalRupees: number;
   deliveryFeeRupees: number;
-  deliveryOtp: string;
+  deliveryOtp?: string;
   deliveryAddress: string;
   paymentModeTitle: string;
   storeName: string;

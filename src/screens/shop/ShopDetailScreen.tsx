@@ -53,30 +53,48 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     initialSearchQuery,
   } = route.params;
 
-  // 1. Resolve Shop Details
+  // 1. Resolve Shop Details (hydrate from backend when initialShop is omitted)
+  const [resolvedRemoteShop, setResolvedRemoteShop] = useState<VendorShop | null>(null);
+
+  useEffect(() => {
+    if (initialShop) return;
+    let active = true;
+    dusmintApi
+      .getAllVendors()
+      .then((vendors) => {
+        if (!active || !Array.isArray(vendors)) return;
+        const matched = vendors.find((v) => v.id === vendorId);
+        if (matched) setResolvedRemoteShop(matched);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [initialShop, vendorId]);
+
   const shop: VendorShop = useMemo(() => {
     if (initialShop) return initialShop;
+    if (resolvedRemoteShop) return resolvedRemoteShop;
     const found = LOCAL_SHOPS.find((s) => s.id === vendorId);
     if (found) return found;
     return {
       id: vendorId,
-      clusterId: 'cluster-indore-1',
-      shopName: 'Local Dukandar Partner',
-      ownerName: 'Store Owner',
-      ownerPhone: '+91 98260 12345',
+      clusterId: '',
+      shopName: 'Local Store',
+      ownerName: 'Store Partner',
+      ownerPhone: '',
       category: 'groceries',
-      addressText: 'Main Market, Burhanpur',
-      areaName: 'Main Market',
+      addressText: 'Delivering in your area',
+      areaName: 'Nearby',
       score: 4.8,
       isOpen: true,
       bannerPhotoUrl: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=800',
-      totalDeliveredOrders: 210,
+      totalDeliveredOrders: 0,
       deliveryTimeMins: 15,
       distanceKm: 0.8,
-      offersText: '20% OFF UP TO ₹50',
-      tags: ['Local Partner', 'FSSAI Verified'],
+      tags: ['Verified Partner'],
     };
-  }, [vendorId, initialShop]);
+  }, [vendorId, initialShop, resolvedRemoteShop]);
 
   const user = useAuthStore((s) => s.user);
   const {

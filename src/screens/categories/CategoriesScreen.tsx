@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,16 +7,21 @@ import {
   StatusBar,
   NativeSyntheticEvent,
   NativeScrollEvent,
+  RefreshControl,
+  ActivityIndicator,
 } from 'react-native';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MainTabParamList, RootStackParamList } from '../../navigation/types';
 import { useCartStore } from '../../state/useCartStore';
+import { useLocationStore } from '../../state/useLocationStore';
 import { CartStickyBar } from '../../ui/components/CartStickyBar';
 import { FreeDeliveryStrip } from '../home/widgets/FreeDeliveryStrip';
 import { InstamartColors } from '../../ui/theme/instamartTheme';
 import { AppTypography } from '../../ui/theme/appTypography';
+import { dusmintApi, VendorShop } from '@dusmint/api-client';
+import { ENABLE_LIVE_MEDICINE_ORDERS, isMedicineOnlyShop } from '../../config/features';
 
 // Categories Widgets & Data
 import { CategoriesAppBar } from './widgets/CategoriesAppBar';
@@ -28,20 +33,69 @@ import {
   StoreCategoryItem,
   StoreArchItem,
 } from './data/categoriesData';
-import { LOCAL_SHOPS } from '../home/data/homeData';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, any>,
   NativeStackScreenProps<RootStackParamList>
 >;
 
+function haversineDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 export const CategoriesScreen: React.FC<Props> = ({ navigation }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | null>('vegetables');
+  const [liveShops, setLiveShops] = useState<VendorShop[]>([]);
+  const [isLoadingShops, setIsLoadingShops] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const userLatitude = useLocationStore((s) => s.userLatitude);
+  const userLongitude = useLocationStore((s) => s.userLongitude);
 
   // Cart Store State
   const totalItemsCount = useCartStore((s) => s.getTotalItemsCount());
   const totalPaise = useCartStore((s) => s.getTotalPaise());
+
+  const loadLiveShops = useCallback(async () => {
+    try {
+      const vendors = await dusmintApi.getAllVendors();
+      const filtered = (Array.isArray(vendors) ? vendors : []).filter(
+        (s) => ENABLE_LIVE_MEDICINE_ORDERS || !isMedicineOnlyShop(s)
+      );
+      const withDistance = filtered.map((s) => {
+        if (
+          typeof userLatitude === 'number' &&
+          typeof userLongitude === 'number' &&
+          typeof s.lat === 'number' &&
+          typeof s.lng === 'number'
+        ) {
+          return {
+            ...s,
+            distanceKm: Math.round(haversineDistanceKm(userLatitude, userLongitude, s.lat, s.lng) * 10) / 10,
+          };
+        }
+        return s;
+      });
+      setLiveShops(withDistance);
+    } catch {
+      // Retain existing shops if network fails
+    } finally {
+      setIsLoadingShops(false);
+      setRefreshing(false);
+    }
+  }, [userLatitude, userLongitude]);
+
+  useEffect(() => {
+    loadLiveShops();
+  }, [loadLiveShops]);
 
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetY = event.nativeEvent.contentOffset.y;
@@ -49,15 +103,23 @@ export const CategoriesScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleStorePress = (store: StoreArchItem) => {
-    const foundShop = LOCAL_SHOPS.find(
+    const foundShop = liveShops.find(
       (s) =>
         s.id === store.id ||
-        s.shopName.toLowerCase().includes(store.name.toLowerCase())
+        s.shopName.toLowerCase().includes(store.name.toLowerCase()) ||
+        s.category?.toLowerCase() === store.slug?.toLowerCase()
     );
-    navigation.navigate('VendorShop', {
-      vendorId: foundShop?.id || store.id,
-      shop: foundShop,
-    });
+    if (foundShop) {
+      navigation.navigate('VendorShop', {
+        vendorId: foundShop.id,
+        shop: foundShop,
+      });
+    } else {
+      navigation.navigate('CategoryShops', {
+        categoryId: store.slug || 'vegetables',
+        title: store.name,
+      });
+    }
   };
 
   const handleCategoryPress = (category: StoreCategoryItem) => {
@@ -81,6 +143,15 @@ export const CategoriesScreen: React.FC<Props> = ({ navigation }) => {
         bounces={true}
         onScroll={handleScroll}
         scrollEventThrottle={16}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              loadLiveShops();
+            }}
+          />
+        }
         contentContainerStyle={styles.scrollContent}
       >
         {/* Shop by Store Row */}
@@ -92,9 +163,15 @@ export const CategoriesScreen: React.FC<Props> = ({ navigation }) => {
           <Text style={styles.sectionTitle}>Explore by Shop Category</Text>
         </View>
 
+        {isLoadingShops && liveShops.length === 0 ? (
+          <View style={{ paddingVertical: 32, alignItems: 'center' }}>
+            <ActivityIndicator size="small" color={InstamartColors.accentBlue} />
+          </View>
+        ) : null}
+
         {/* Category Cards with INLINE Expanded Stores right underneath */}
         {STORE_CATEGORIES.map((cat) => {
-          const matchingForCat = LOCAL_SHOPS.filter(
+          const matchingForCat = liveShops.filter(
             (s) => s.category === cat.slug || (s.categories && s.categories.includes(cat.slug))
           );
           const isSelected = selectedCategorySlug === cat.slug;

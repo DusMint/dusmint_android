@@ -10,10 +10,15 @@ import { OrdersListScreen } from '../screens/orders/OrdersListScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { InstamartColors } from '../ui/theme/instamartTheme';
 import { ZomatoBottomBar } from '../ui/components/ZomatoBottomBar';
+import { useOrderStore } from '../state/useOrderStore';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export const MainTabNavigator: React.FC = () => {
+  const hasActiveOrder = useOrderStore((s) =>
+    s.orders.some((o) => o.status !== 'delivered' && o.status !== 'cancelled')
+  );
+
   return (
     <Tab.Navigator
       initialRouteName="HomeTab"
@@ -78,7 +83,7 @@ export const MainTabNavigator: React.FC = () => {
                 size={22}
                 color={focused ? InstamartColors.accentBlue : InstamartColors.inkMuted}
               />
-              <View style={styles.activeOrderDot} />
+              {hasActiveOrder && <View style={styles.activeOrderDot} />}
             </View>
           ),
         }}

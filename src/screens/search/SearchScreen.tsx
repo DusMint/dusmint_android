@@ -150,7 +150,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
       </View>
     );
   };
-  const [liveProducts, setLiveProducts] = useState<ProductItem[]>(DUMMY_PRODUCTS);
+  const [liveProducts, setLiveProducts] = useState<ProductItem[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -182,7 +182,8 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
                   ? 'fresh'
                   : 'groceries';
 
-            const resolvedShop = resolveProductVendor({
+            const liveVendorMatch = liveVendors.find((v) => v.id === i.vendorId);
+            const fallbackShop = resolveProductVendor({
               vendorId: i.vendorId,
               category,
             });
@@ -203,7 +204,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
               imageUrl: photoUrl,
               inStock: inStock,
               category,
-              vendorId: resolvedShop.id,
+              vendorId: i.vendorId || liveVendorMatch?.id || fallbackShop.id,
             };
           });
           setLiveProducts(mapped);

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { dusmintApi } from '@dusmint/api-client';
 
 const AREA_REQUESTS_STORAGE_KEY = '@dusmint_service_area_requests_v1';
 const ANONYMOUS_DEVICE_ID_KEY = '@dusmint_anon_device_id_v1';
@@ -100,9 +101,19 @@ export async function submitServiceAreaRequest(params: {
     createdAt: new Date().toISOString(),
   };
 
-  // TODO: Send POST /api/v1/service-area-requests (table: service_area_requests) once backend route is enabled:
-  // await dusmintApi.post('/service-area-requests', payload);
-  await new Promise((r) => setTimeout(r, 350));
+  try {
+    await dusmintApi.submitServiceAreaRequest({
+      userId: effectiveUserId,
+      category: payload.category,
+      latitude: payload.latitude,
+      longitude: payload.longitude,
+      address: payload.address,
+      pincode: payload.pincode,
+      areaName: payload.areaName,
+    });
+  } catch {
+    // Still cache locally so duplicate requests aren't spammed while offline
+  }
 
   const areaKey = normalizeAreaKey(params.category, params.pincode, params.areaName);
   const fullKey = `${effectiveUserId}::${areaKey}`;

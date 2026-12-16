@@ -653,7 +653,7 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
               <>
                 <FeedDealsCarousel
                   onExploreMore={() =>
-                    navigation.navigate('MainTabs', { screen: 'BrowseTab' })
+                    navigation.navigate('MainTabs', { screen: 'CategoriesTab' })
                   }
                   onProductPress={(prod) =>
                     navigation.navigate('ProductDetail', { productId: prod.id })
