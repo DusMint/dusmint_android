@@ -281,10 +281,10 @@ export interface SearchItemsWithAlternativesResponse {
 
 export interface QualityClaimPayload {
   orderId: string;
-  orderItemId: string;
+  orderItemId?: string;
   claimType: 'underweight' | 'damaged_or_rotten' | 'missing_item' | 'incorrect_item';
   scannedSealQr?: string;
   claimedWeightGrams?: number;
-  proofPhotoUrl: string;
+  proofPhotoUrl?: string;
   customerRemarks?: string;
 }

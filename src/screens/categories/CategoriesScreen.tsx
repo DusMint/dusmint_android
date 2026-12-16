@@ -106,8 +106,7 @@ export const CategoriesScreen: React.FC<Props> = ({ navigation }) => {
     const foundShop = liveShops.find(
       (s) =>
         s.id === store.id ||
-        s.shopName.toLowerCase().includes(store.name.toLowerCase()) ||
-        s.category?.toLowerCase() === store.slug?.toLowerCase()
+        s.shopName.toLowerCase().includes(store.name.toLowerCase())
     );
     if (foundShop) {
       navigation.navigate('VendorShop', {
@@ -116,7 +115,6 @@ export const CategoriesScreen: React.FC<Props> = ({ navigation }) => {
       });
     } else {
       navigation.navigate('CategoryShops', {
-        categoryId: store.slug || 'vegetables',
         title: store.name,
       });
     }

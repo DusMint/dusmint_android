@@ -68,27 +68,7 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
       }
       if (backendOrders && backendOrders.length > 0) {
         backendOrders.forEach((bo: any) => {
-          const items: any[] =
-            bo.items && bo.items.length > 0
-              ? bo.items
-              : [
-                  {
-                    id: 'it-1',
-                    name: 'Fresh Desi Tomato (Tamatar)',
-                    price: 35,
-                    quantity: 1,
-                    quantityLabel: '1 kg',
-                    imageUrl: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=200',
-                  },
-                  {
-                    id: 'it-2',
-                    name: 'Aashirvaad Shudh Chakki Atta',
-                    price: 245,
-                    quantity: 1,
-                    quantityLabel: '5 kg',
-                    imageUrl: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=200',
-                  },
-                ];
+          const items: any[] = Array.isArray(bo.items) ? bo.items : [];
 
           const mapped: PlacedOrder = {
             id: bo.id,
@@ -98,13 +78,13 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
             createdAt: bo.createdAt || new Date().toISOString(),
             items,
             itemCount: bo.itemCount || items.reduce((acc, i) => acc + (i.quantity || 1), 0),
-            totalRupees: Math.round((bo.totalPaise || 28500) / 100),
+            totalRupees: Math.round((bo.totalPaise ?? 0) / 100),
             deliveryFeeRupees: Math.round((bo.deliveryFeePaise || 0) / 100),
-            deliveryOtp: bo.deliveryOtp || '7823',
+            deliveryOtp: bo.deliveryOtp || undefined,
             deliveryAddress: bo.deliveryAddress || 'Saved Delivery Address',
             paymentModeTitle: bo.paymentMode || 'Online UPI',
             storeName: bo.vendorParts?.[0]?.vendorName || 'DusMint Store',
-            vendorId: bo.vendorParts?.[0]?.vendorId || 's1',
+            vendorId: bo.vendorParts?.[0]?.vendorId || '',
           };
 
           useOrderStore.getState().addOrder(mapped);
@@ -432,10 +412,12 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
                       </View>
                     </TouchableOpacity>
 
-                    <View style={styles.topRightOtpBadge}>
-                      <Text style={styles.topRightOtpLabel}>OTP </Text>
-                      <Text style={styles.topRightOtpDigits}>{order.deliveryOtp || '4291'}</Text>
-                    </View>
+                    {order.deliveryOtp ? (
+                      <View style={styles.topRightOtpBadge}>
+                        <Text style={styles.topRightOtpLabel}>OTP </Text>
+                        <Text style={styles.topRightOtpDigits}>{order.deliveryOtp}</Text>
+                      </View>
+                    ) : null}
                   </View>
 
                   {/* Product Images (Left) + Total Items & Amount (Right) */}

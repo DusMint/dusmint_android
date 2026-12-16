@@ -40,7 +40,7 @@ export const OrderCelebrationModal: React.FC<OrderCelebrationModalProps> = ({
   visible,
   orderCode = 'DM-84920',
   totalRupees = 72,
-  deliveryAddress = 'Flat 402, Royal Palms, Vijay Nagar',
+  deliveryAddress = 'Delivery Address',
   onComplete,
 }) => {
   const scaleAnim = useRef(new Animated.Value(0)).current;

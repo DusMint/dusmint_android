@@ -208,19 +208,12 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
     }
   }, [fetchOrder, isDelivered, isCancelled]);
 
-  // 15-second buffered km reduction when rider has the order (and live GPS delta isn't already shrinking faster)
+  // Sync distance directly from live backend rider coordinates when available
   useEffect(() => {
-    if (!isRiderPickedUp || isDelivered || isCancelled) return;
-    const distTimer = setInterval(() => {
-      setBufferedDistanceKm((prev) => {
-        if (typeof order?.rider?.distanceKm === 'number') {
-          return Math.max(0.1, Number(order.rider.distanceKm.toFixed(1)));
-        }
-        return prev > 0.2 ? Number((prev - 0.3).toFixed(1)) : 0.1;
-      });
-    }, POLL_BUFFER_MS);
-    return () => clearInterval(distTimer);
-  }, [isRiderPickedUp, isDelivered, isCancelled, order?.rider?.distanceKm]);
+    if (typeof order?.rider?.distanceKm === 'number') {
+      setBufferedDistanceKm(Math.max(0.1, Number(order.rider.distanceKm.toFixed(1))));
+    }
+  }, [order?.rider?.distanceKm]);
 
   // Progress ratio for the scooter progress bar (0.15 when picked up -> 1.0 when delivered)
   const initialDist = Math.max(order?.distanceKm || 2.5, 0.5);
@@ -278,7 +271,7 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
       [
         {
           text: 'Call Helpline',
-          onPress: () => Linking.openURL('tel:18002006263').catch(() => {}),
+          onPress: () => Linking.openURL('tel:180020062634').catch(() => {}),
         },
         { text: 'Close', style: 'cancel' },
       ]
@@ -290,7 +283,7 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
     displayItems.forEach((item) => {
       useCartStore.getState().addItem({
         id: item.id,
-        vendorId: resolvedVendorId || 's1',
+        vendorId: resolvedVendorId || '',
         vendorName: cleanVendorName,
         categoryId: 'cat-reorder',
         nameEn: item.name,
@@ -328,14 +321,17 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
   };
 
   const handleStorePress = () => {
+    if (resolvedVendorId) {
+      navigation.navigate('VendorShop', { vendorId: resolvedVendorId });
+      return;
+    }
     const cleanName = (resolvedStoreName || '').split(',')[0].toLowerCase().trim();
-    const shop =
-      LOCAL_SHOPS.find(
-        (s) =>
-          (resolvedVendorId && s.id === resolvedVendorId) ||
-          s.shopName.toLowerCase().trim() === cleanName
-      ) || LOCAL_SHOPS[0];
-    navigation.navigate('VendorShop', { vendorId: shop.id, shop });
+    const shop = LOCAL_SHOPS.find(
+      (s) => s.shopName.toLowerCase().trim() === cleanName
+    );
+    if (shop) {
+      navigation.navigate('VendorShop', { vendorId: shop.id, shop });
+    }
   };
 
   const receiptOrder: PlacedOrder = matchedStoreOrder || {
@@ -357,7 +353,7 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
     itemCount: displayItems.reduce((acc, i) => acc + (i.quantity || 1), 0),
     totalRupees,
     deliveryFeeRupees: Math.round((order?.deliveryFeePaise || 0) / 100),
-    deliveryOtp: order?.deliveryOtp || '4291',
+    deliveryOtp: order?.deliveryOtp || undefined,
     deliveryAddress,
     paymentModeTitle,
   };
@@ -613,12 +609,12 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
           </View>
         </View>
 
-        {/* Doorstep OTP Strip (only when not delivered/cancelled) */}
-        {!isDelivered && !isCancelled ? (
+        {/* Doorstep OTP Strip (only when not delivered/cancelled and real OTP exists) */}
+        {!isDelivered && !isCancelled && (order?.deliveryOtp || matchedStoreOrder?.deliveryOtp) ? (
           <View style={styles.otpCard}>
             <Text style={styles.otpTitle}>Doorstep Delivery OTP</Text>
             <View style={styles.otpBadge}>
-              <Text style={styles.otpDigits}>{order?.deliveryOtp || matchedStoreOrder?.deliveryOtp || '4291'}</Text>
+              <Text style={styles.otpDigits}>{order?.deliveryOtp || matchedStoreOrder?.deliveryOtp}</Text>
             </View>
           </View>
         ) : null}
@@ -627,7 +623,7 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
         <View style={styles.actionsCard}>
           <TouchableOpacity
             style={styles.secondaryActionBtn}
-            onPress={() => {}}
+            onPress={() => setReceiptModalVisible(true)}
             activeOpacity={0.8}
           >
             <Ionicons name="download-outline" size={16} color="#0F172A" />

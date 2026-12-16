@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Image,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -28,38 +28,60 @@ const claimOptions: { type: ClaimType; label: string; iconName: string; iconLibr
 
 export const ReportClaimScreen: React.FC<Props> = ({ route, navigation }) => {
   const insets = useSafeAreaInsets();
-  const { orderId } = route.params;
+  const { orderId, orderItemId: initialOrderItemId } = route.params;
   const [selectedType, setSelectedType] = useState<ClaimType>('underweight');
+  const [selectedItemId, setSelectedItemId] = useState<string | undefined>(initialOrderItemId);
+  const [orderItems, setOrderItems] = useState<Array<{ id: string; name: string; price?: number }>>([]);
+  const [loadingOrder, setLoadingOrder] = useState(true);
   const [claimedWeight, setClaimedWeight] = useState('');
   const [remarks, setRemarks] = useState('');
-  const [photoAttached, setPhotoAttached] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    dusmintApi
+      .getOrderDetail(orderId)
+      .then((detail) => {
+        if (!active || !detail) return;
+        const list = Array.isArray((detail as any).items) ? (detail as any).items : [];
+        setOrderItems(list);
+        if (!selectedItemId && list.length > 0) {
+          setSelectedItemId(list[0].id);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingOrder(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [orderId, selectedItemId]);
 
   const handleSubmitClaim = async () => {
     setSubmitting(true);
     try {
-      await dusmintApi.submitQualityClaim({
+      const res = await dusmintApi.submitQualityClaim({
         orderId,
-        orderItemId: 'item-101',
+        orderItemId: selectedItemId,
         claimType: selectedType,
         claimedWeightGrams: claimedWeight ? parseInt(claimedWeight, 10) : undefined,
-        proofPhotoUrl: 'https://images.unsplash.com/photo-example-scale.jpg',
-        customerRemarks: remarks,
+        customerRemarks: remarks.trim() || undefined,
       });
 
       setSubmitting(false);
       Alert.alert(
-        'Claim Approved Instantly!',
-        'Because your order is within the 30-minute claim window and verified by our automated trust engine, a full refund of ₹32.00 has been credited to your original payment method.',
-        [{ text: 'OK', onPress: () => navigation.navigate('MainTabs', { screen: 'HomeTab' }) }]
-      );
-    } catch {
-      setSubmitting(false);
-      Alert.alert(
         'Claim Submitted',
-        'Your claim has been submitted to cluster operations for immediate review. Refund will be processed within 15 minutes.',
+        res?.message ||
+          'Your quality claim has been recorded and sent to DusMint Support for review.',
         [{ text: 'OK', onPress: () => navigation.navigate('MainTabs', { screen: 'HomeTab' }) }]
       );
+    } catch (err: any) {
+      setSubmitting(false);
+      const errMsg =
+        err?.response?.data?.message ||
+        'Unable to submit your claim right now. Please check your connection or contact Support.';
+      Alert.alert('Could Not Submit Claim', errMsg);
     }
   };
 
@@ -67,11 +89,7 @@ export const ReportClaimScreen: React.FC<Props> = ({ route, navigation }) => {
     <View style={[styles.container, { paddingTop: insets.top > 0 ? insets.top + 8 : 16 }]}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Image
-            source={require('../../../assets/img/btn_back.png')}
-            style={styles.backIcon}
-            resizeMode="contain"
-          />
+          <Ionicons name="arrow-back" size={22} color={Colors.textPrimary} />
         </TouchableOpacity>
         <View>
           <Text style={styles.headerTitle}>Report a Problem</Text>
@@ -80,16 +98,48 @@ export const ReportClaimScreen: React.FC<Props> = ({ route, navigation }) => {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll}>
-        {/* Timer Alert */}
+        {/* Claim Window Info Banner */}
         <View style={styles.timerBanner}>
           <Ionicons name="time-outline" size={22} color="#D97706" style={{ marginRight: 10 }} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.timerTitle}>Active 30-Minute Claim Window</Text>
+            <Text style={styles.timerTitle}>30-Minute Quality & Weight Protection</Text>
             <Text style={styles.timerSub}>
-              Bag was opened 8 minutes ago. Small claims under ₹100 are approved automatically.
+              Select the affected item and describe the issue. Eligible refunds are tracked under Profile → Refunds.
             </Text>
           </View>
         </View>
+
+        {/* Item Selection from Real Order */}
+        {loadingOrder ? (
+          <View style={styles.card}>
+            <ActivityIndicator size="small" color={Colors.primary} />
+          </View>
+        ) : orderItems.length > 0 ? (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Which item had an issue?</Text>
+            {orderItems.map((it) => {
+              const isPicked = selectedItemId === it.id;
+              return (
+                <TouchableOpacity
+                  key={it.id}
+                  activeOpacity={0.8}
+                  onPress={() => setSelectedItemId(it.id)}
+                  style={[styles.optionRow, isPicked ? styles.optionSelected : null]}
+                >
+                  <Text style={[styles.optionLabel, isPicked ? styles.optionTextActive : null]}>
+                    {it.name}
+                    {typeof it.price === 'number' ? ` (₹${it.price})` : ''}
+                  </Text>
+                  <Ionicons
+                    name={isPicked ? 'radio-button-on' : 'radio-button-off'}
+                    size={18}
+                    color={isPicked ? Colors.primary : '#94A3B8'}
+                  />
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        ) : null}
 
         {/* Claim Type Selection */}
         <View style={styles.card}>
@@ -154,33 +204,6 @@ export const ReportClaimScreen: React.FC<Props> = ({ route, navigation }) => {
           </View>
         ) : null}
 
-        {/* Photo Proof Upload */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Upload Photo Proof</Text>
-          <Text style={styles.photoDesc}>
-            Take a clear photo of the item on your kitchen scale or the defective produce.
-          </Text>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => setPhotoAttached(!photoAttached)}
-            style={[
-              styles.uploadBox,
-              photoAttached ? styles.uploadBoxDone : null,
-            ]}
-          >
-            <Ionicons
-              name={photoAttached ? "checkmark-circle" : "camera-outline"}
-              size={32}
-              color={photoAttached ? "#047857" : "#4B5563"}
-              style={{ marginBottom: 6 }}
-            />
-            <Text style={styles.uploadText}>
-              {photoAttached ? 'Photo Attached (scale_proof.jpg)' : 'Tap to Take Photo with Camera'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
         {/* Remarks */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Additional Notes (Optional)</Text>
@@ -195,7 +218,7 @@ export const ReportClaimScreen: React.FC<Props> = ({ route, navigation }) => {
       {/* Submit Button */}
       <View style={styles.bottomBar}>
         <RoundButton
-          title="Submit Claim for Instant Refund"
+          title="Submit Quality Claim"
           onPress={handleSubmitClaim}
           loading={submitting}
         />

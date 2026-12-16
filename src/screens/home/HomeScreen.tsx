@@ -488,7 +488,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     } else {
       navigation.navigate('CategoryShops', {
         categoryId: banner.categoryId || 'vegetables',
-        title: banner.title || 'Local Stores',
+        title: banner.categoryTitle || banner.headline || 'Local Stores',
       });
     }
   };

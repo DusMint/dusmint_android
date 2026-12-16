@@ -36,7 +36,7 @@ export const DusMintOneBanner: React.FC<Props> = ({ onPress }) => {
             resizeMode="contain"
           />
           <View style={styles.joinBadge}>
-            <Text style={styles.joinBadgeText}>JOIN NOW</Text>
+            <Text style={styles.joinBadgeText}>COMING SOON</Text>
           </View>
         </View>
         <Ionicons name="chevron-down" size={18} color="#94A3B8" />

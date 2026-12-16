@@ -27,8 +27,8 @@ export const DetailBottomBar: React.FC<Props> = ({
   variant,
   productName,
   productImage,
-  vendorId = 's1',
-  vendorName = 'Sharma Kirana Store',
+  vendorId = '',
+  vendorName = 'Local Store',
   onViewCart,
 }) => {
   const insets = useSafeAreaInsets();

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -7,8 +7,6 @@ import {
   TouchableOpacity,
   StatusBar,
   Platform,
-  Alert,
-  Switch,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,9 +20,7 @@ export const PaymentModesScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const statusBarHeight = Platform.OS === 'android' ? StatusBar.currentHeight || 24 : insets.top;
   const user = useAuthStore((s) => s.user);
-
-  const phone = user?.phone ? user.phone.replace(/[^0-9]/g, '').slice(-10) : '9801093988';
-  const [codEnabled, setCodEnabled] = useState(true);
+  const phone = user?.phone ? user.phone.replace(/[^0-9]/g, '').slice(-10) : '';
 
   return (
     <View style={styles.container}>
@@ -49,9 +45,9 @@ export const PaymentModesScreen: React.FC<Props> = ({ navigation }) => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* UPI & Wallets */}
+        {/* Supported Online Checkout Modes */}
         <View style={styles.section}>
-          <Text style={styles.caption}>SAVED UPI & APPS</Text>
+          <Text style={styles.caption}>ONLINE CHECKOUT</Text>
           <View style={styles.card}>
             <View style={styles.paymentRow}>
               <View style={styles.upiIconBadge}>
@@ -59,67 +55,17 @@ export const PaymentModesScreen: React.FC<Props> = ({ navigation }) => {
               </View>
               <View style={styles.paymentInfo}>
                 <View style={styles.titleRow}>
-                  <Text style={styles.paymentName}>Google Pay</Text>
+                  <Text style={styles.paymentName}>UPI Apps via Razorpay</Text>
                   <View style={styles.verifiedBadge}>
-                    <Text style={styles.verifiedText}>PRIMARY</Text>
+                    <Text style={styles.verifiedText}>ACTIVE</Text>
                   </View>
                 </View>
-                <Text style={styles.paymentSub}>{phone}@okaxis</Text>
+                <Text style={styles.paymentSub}>
+                  {phone ? `Linked checkout number +91 ${phone}` : 'GPay, PhonePe, Paytm, BHIM UPI'}
+                </Text>
               </View>
               <Ionicons name="checkmark-circle" size={20} color="#047A36" />
             </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.paymentRow}>
-              <View style={styles.upiIconBadge}>
-                <Ionicons name="phone-portrait-outline" size={18} color="#0F172A" />
-              </View>
-              <View style={styles.paymentInfo}>
-                <Text style={styles.paymentName}>PhonePe UPI</Text>
-                <Text style={styles.paymentSub}>{phone}@ybl</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-            </View>
-
-            <View style={styles.divider} />
-
-            <TouchableOpacity
-              style={styles.addRow}
-              activeOpacity={0.7}
-              onPress={() => Alert.alert('Add UPI ID', 'Enter your VPA (Virtual Payment Address) to link a new UPI ID.')}
-            >
-              <Ionicons name="add-circle-outline" size={20} color="#047A36" />
-              <Text style={styles.addText}>Add New UPI ID</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Cards */}
-        <View style={styles.section}>
-          <Text style={styles.caption}>SAVED CARDS</Text>
-          <View style={styles.card}>
-            <View style={styles.paymentRow}>
-              <View style={styles.cardIconBadge}>
-                <Ionicons name="card-outline" size={18} color="#0F172A" />
-              </View>
-              <View style={styles.paymentInfo}>
-                <Text style={styles.paymentName}>HDFC Bank Debit Card</Text>
-                <Text style={styles.paymentSub}>•••• •••• •••• 4102  •  Exp 08/28</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-            </View>
-
-            <View style={styles.divider} />
-
-            <TouchableOpacity
-              style={styles.addRow}
-              activeOpacity={0.7}
-              onPress={() => Alert.alert('Add Card', 'Save your Credit or Debit card securely for fast 1-click checkout.')}
-            >
-              <Ionicons name="add-circle-outline" size={20} color="#047A36" />
-              <Text style={styles.addText}>Add Credit or Debit Card</Text>
-            </TouchableOpacity>
           </View>
         </View>
 
@@ -132,15 +78,15 @@ export const PaymentModesScreen: React.FC<Props> = ({ navigation }) => {
                 <Ionicons name="cash-outline" size={18} color="#047A36" />
               </View>
               <View style={styles.paymentInfo}>
-                <Text style={styles.paymentName}>Cash on Delivery (COD)</Text>
-                <Text style={styles.paymentSub}>Pay with cash or scan QR when your delivery arrives</Text>
+                <View style={styles.titleRow}>
+                  <Text style={styles.paymentName}>Cash / UPI on Delivery</Text>
+                  <View style={styles.verifiedBadge}>
+                    <Text style={styles.verifiedText}>ACTIVE</Text>
+                  </View>
+                </View>
+                <Text style={styles.paymentSub}>Pay with cash or scan QR when your order arrives</Text>
               </View>
-              <Switch
-                value={codEnabled}
-                onValueChange={setCodEnabled}
-                trackColor={{ false: '#E2E8F0', true: '#BBF7D0' }}
-                thumbColor={codEnabled ? '#047A36' : '#94A3B8'}
-              />
+              <Ionicons name="checkmark-circle" size={20} color="#047A36" />
             </View>
           </View>
         </View>

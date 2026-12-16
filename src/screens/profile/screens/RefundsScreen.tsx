@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,10 +7,22 @@ import {
   TouchableOpacity,
   StatusBar,
   Platform,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useOrderStore } from '../../../state/useOrderStore';
+import { dusmintApi } from '@dusmint/api-client';
+
+interface RefundRecord {
+  id: string;
+  orderId: string;
+  orderCode: string;
+  amountRupees: number;
+  reason: string;
+  status: string;
+  createdAt: string;
+}
 
 interface Props {
   navigation: any;
@@ -19,12 +31,27 @@ interface Props {
 export const RefundsScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const statusBarHeight = Platform.OS === 'android' ? StatusBar.currentHeight || 24 : insets.top;
-  const storeOrders = useOrderStore((s) => s.orders);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [totalRefundedRupees, setTotalRefundedRupees] = useState(0);
+  const [refunds, setRefunds] = useState<RefundRecord[]>([]);
 
-  // Filter refunded or cancelled orders
-  const refundedOrders = storeOrders.filter(
-    (o) => o.status === 'cancelled'
-  );
+  const loadRefunds = useCallback(async () => {
+    try {
+      const res = await dusmintApi.getUserRefunds();
+      setTotalRefundedRupees(Number(res?.totalProcessedRupees || 0));
+      setRefunds(Array.isArray(res?.refunds) ? res.refunds : []);
+    } catch {
+      setRefunds([]);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadRefunds();
+  }, [loadRefunds]);
 
   return (
     <View style={styles.container}>
@@ -48,6 +75,15 @@ export const RefundsScreen: React.FC<Props> = ({ navigation }) => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              loadRefunds();
+            }}
+          />
+        }
       >
         {/* Refund Policy Summary Card */}
         <View style={styles.section}>
@@ -56,7 +92,7 @@ export const RefundsScreen: React.FC<Props> = ({ navigation }) => {
             <View style={styles.summaryTop}>
               <View>
                 <Text style={styles.summaryLabel}>Total Refunded</Text>
-                <Text style={styles.summaryAmount}>₹0.00</Text>
+                <Text style={styles.summaryAmount}>₹{totalRefundedRupees.toFixed(2)}</Text>
               </View>
               <View style={styles.speedBadge}>
                 <Ionicons name="flash" size={13} color="#047A36" style={{ marginRight: 4 }} />
@@ -67,7 +103,7 @@ export const RefundsScreen: React.FC<Props> = ({ navigation }) => {
             <View style={styles.policyRow}>
               <Ionicons name="shield-checkmark-outline" size={18} color="#047A36" style={{ marginRight: 8 }} />
               <Text style={styles.policyText}>
-                All quality claims and cancellations are credited to your original payment source within 15-30 minutes.
+                All eligible quality claims and prepaid order cancellations are credited back to your original payment source.
               </Text>
             </View>
           </View>
@@ -76,31 +112,56 @@ export const RefundsScreen: React.FC<Props> = ({ navigation }) => {
         {/* Refund List or Clean Empty Card */}
         <View style={styles.section}>
           <Text style={styles.caption}>REFUND HISTORY</Text>
-          {refundedOrders.length > 0 ? (
+          {loading ? (
+            <View style={styles.emptyCard}>
+              <ActivityIndicator size="small" color="#047A36" />
+            </View>
+          ) : refunds.length > 0 ? (
             <View style={styles.card}>
-              {refundedOrders.map((order, idx) => (
-                <View key={order.id}>
-                  <View style={styles.refundRow}>
-                    <View style={styles.refundInfo}>
-                      <Text style={styles.orderCode}>Order #{order.orderCode}</Text>
-                      <Text style={styles.refundDate}>
-                        {new Date(order.createdAt).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </Text>
-                    </View>
-                    <View style={{ alignItems: 'flex-end' }}>
-                      <Text style={styles.refundAmount}>+₹{order.totalRupees}</Text>
-                      <View style={styles.processedBadge}>
-                        <Text style={styles.processedText}>Processed to Bank</Text>
+              {refunds.map((item, idx) => {
+                const isProcessed = item.status === 'processed' || item.status === 'refunded';
+                const statusLabel = isProcessed
+                  ? 'Processed to Bank'
+                  : item.status === 'failed'
+                  ? 'Action Needed'
+                  : 'Under Review / Processing';
+                return (
+                  <View key={item.id}>
+                    <View style={styles.refundRow}>
+                      <View style={styles.refundInfo}>
+                        <Text style={styles.orderCode}>Order #{item.orderCode}</Text>
+                        <Text style={styles.refundDate}>
+                          {item.reason} •{' '}
+                          {new Date(item.createdAt).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </Text>
+                      </View>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text style={styles.refundAmount}>₹{Number(item.amountRupees || 0).toFixed(2)}</Text>
+                        <View
+                          style={[
+                            styles.processedBadge,
+                            !isProcessed && { backgroundColor: '#FEF3C7' },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.processedText,
+                              !isProcessed && { color: '#B45309' },
+                            ]}
+                          >
+                            {statusLabel}
+                          </Text>
+                        </View>
                       </View>
                     </View>
+                    {idx < refunds.length - 1 && <View style={styles.divider} />}
                   </View>
-                  {idx < refundedOrders.length - 1 && <View style={styles.divider} />}
-                </View>
-              ))}
+                );
+              })}
             </View>
           ) : (
             <View style={styles.emptyCard}>

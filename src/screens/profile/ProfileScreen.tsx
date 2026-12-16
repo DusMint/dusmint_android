@@ -98,18 +98,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
       const backendOrders = await dusmintApi.getOrders();
       if (backendOrders && backendOrders.length > 0) {
         backendOrders.forEach((bo: any) => {
-          const items: any[] =
-            bo.items && bo.items.length > 0
-              ? bo.items
-              : [
-                  {
-                    id: 'it-1',
-                    name: 'Fresh Desi Tomato (Tamatar)',
-                    price: 35,
-                    quantity: 1,
-                    quantityLabel: '1 kg',
-                  },
-                ];
+          const items: any[] = Array.isArray(bo.items) ? bo.items : [];
 
           const mapped: PlacedOrder = {
             id: bo.id,
@@ -121,11 +110,11 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
             itemCount: bo.itemCount || items.reduce((acc, i) => acc + (i.quantity || 1), 0),
             totalRupees: Math.round((bo.totalPaise || 0) / 100),
             deliveryFeeRupees: Math.round((bo.deliveryFeePaise || 0) / 100),
-            deliveryOtp: bo.deliveryOtp || '4291',
-            deliveryAddress: 'Flat 402, Royal Palms, Scheme 54, Vijay Nagar, Indore',
+            deliveryOtp: bo.deliveryOtp || undefined,
+            deliveryAddress: bo.deliveryAddress || 'Saved Delivery Address',
             paymentModeTitle: bo.paymentMode || 'Online UPI',
-            storeName: bo.vendorParts?.[0]?.vendorName || 'Sharma Kirana Store, Main Market',
-            vendorId: bo.vendorParts?.[0]?.vendorId || 's1',
+            storeName: bo.vendorParts?.[0]?.vendorName || 'Local Store',
+            vendorId: bo.vendorParts?.[0]?.vendorId || '',
           };
 
           useOrderStore.getState().addOrder(mapped);
@@ -150,7 +139,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   }, [syncBackendOrders]);
 
   // Active User representation (Real authenticated user details)
-  const phoneDigits = authUser?.phone ? authUser.phone.replace(/[^0-9]/g, '') : '9876543210';
+  const phoneDigits = authUser?.phone ? authUser.phone.replace(/[^0-9]/g, '') : '';
   const cleanPhone10 = phoneDigits.slice(-10);
 
   const rawEmail = authUser?.email;
@@ -158,9 +147,9 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   const validEmail = isDummyEmail ? undefined : rawEmail;
 
   const currentUser: ProfileUser = {
-    id: authUser?.id || '76a64e55-e036-4d6b-9875-a8a7214ba6d3',
-    fullName: authUser?.fullName || 'Dusmint Customer',
-    phone: `+91 ${cleanPhone10}`,
+    id: authUser?.id || '',
+    fullName: authUser?.fullName || 'Guest User',
+    phone: cleanPhone10 ? `+91 ${cleanPhone10}` : 'Not signed in',
     email: validEmail,
     isEmailVerified: authUser?.isEmailVerified ?? !!validEmail,
     tolaBalance: 0,
@@ -190,8 +179,8 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
       return {
         id: o.id,
         orderNumber: o.orderCode,
-        storeName: o.storeName || 'Sharma Kirana Store, Main Market',
-        address: 'Vijay Nagar, Indore',
+        storeName: o.storeName || 'Local Store',
+        address: o.deliveryAddress || 'Saved Delivery Address',
         dateTime: dateText,
         status: displayStatus,
         itemsSummary: itemsSummary || 'Fresh Mandi & Kirana Items',
@@ -215,11 +204,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleHelp = () => {
-    Alert.alert(
-      'DusMint Support',
-      'For instant support with orders or deliveries, please call 1800-DUSMINT or email support@dusmint.com.',
-      [{ text: 'OK' }]
-    );
+    navigation.navigate('HelpSupport');
   };
 
   const handleLogout = () => {
@@ -231,18 +216,27 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   const handleDeleteAccount = () => {
     Alert.alert(
       'Delete Account',
-      'This will permanently delete your account, order history, and saved preferences. Are you sure?',
+      'This will permanently remove your account details and saved addresses. Are you sure?',
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => {
-            logout();
-            navigation.reset({
-              index: 0,
-              routes: [{ name: 'Login' }],
-            });
+          onPress: async () => {
+            try {
+              await dusmintApi.deleteAccount();
+              logout();
+              navigation.reset({
+                index: 0,
+                routes: [{ name: 'Login' }],
+              });
+            } catch (err: any) {
+              Alert.alert(
+                'Deletion Failed',
+                err?.response?.data?.message ||
+                  'Could not delete your account right now. Please try again or contact support.'
+              );
+            }
           },
         },
       ]
@@ -262,11 +256,17 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleReorder = (order: PastOrder) => {
-    // Add all items into cart
+    const matched = storeOrders.find((o) => o.id === order.id);
+    const vendorId = matched?.vendorId || '';
+    if (!vendorId) {
+      navigation.navigate('OrdersList');
+      return;
+    }
     order.items.forEach((item) => {
       addItem({
         id: item.id,
-        vendorId: 'vendor-past-order',
+        vendorId,
+        vendorName: matched?.storeName || order.storeName,
         categoryId: 'cat-reorder',
         nameEn: item.name,
         unit: '1 pack',
@@ -305,7 +305,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
         quantityLabel: '1 pc',
       })),
       totalRupees: matched ? matched.totalRupees : Math.round(order.totalPaise / 100),
-      deliveryAddress: matched?.deliveryAddress || 'Flat 402, Royal Palms, Scheme 54, Vijay Nagar, Indore',
+      deliveryAddress: matched?.deliveryAddress || order.address || 'Saved Delivery Address',
       paymentModeTitle: matched?.paymentModeTitle || 'Online UPI',
       storeName: matched?.storeName || order.storeName,
       vendorId: matched?.vendorId,
@@ -364,7 +364,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
         <RateAppFeedbackCard />
 
         {/* 4. App Version Footer */}
-        <AppVersionFooter version="1.0.0" build="42" />
+        <AppVersionFooter version="1.0.12" build="13" />
 
         {/* Bottom padding to clear bottom navigation bar */}
         <View style={{ height: 40 }} />

@@ -48,8 +48,8 @@ export const HelpSupportScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleEmail = () => {
-    Linking.openURL('mailto:orders@dusmint.com?subject=Support%20Request').catch(() => {
-      Alert.alert('Email Support', 'Please email us at orders@dusmint.com');
+    Linking.openURL('mailto:support@dusmint.com?subject=Support%20Request').catch(() => {
+      Alert.alert('Email Support', 'Please email us at support@dusmint.com');
     });
   };
 
@@ -99,7 +99,7 @@ export const HelpSupportScreen: React.FC<Props> = ({ navigation }) => {
               </View>
               <View style={styles.channelInfo}>
                 <Text style={styles.channelTitle}>Email Customer Care</Text>
-                <Text style={styles.channelSub}>orders@dusmint.com (Response within 15 mins)</Text>
+                <Text style={styles.channelSub}>support@dusmint.com (Response within 15 mins)</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
             </TouchableOpacity>

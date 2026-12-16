@@ -315,11 +315,13 @@ export const OrderReceiptModal: React.FC<Props> = ({
                   </View>
 
                   <View style={styles.otpRow}>
-                    <View style={styles.otpPill}>
-                      <Ionicons name="key-outline" size={13} color="#666666" />
-                      <Text style={styles.otpLabel}>Doorstep OTP:</Text>
-                      <Text style={styles.otpCode}>{order.deliveryOtp || '4291'}</Text>
-                    </View>
+                    {order.deliveryOtp ? (
+                      <View style={styles.otpPill}>
+                        <Ionicons name="key-outline" size={13} color="#666666" />
+                        <Text style={styles.otpLabel}>Doorstep OTP:</Text>
+                        <Text style={styles.otpCode}>{order.deliveryOtp}</Text>
+                      </View>
+                    ) : null}
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                       <Ionicons name="checkmark-circle" size={13} color="#15803D" style={{ marginRight: 3 }} />
                       <Text style={styles.verifiedText}>Verified by Partner</Text>

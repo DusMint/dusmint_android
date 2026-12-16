@@ -31,16 +31,8 @@ function generateLeafletTrackingHtml(
   riderName: string
 ) {
   // Generate intermediate road waypoints between origin and destination to mimic realistic streets
-  const dLat = destLat - originLat;
-  const dLng = destLng - originLng;
-
-  // 6 curved street waypoints
   const waypoints = [
     [originLat, originLng],
-    [originLat + dLat * 0.22 + 0.0008, originLng + dLng * 0.15 - 0.0006],
-    [originLat + dLat * 0.45 - 0.0004, originLng + dLng * 0.38 + 0.0009],
-    [originLat + dLat * 0.68 + 0.0007, originLng + dLng * 0.65 - 0.0003],
-    [originLat + dLat * 0.85 - 0.0003, originLng + dLng * 0.88 + 0.0005],
     [destLat, destLng],
   ];
 
@@ -177,6 +169,24 @@ function generateLeafletTrackingHtml(
       lineJoin: 'round'
     }).addTo(map);
 
+    fetch('https://router.project-osrm.org/route/v1/driving/' + origin[1] + ',' + origin[0] + ';' + destination[1] + ',' + destination[0] + '?overview=full&geometries=geojson')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var coords = data && data.routes && data.routes[0] && data.routes[0].geometry && data.routes[0].geometry.coordinates;
+        if (Array.isArray(coords) && coords.length > 1) {
+          waypoints = coords.map(function(pt) { return [pt[1], pt[0]]; });
+          routeHalo.setLatLngs(waypoints);
+          routeLine.setLatLngs(waypoints);
+          currentSegmentIndex = 0;
+          progressInSegment = 0.0;
+          if (riderMarker && waypoints[0]) {
+            riderMarker.setLatLng(waypoints[0]);
+          }
+          map.fitBounds(routeLine.getBounds(), { padding: [55, 55], maxZoom: 16 });
+        }
+      })
+      .catch(function() {});
+
     // 2. Store Marker
     var storeIcon = L.divIcon({
       className: '',
@@ -284,10 +294,10 @@ function generateLeafletTrackingHtml(
 export const LiveTrackingMap: React.FC<LiveTrackingMapProps> = ({
   originLat = 22.7485,
   originLng = 75.8855,
-  storeName = 'Sharma Kirana Store, Main Market',
+  storeName = 'Local Store',
   destLat = 22.7533,
   destLng = 75.8937,
-  destAddress = 'Flat 402, Royal Palms, Vijay Nagar',
+  destAddress = 'Delivery Address',
   riderName = 'Rahul',
   onProgressUpdate,
 }) => {

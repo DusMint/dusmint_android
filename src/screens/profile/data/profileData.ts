@@ -69,13 +69,6 @@ export const PROFILE_OPTIONS_DATA: ProfileOption[] = [
     route: 'Refunds',
   },
   {
-    id: 'opt-wallet',
-    label: 'DusMint Money',
-    iconName: 'wallet-outline',
-    badgeText: '₹0',
-    route: 'DusMintMoney',
-  },
-  {
     id: 'opt-wishlist',
     label: 'My Wishlist',
     iconName: 'heart-outline',

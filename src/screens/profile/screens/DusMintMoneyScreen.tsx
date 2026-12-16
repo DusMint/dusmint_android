@@ -55,32 +55,15 @@ export const DusMintMoneyScreen: React.FC<Props> = ({ navigation }) => {
                 <Text style={styles.balanceAmount}>₹{(user as any)?.tolaBalance || 0}</Text>
               </View>
               <View style={styles.activePill}>
-                <View style={styles.greenDot} />
-                <Text style={styles.activePillText}>Ready to use</Text>
+                <Text style={styles.activePillText}>Coming Soon</Text>
               </View>
             </View>
 
             <View style={styles.divider} />
 
-            <View style={styles.actionRow}>
-              <TouchableOpacity
-                style={styles.addMoneyBtn}
-                activeOpacity={0.8}
-                onPress={() => Alert.alert('Add Money', 'Add funds to your wallet using UPI, Cards or Net Banking.')}
-              >
-                <Ionicons name="add" size={16} color="#FFFFFF" style={{ marginRight: 4 }} />
-                <Text style={styles.addMoneyText}>Add Money</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.giftCardBtn}
-                activeOpacity={0.8}
-                onPress={() => Alert.alert('Gift Card', 'Redeem a DusMint gift card or promotional coupon voucher.')}
-              >
-                <Ionicons name="gift-outline" size={15} color="#047A36" style={{ marginRight: 4 }} />
-                <Text style={styles.giftCardText}>Redeem Code</Text>
-              </TouchableOpacity>
-            </View>
+            <Text style={styles.perkDesc}>
+              Direct UPI checkout and Cash on Delivery are active on all orders. Wallet top-ups and voucher redemptions will launch soon.
+            </Text>
           </View>
         </View>
 
