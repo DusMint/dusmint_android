@@ -638,7 +638,7 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
                       </View>
                     )}
                   </View>
-                </View>
+                </TouchableOpacity>
               );
             })
             )}

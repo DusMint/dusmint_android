@@ -20,7 +20,8 @@ export const ListingProductCard: React.FC<Props> = ({ product, cardWidth, onPres
     product.variants[0] || { id: 'def', label: '1 unit', price: 20, mrp: 25 }
   );
 
-  const cartItemId = `${product.id}_${selectedVariant.id}`;
+  const cartItemId =
+    selectedVariant.id && selectedVariant.id !== 'def' ? selectedVariant.id : product.id;
   const quantity = useCartStore((s) => s.getItemQuantity(cartItemId));
   const addItem = useCartStore((s) => s.addItem);
   const incrementItem = useCartStore((s) => s.incrementItem);
@@ -28,9 +29,11 @@ export const ListingProductCard: React.FC<Props> = ({ product, cardWidth, onPres
   const isWishlisted = useWishlistStore((s) => s.isWishlisted(product.id));
   const toggleWishlist = useWishlistStore((s) => s.toggleItem);
 
-  const resolvedShop = resolveProductVendor({ category: product.subcategoryId });
-  const targetVendorId = resolvedShop.id;
-  const targetVendorName = resolvedShop.shopName;
+  const fallbackShop = !product.vendorId
+    ? resolveProductVendor({ category: product.subcategoryId })
+    : null;
+  const targetVendorId = product.vendorId || fallbackShop?.id || '';
+  const targetVendorName = product.vendorName || fallbackShop?.shopName || 'Store';
 
   const handleAdd = (e?: any) => {
     const pageX = e?.nativeEvent?.pageX;
