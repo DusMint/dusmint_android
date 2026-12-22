@@ -2,8 +2,8 @@
   "expo": {
     "name": "Dusmint",
     "slug": "dusmint-customer",
-    "version": "1.0.12",
-    "runtimeVersion": "1.0.12",
+    "version": "1.0.13",
+    "runtimeVersion": "1.0.13",
     "updates": {
       "enabled": true,
       "url": "https://api.riksho.com/ota/dusmint",
@@ -27,7 +27,7 @@
         "backgroundColor": "#FFFFFF"
       },
       "package": "com.dusmint.customer",
-      "versionCode": 13,
+      "versionCode": 14,
       "config": {
         "googleMaps": {
           "apiKey": "AIzaSyCAgamT3HuEFSwWXTJnxJBYbMxQeaxXd5M"
