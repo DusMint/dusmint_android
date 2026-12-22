@@ -287,14 +287,14 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
         ? activeVariant.label
         : activeProduce?.label || searchText || shop.featuredDishName || 'Fresh Item';
 
-      const fallbackDelta = (idx % 3 === 0 ? 0 : idx % 3 === 1 ? -3 : 6);
+      const fallbackDelta = 0;
       const highlightItemPriceRupees = primaryLive
         ? Math.max(1, Math.round(primaryLive.pricePaise / 100))
-        : Math.max(10, baseRupees + fallbackDelta);
+        : undefined;
 
       const minLiveRupees = sortedLive.length
         ? Math.max(1, Math.round(Math.min(...sortedLive.map((i) => i.pricePaise)) / 100))
-        : Math.max(10, highlightItemPriceRupees - 8);
+        : undefined;
 
       const highlightItemImageUrl =
         primaryLive?.photoUrl && primaryLive.photoUrl.startsWith('http')
@@ -799,24 +799,6 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
                               onAdded: triggerDrop,
                               onReplaced: triggerDrop,
                             });
-                          } else if (itemPrice != null) {
-                            addCartItemWithConflictGuard(
-                              {
-                                id: itemId,
-                                name: entry.highlightItemLabel || entry.shop.shopName,
-                                nameEn: entry.highlightItemLabel || entry.shop.shopName,
-                                pricePaise: Math.round(itemPrice * 100),
-                                photoUrl: itemImage,
-                                imageUrl: itemImage,
-                                vendorId: entry.shop.id,
-                                vendorName: entry.shop.shopName,
-                              } as any,
-                              {
-                                targetStoreName: entry.shop.shopName,
-                                onAdded: triggerDrop,
-                                onReplaced: triggerDrop,
-                              }
-                            );
                           } else {
                             handlePressShop(entry);
                           }

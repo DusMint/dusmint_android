@@ -98,7 +98,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    registerCustomerPushToken(authToken);
+    if (!authToken) return;
+    // Defer notification permission prompt briefly so initial Home GPS detection never collides on Android
+    const timer = setTimeout(() => {
+      registerCustomerPushToken(authToken);
+    }, 2500);
+    return () => clearTimeout(timer);
   }, [authToken]);
 
   if (!fontsLoaded) {

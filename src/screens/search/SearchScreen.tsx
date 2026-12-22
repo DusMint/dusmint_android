@@ -161,14 +161,10 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
           const mapped: ProductItem[] = items.map((i: any) => {
             const name = i.nameEn || i.name || 'Fresh Item';
             const nameLower = name.toLowerCase();
-            const pricePaise = i.pricePaise || (i.price ? Math.round(Number(i.price) * 100) : 3500);
-            const mrpPaise =
-              i.mrpPaise || (i.mrp ? Math.round(Number(i.mrp) * 100) : Math.round(pricePaise * 1.25));
+            const pricePaise = i.pricePaise || (i.price ? Math.round(Number(i.price) * 100) : 0);
+            const mrpPaise = i.mrpPaise || (i.mrp ? Math.round(Number(i.mrp) * 100) : pricePaise);
             const unit = i.unit || '1 pc';
-            const photoUrl =
-              i.photoUrl ||
-              i.imageUrl ||
-              'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300';
+            const photoUrl = i.photoUrl || i.imageUrl || '';
             const inStock = i.isInStock !== undefined ? i.isInStock : true;
             const catSlug = (i.categorySlug || '').toLowerCase();
 
@@ -182,29 +178,19 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
                   ? 'fresh'
                   : 'groceries';
 
-            const liveVendorMatch = liveVendors.find((v) => v.id === i.vendorId);
-            const fallbackShop = resolveProductVendor({
-              vendorId: i.vendorId,
-              category,
-            });
-
             return {
               id: i.id,
               name: name,
               quantityLabel: unit,
               price: Math.round(pricePaise / 100),
               mrp: Math.round(mrpPaise / 100),
-              tag:
-                nameLower.includes('tomato') || nameLower.includes('atta')
-                  ? 'BESTSELLER'
-                  : undefined,
               rating: 4.8,
-              ratingCount: 140,
+              ratingCount: 0,
               deliveryMins: '9 MINS',
               imageUrl: photoUrl,
               inStock: inStock,
               category,
-              vendorId: i.vendorId || liveVendorMatch?.id || fallbackShop.id,
+              vendorId: i.vendorId,
             };
           });
           setLiveProducts(mapped);
@@ -594,11 +580,61 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
               );
             })}
 
-            {matchingSubcategories.length === 0 && matchingShops.length === 0 && (
+            {/* 3. Matching Live Catalogue Products */}
+            {filteredProducts.slice(0, 12).map((prod, idx) => {
+              const matchedShop = liveVendors.find((v) => v.id === prod.vendorId);
+              return (
+                <React.Fragment key={`prod-${prod.id}`}>
+                  <TouchableOpacity
+                    style={styles.autocompleteRow}
+                    onPress={() =>
+                      navigation.navigate('ProductDetail', {
+                        productId: prod.id,
+                        vendorId: prod.vendorId,
+                      })
+                    }
+                    activeOpacity={0.7}
+                  >
+                    <View style={styles.storeSquare}>
+                      {prod.imageUrl ? (
+                        <Image
+                          source={{ uri: prod.imageUrl }}
+                          style={styles.storeImg}
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <Ionicons name="basket-outline" size={20} color="#047A36" />
+                      )}
+                    </View>
+                    <View style={styles.autocompleteTextCol}>
+                      <Text style={styles.autocompleteTitle} numberOfLines={1}>
+                        {renderHighlightedText(prod.name, trimmedQuery)}
+                      </Text>
+                      <Text style={styles.autocompleteSub} numberOfLines={1} ellipsizeMode="tail">
+                        ₹{prod.price} • {prod.quantityLabel}
+                        {matchedShop?.shopName ? ` • ${matchedShop.shopName}` : ''}
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={16}
+                      color="#94A3B8"
+                    />
+                  </TouchableOpacity>
+                  {idx < Math.min(filteredProducts.length, 12) - 1 && (
+                    <FadingDivider id={`prod-${prod.id}`} />
+                  )}
+                </React.Fragment>
+              );
+            })}
+
+            {matchingSubcategories.length === 0 &&
+              matchingShops.length === 0 &&
+              filteredProducts.length === 0 && (
               <View style={styles.noResults}>
                 <Ionicons name="search-outline" size={44} color={InstamartColors.inkMuted} />
                 <Text style={styles.noResultsText}>
-                  No categories or stores found
+                  No products, categories or stores found
                 </Text>
               </View>
             )}

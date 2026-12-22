@@ -94,10 +94,11 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
   const isFormValid =
     houseNo.trim().length > 0 &&
     floorNo.trim().length > 0 &&
+    buildingStreet.trim().length > 0 &&
     (useAccountDetails || (receiverName.trim().length > 0 && receiverPhone.trim().length >= 10));
 
   const handleSaveAddress = async () => {
-    if (!isFormValid || !buildingStreet.trim()) {
+    if (!isFormValid) {
       Alert.alert('Required Fields', 'Please fill in House/Flat Number, Floor Number, and Building / Street.');
       return;
     }
@@ -181,8 +182,15 @@ export const LocationDetailsScreen: React.FC<Props> = ({ navigation, route }) =>
           )
         );
       }
-    } catch (err) {
-      console.warn('Address backend sync note:', err);
+    } catch (err: any) {
+      setIsSaving(false);
+      Alert.alert(
+        'Save Failed',
+        err?.response?.data?.message ||
+          err?.message ||
+          'Could not save your address right now. Please check your internet connection and try again.'
+      );
+      return;
     }
 
     // 3. Update Active Location in Store - preserving the real locality/street address!

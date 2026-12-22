@@ -61,24 +61,30 @@ export const ItemListScreen: React.FC<Props> = ({ route, navigation }) => {
           ? await dusmintApi.getCatalogueItems(vendorId)
           : await dusmintApi.getAllItems(categoryId);
         if (liveItems && liveItems.length > 0 && active) {
-          let mapped: ListingProduct[] = liveItems.map((item: any) => ({
-            id: item.id,
-            name: item.nameEn || item.name || 'Fresh Item',
-            isVeg: true,
-            deliveryMins: '9 MINS',
-            imageUrl: item.photoUrl || item.imageUrl || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300',
-            subcategoryId: 'sub-all',
-            inStock: item.isInStock !== undefined ? item.isInStock : true,
-            variants: [
-              {
-                id: item.id,
-                label: item.unit || '1 pc',
-                price: Math.round((item.pricePaise || (item.price ? Number(item.price) * 100 : 3500)) / 100),
-                mrp: item.mrpPaise ? Math.round(item.mrpPaise / 100) : Math.round(((item.pricePaise || 3500) / 100) * 1.25),
-                unitPriceText: `₹${Math.round((item.pricePaise || 3500) / 100)} / ${item.unit || '1 pc'}`,
-              },
-            ],
-          }));
+          let mapped: ListingProduct[] = liveItems.map((item: any) => {
+            const unitPriceRs = Math.round(
+              (item.pricePaise || (item.price ? Number(item.price) * 100 : 0)) / 100
+            );
+            const mrpRs = item.mrpPaise ? Math.round(item.mrpPaise / 100) : unitPriceRs;
+            return {
+              id: item.id,
+              name: item.nameEn || item.name || 'Fresh Item',
+              isVeg: (item as any).isVeg !== false,
+              deliveryMins: '9 MINS',
+              imageUrl: item.photoUrl || item.imageUrl || '',
+              subcategoryId: item.categorySlug || 'sub-all',
+              inStock: item.isInStock !== undefined ? item.isInStock : true,
+              variants: [
+                {
+                  id: item.id,
+                  label: item.unit || '1 pc',
+                  price: unitPriceRs,
+                  mrp: mrpRs,
+                  unitPriceText: `₹${unitPriceRs} / ${item.unit || '1 pc'}`,
+                },
+              ],
+            };
+          });
 
           // If navigating from Brand Favourites (e.g. "Amul Store", "Aashirvaad Store")
           const cleanBrand = (title || '').replace(/store|deals|special/gi, '').trim().toLowerCase();
@@ -103,7 +109,7 @@ export const ItemListScreen: React.FC<Props> = ({ route, navigation }) => {
     return () => {
       active = false;
     };
-  }, [categoryId]);
+  }, [categoryId, vendorId, title]);
 
   // Cart Store State
   const totalItemsCount = useCartStore((s) => s.getTotalItemsCount());
@@ -213,14 +219,20 @@ export const ItemListScreen: React.FC<Props> = ({ route, navigation }) => {
           />
 
           <View style={styles.gridContainer}>
-            <ListingProductGrid
-              products={filteredProducts}
-              cardWidth={cardWidth}
-              onClearFilters={handleClearFilters}
-              onProductPress={(p) =>
-                navigation.navigate('ProductDetail', { productId: p.id })
-              }
-            />
+            {isLoading ? (
+              <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                <ActivityIndicator size="large" color="#047A36" />
+              </View>
+            ) : (
+              <ListingProductGrid
+                products={filteredProducts}
+                cardWidth={cardWidth}
+                onClearFilters={handleClearFilters}
+                onProductPress={(p) =>
+                  navigation.navigate('ProductDetail', { productId: p.id, vendorId })
+                }
+              />
+            )}
           </View>
         </View>
       </View>

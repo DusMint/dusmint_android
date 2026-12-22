@@ -29,17 +29,32 @@ export const FeedDealsCarousel: React.FC<Props> = ({
   onProductPress,
 }) => {
   const addItem = useCartStore((s) => s.addItem);
+  const cartItems = useCartStore((s) => s.items);
   const [deals, setDeals] = useState<ProductItem[]>([]);
+  const [vendorMap, setVendorMap] = useState<Record<string, { name: string; mins?: number }>>({});
 
   useEffect(() => {
     let active = true;
-    dusmintApi
-      .getAllItems()
-      .then((items) => {
-        if (!active || !Array.isArray(items)) return;
-        const mapped: ProductItem[] = items.slice(0, 12).map((i) => {
+    Promise.allSettled([dusmintApi.getAllItems(), dusmintApi.getAllVendors()])
+      .then(([itemsRes, vendorsRes]) => {
+        if (!active) return;
+        const vMap: Record<string, { name: string; mins?: number }> = {};
+        if (vendorsRes.status === 'fulfilled' && Array.isArray(vendorsRes.value)) {
+          for (const v of vendorsRes.value) {
+            if (v?.id) {
+              vMap[v.id] = { name: v.shopName, mins: v.deliveryTimeMins };
+            }
+          }
+          setVendorMap(vMap);
+        }
+        const items = itemsRes.status === 'fulfilled' ? itemsRes.value : [];
+        if (!Array.isArray(items)) return;
+        const discounted = items.filter((i) => i.isInStock && i.mrpPaise && i.mrpPaise > i.pricePaise);
+        const source = discounted.length > 0 ? discounted : items.filter((i) => i.isInStock);
+        const mapped: ProductItem[] = source.slice(0, 8).map((i) => {
           const price = Math.round((i.pricePaise || 0) / 100);
-          const mrp = i.mrpPaise ? Math.round(i.mrpPaise / 100) : Math.round(price * 1.2);
+          const mrp = i.mrpPaise ? Math.round(i.mrpPaise / 100) : price;
+          const vMeta = i.vendorId ? vMap[i.vendorId] : undefined;
           return {
             id: i.id,
             name: i.nameEn,
@@ -47,9 +62,9 @@ export const FeedDealsCarousel: React.FC<Props> = ({
             price,
             mrp,
             rating: (i as any).rating || 4.8,
-            ratingCount: 120,
-            deliveryMins: (i as any).deliveryTimeMins ? `${(i as any).deliveryTimeMins} MINS` : '9 MINS',
-            imageUrl: i.photoUrl || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300',
+            ratingCount: 0,
+            deliveryMins: vMeta?.mins ? `${vMeta.mins} MINS` : '9 MINS',
+            imageUrl: i.photoUrl || '',
             inStock: i.isInStock,
             category: i.categorySlug || 'groceries',
             vendorId: i.vendorId,
@@ -67,9 +82,12 @@ export const FeedDealsCarousel: React.FC<Props> = ({
 
   const handleAddToCart = (product: ProductItem, e: any) => {
     e.stopPropagation();
-    const resolvedShop = resolveProductVendor(product);
-    const targetVendorId = resolvedShop.id;
-    const targetVendorName = resolvedShop.shopName;
+    const targetVendorId = product.vendorId || '';
+    if (!targetVendorId) {
+      onProductPress?.(product);
+      return;
+    }
+    const targetVendorName = vendorMap[targetVendorId]?.name || 'Store';
 
     const cart = useCartStore.getState();
     if (cart.items.length > 0 && cart.currentVendorId && cart.currentVendorId !== targetVendorId) {
@@ -138,8 +156,9 @@ export const FeedDealsCarousel: React.FC<Props> = ({
         decelerationRate="fast"
       >
         {deals.map((deal) => {
-          const shop = resolveProductVendor(deal);
-          const quantity = useCartStore.getState().getItemQuantity(deal.id);
+          const storeName = (deal.vendorId && vendorMap[deal.vendorId]?.name) || 'Local Store';
+          const quantity = cartItems.find((ci) => ci.item.id === deal.id)?.quantity || 0;
+          const isNonVeg = deal.category === 'meat';
 
           return (
             <TouchableOpacity
@@ -150,11 +169,17 @@ export const FeedDealsCarousel: React.FC<Props> = ({
             >
               {/* Product Image */}
               <View style={styles.imageContainer}>
-                <Image
-                  source={{ uri: deal.imageUrl }}
-                  style={styles.productImage}
-                  resizeMode="cover"
-                />
+                {deal.imageUrl ? (
+                  <Image
+                    source={{ uri: deal.imageUrl }}
+                    style={styles.productImage}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={[styles.productImage, { backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }]}>
+                    <Ionicons name="basket-outline" size={28} color="#94A3B8" />
+                  </View>
+                )}
 
                 {/* Top Discount Tag */}
                 {deal.mrp > deal.price && (
@@ -170,9 +195,11 @@ export const FeedDealsCarousel: React.FC<Props> = ({
               <View style={styles.cardBody}>
                 {/* Veg Indicator + Title */}
                 <View style={styles.nameRow}>
-                  <View style={styles.vegBorder}>
-                    <View style={styles.vegDot} />
-                  </View>
+                  {!isNonVeg && (
+                    <View style={styles.vegBorder}>
+                      <View style={styles.vegDot} />
+                    </View>
+                  )}
                   <Text style={styles.productName} numberOfLines={1}>
                     {deal.name}
                   </Text>
@@ -180,13 +207,15 @@ export const FeedDealsCarousel: React.FC<Props> = ({
 
                 {/* Store Name */}
                 <Text style={styles.storeName} numberOfLines={1}>
-                  {shop.shopName}
+                  {storeName}
                 </Text>
 
                 {/* Rating & Delivery Time */}
                 <View style={styles.metaRow}>
                   <View style={styles.ratingBadge}>
-                    <Text style={styles.ratingText}>4.8</Text>
+                    <Text style={styles.ratingText}>
+                      {deal.rating ? Number(deal.rating).toFixed(1) : '4.5'}
+                    </Text>
                     <Ionicons name="star" size={10} color="#FFFFFF" style={{ marginLeft: 2 }} />
                   </View>
                   <Text style={styles.pipeDivider}>|</Text>

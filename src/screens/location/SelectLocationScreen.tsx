@@ -191,13 +191,32 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
     }).catch(() => {});
   };
 
-  const handleSetDefault = (address: SavedAddressItem) => {
+  const handleSetDefault = async (address: SavedAddressItem) => {
+    const previous = storeSavedAddresses;
     setStoreSavedAddresses(
       storeSavedAddresses.map((a) => ({
         ...a,
         isDefault: a.id === address.id,
       }))
     );
+    if (!address.id.startsWith('addr-')) {
+      try {
+        await dusmintApi.updateAddress(address.id, {
+          label: (address.label || 'other').toLowerCase() as any,
+          houseNo: address.houseNo,
+          buildingName: address.landmark,
+          streetArea: address.streetArea,
+          landmark: address.landmark,
+          pincode: address.pincode,
+          latitude: address.latitude,
+          longitude: address.longitude,
+          isDefault: true,
+        });
+      } catch {
+        setStoreSavedAddresses(previous);
+        Alert.alert('Update Failed', 'Could not set default address on the server. Please try again.');
+      }
+    }
   };
 
   const handleDeleteAddress = (address: SavedAddressItem) => {

@@ -11,10 +11,8 @@ import {
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 import {
-  getProductDetailById,
   ProductVariantDetail,
   ProductDetailModel,
-  SAMPLE_TENDER_COCONUT,
 } from './data/productDetailData';
 import { DetailHeroGallery } from './widgets/DetailHeroGallery';
 import { DetailCollapsedAppBar } from './widgets/DetailCollapsedAppBar';
@@ -24,36 +22,60 @@ import { TrustStripCard } from './widgets/TrustStripCard';
 import { ProductAttributesCard } from './widgets/ProductAttributesCard';
 import { SimilarProductsSection } from './widgets/SimilarProductsSection';
 import { DetailBottomBar } from './widgets/DetailBottomBar';
-import { ProductItem, resolveProductVendor } from '../home/data/homeData';
+import { ProductItem } from '../home/data/homeData';
 import { dusmintApi, VendorShop } from '@dusmint/api-client';
 import { useWishlistStore } from '../../state/useWishlistStore';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ProductDetail'>;
 
+const FALLBACK_PRODUCT_SHOP: VendorShop = {
+  id: '',
+  clusterId: '',
+  shopName: 'Verified Store',
+  ownerName: '',
+  category: 'groceries',
+  addressText: 'Nearby',
+  areaName: 'Nearby',
+  score: 4.8,
+  isOpen: true,
+  deliveryTimeMins: 12,
+};
+
 export const ProductDetailScreen: React.FC<Props> = ({ route, navigation }) => {
   const { productId, initialVariantId, vendorId: passedVendorId } = route.params;
-  const [product, setProduct] = useState<ProductDetailModel>(() => getProductDetailById(productId));
+  const [product, setProduct] = useState<ProductDetailModel>(() => ({
+    id: productId,
+    name: 'Loading product...',
+    shortDescription: 'Fetching product details from local stores...',
+    categoryId: 'groceries',
+    categoryName: 'Groceries & Kitchen',
+    images: [],
+    deliveryMins: '9 MINS',
+    variants: [],
+    offers: [],
+    attributes: [],
+    similarProducts: [],
+  }));
   const [liveVendorId, setLiveVendorId] = useState<string | undefined>(passedVendorId);
   const [liveShop, setLiveShop] = useState<VendorShop | null>(null);
 
-  // Resolved Vendor Shop (prefer live backend vendor over static fallback)
   const resolvedShop = useMemo(() => {
     if (liveShop) return liveShop;
-    return resolveProductVendor({
-      vendorId: liveVendorId || passedVendorId,
-      category: product.categoryId,
-    });
+    return {
+      ...FALLBACK_PRODUCT_SHOP,
+      id: liveVendorId || passedVendorId || '',
+      category: product.categoryId || 'groceries',
+    };
   }, [liveShop, liveVendorId, passedVendorId, product.categoryId]);
 
-  // Selected Variant State
   const initialVariant =
     product.variants.find((v) => v.id === initialVariantId) ||
     product.variants[0] || {
-      id: 'var-default',
+      id: productId,
       label: '1 unit',
-      price: 50,
-      mrp: 60,
-      unitPriceLabel: '₹50/unit',
+      price: 0,
+      mrp: 0,
+      unitPriceLabel: '₹0/unit',
       inStock: true,
     };
 
@@ -92,35 +114,91 @@ export const ProductDetailScreen: React.FC<Props> = ({ route, navigation }) => {
           const matchedVendor = vendors.find((v) => v.id === (match.vendorId || passedVendorId));
           if (matchedVendor) setLiveShop(matchedVendor);
           const price = Math.round(match.pricePaise / 100);
-          const mrp = match.mrpPaise ? Math.round(match.mrpPaise / 100) : Math.round(price * 1.25);
+          const mrp = match.mrpPaise ? Math.round(match.mrpPaise / 100) : price;
           const updatedVariant: ProductVariantDetail = {
             id: match.id,
-            label: match.unit,
+            label: match.unit || '1 pc',
             price,
             mrp,
-            unitPriceLabel: `₹${price}/${match.unit}`,
+            unitPriceLabel: `₹${price}/${match.unit || '1 pc'}`,
             inStock: match.isInStock,
             discountPercent: mrp > price ? Math.round(((mrp - price) / mrp) * 100) : undefined,
           };
+          const relatedLive: ProductItem[] = items
+            .filter(
+              (other) =>
+                other.id !== match.id &&
+                other.isInStock &&
+                (other.vendorId === match.vendorId || other.categorySlug === match.categorySlug)
+            )
+            .slice(0, 6)
+            .map((other) => {
+              const oPrice = Math.round(other.pricePaise / 100);
+              const oMrp = other.mrpPaise ? Math.round(other.mrpPaise / 100) : oPrice;
+              return {
+                id: other.id,
+                name: other.nameEn,
+                quantityLabel: other.unit || '1 pc',
+                price: oPrice,
+                mrp: oMrp,
+                rating: 4.8,
+                ratingCount: 0,
+                deliveryMins: matchedVendor?.deliveryTimeMins ? `${matchedVendor.deliveryTimeMins} MINS` : '9 MINS',
+                imageUrl: other.photoUrl || '',
+                inStock: other.isInStock,
+                category: other.categorySlug || 'groceries',
+                vendorId: other.vendorId,
+              };
+            });
+
           setSelectedVariant(updatedVariant);
           setProduct({
             id: match.id,
             name: match.nameEn,
             shortDescription:
               (match as any).descriptionEn ||
-              'Farm fresh high quality product sourced directly from local verified mandi merchants.',
+              `${match.nameEn} (${match.unit || 'Standard Pack'}) sourced from ${matchedVendor?.shopName || 'verified local stores'}.`,
             categoryId: match.categorySlug || 'groceries',
             categoryName: match.categoryName || 'Groceries & Kitchen',
-            images: [match.photoUrl || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=500'],
-            deliveryMins: '9 MINS',
+            images: match.photoUrl ? [match.photoUrl] : [],
+            deliveryMins: matchedVendor?.deliveryTimeMins ? `${matchedVendor.deliveryTimeMins} MINS` : '9 MINS',
             variants: [updatedVariant],
-            offers: SAMPLE_TENDER_COCONUT.offers,
-            attributes: SAMPLE_TENDER_COCONUT.attributes,
-            similarProducts: SAMPLE_TENDER_COCONUT.similarProducts,
+            offers: [
+              {
+                id: 'offer-free-del',
+                title: 'Free Delivery on orders ₹200+',
+                subtitle: 'Applies automatically in Cart',
+              },
+              {
+                id: 'offer-upi',
+                title: 'Instant UPI & Pay on Delivery',
+                subtitle: 'Zero extra platform fee on Razorpay UPI',
+              },
+            ],
+            attributes: [
+              {
+                id: 'highlights',
+                title: 'Highlights',
+                entries: [
+                  { label: 'Unit', value: match.unit || '1 pc' },
+                  { label: 'Store', value: matchedVendor?.shopName || 'Local Store' },
+                  { label: 'Category', value: match.categoryName || match.categorySlug || 'Groceries' },
+                  { label: 'Availability', value: match.isInStock ? 'In Stock' : 'Out of Stock' },
+                ],
+              },
+            ],
+            similarProducts: relatedLive,
           });
-        } else if (passedVendorId) {
-          const matchedVendor = vendors.find((v) => v.id === passedVendorId);
-          if (matchedVendor) setLiveShop(matchedVendor);
+        } else {
+          if (passedVendorId) {
+            const matchedVendor = vendors.find((v) => v.id === passedVendorId);
+            if (matchedVendor) setLiveShop(matchedVendor);
+          }
+          setProduct((prev) => ({
+            ...prev,
+            name: prev.name === 'Loading product...' ? 'Product Unavailable' : prev.name,
+            shortDescription: 'This product may be out of stock or removed by the store.',
+          }));
         }
       }
     );
@@ -144,8 +222,8 @@ export const ProductDetailScreen: React.FC<Props> = ({ route, navigation }) => {
   const handleOffersPress = () => {
     Alert.alert(
       'Available Payment Offers',
-      '1. Flat ₹150 OFF on orders above ₹499 via Mandi Saver.\n2. 5% Instant cashback on UPI payments.\n3. Free Delivery automatically applied above ₹99.',
-      [{ text: 'Great!' }]
+      '1. Apply store & cart coupons directly inside Cart.\n2. Instant UPI & Pay on Delivery available.\n3. Free Delivery automatically applied on orders ₹200+.',
+      [{ text: 'Got it' }]
     );
   };
 

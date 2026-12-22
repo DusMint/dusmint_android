@@ -338,6 +338,19 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
             <View style={{ flex: 1 }} />
 
             <TouchableOpacity
+              style={[styles.iconCircle, { marginRight: 10 }]}
+              onPress={handleToggleWishlistShop}
+              activeOpacity={0.8}
+              accessibilityLabel="Bookmark store"
+            >
+              <Ionicons
+                name={isShopWishlisted ? 'heart' : 'heart-outline'}
+                size={20}
+                color={isShopWishlisted ? '#E11D48' : '#0F172A'}
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity
               style={styles.iconCircle}
               onPress={handleShareShop}
               activeOpacity={0.8}
@@ -525,25 +538,47 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
               const quantity = inCart ? inCart.quantity : 0;
               const price = Math.round(item.pricePaise / 100);
               const mrp = item.mrpPaise ? Math.round(item.mrpPaise / 100) : null;
-              const isAvailable = item.isInStock !== false;
+              const isAvailable = item.isInStock !== false && shop.isOpen !== false;
+              const isNonVegItem =
+                (shop.category || '').toLowerCase() === 'meat' ||
+                (item as any).isVeg === false;
 
               return (
-                <View key={item.id} style={[styles.itemRowCard, !isAvailable && { opacity: 0.6 }]}>
-                  <Image
-                    source={{
-                      uri:
-                        item.photoUrl ||
-                        'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400',
-                    }}
-                    style={styles.itemRowPhoto}
-                    resizeMode="cover"
-                  />
+                <TouchableOpacity
+                  key={item.id}
+                  style={[styles.itemRowCard, !isAvailable && { opacity: 0.6 }]}
+                  activeOpacity={0.85}
+                  onPress={() =>
+                    navigation.navigate('ProductDetail', {
+                      productId: item.id,
+                      vendorId: shop.id,
+                    })
+                  }
+                >
+                  {item.photoUrl ? (
+                    <Image
+                      source={{ uri: item.photoUrl }}
+                      style={styles.itemRowPhoto}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View
+                      style={[
+                        styles.itemRowPhoto,
+                        { backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
+                      ]}
+                    >
+                      <Ionicons name="basket-outline" size={24} color="#94A3B8" />
+                    </View>
+                  )}
 
                   <View style={styles.itemRowInfo}>
                     <View style={styles.nameRow}>
-                      <View style={styles.vegDotBorder}>
-                        <View style={styles.vegDotInner} />
-                      </View>
+                      {!isNonVegItem && (
+                        <View style={styles.vegDotBorder}>
+                          <View style={styles.vegDotInner} />
+                        </View>
+                      )}
                       <Text style={styles.productTitle} numberOfLines={2}>
                         {item.nameEn}
                       </Text>
@@ -563,7 +598,7 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
                     {!isAvailable ? (
                       <View style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, backgroundColor: '#F1F5F9' }}>
                         <Text style={{ fontSize: 12, fontFamily: 'PlusJakartaSans-Medium', color: '#64748B' }}>
-                          Out of stock
+                          {shop.isOpen === false ? 'Closed' : 'Out of stock'}
                         </Text>
                       </View>
                     ) : quantity === 0 ? (
