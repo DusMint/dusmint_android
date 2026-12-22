@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
+  Image,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
@@ -17,6 +18,8 @@ import {
   hasRequestedServiceArea,
   submitServiceAreaRequest,
 } from '../services/areaRequestService';
+
+const MEDICAL_POSTER = require('../../assets/img/medicall.png');
 
 export interface AreaLocationContext {
   userId?: string | null;
@@ -124,34 +127,57 @@ export const CategoryComingSoon: React.FC<CategoryComingSoonProps> = ({
     };
   }, [category, locationData.userId, locationData.pincode, locationData.areaName]);
 
-  // Responsive typography & vector size so "NEIGHBOURHOOD" fits on one line cleanly (320px-430px)
-  // and primary button stays visible without scrolling on standard phones.
-  const { headlineFontSize, headlineLineHeight, svgWidth, svgHeight, availableMinHeight } =
-    useMemo(() => {
-      const sidePad = 36;
-      const computedHeadline = Math.min(
-        36,
-        Math.max(24, Math.floor((screenWidth - sidePad) * 0.088))
-      );
-      const computedLineHeight = Math.round(computedHeadline * 1.07);
-      const viewportHeight = Math.max(380, screenHeight - topChromeHeight);
+  const useMedicalPoster =
+    !illustration &&
+    !headlineLine1 &&
+    !headlineLine2 &&
+    !headlineLine3 &&
+    category.toLowerCase() === 'medical';
 
-      // Keep crisp 340:300 ratio up to 340x300 while leaving comfortable room for headline + subline + CTA + links
-      const reservedForTextAndCta = 302 + bottomChromeHeight;
-      const maxHByViewport = Math.min(300, Math.max(155, viewportHeight - reservedForTextAndCta));
-      const maxWByScreen = Math.min(340, screenWidth - sidePad);
-      const wFromH = Math.round(maxHByViewport * (340 / 300));
-      const finalW = Math.min(maxWByScreen, wFromH);
-      const finalH = Math.round(finalW * (300 / 340));
+  // Responsive typography & artwork size so the hero visual + subline + CTA + links
+  // fit comfortably on standard phone viewports without awkward whitespace or scrolling.
+  const {
+    headlineFontSize,
+    headlineLineHeight,
+    svgWidth,
+    svgHeight,
+    posterWidth,
+    posterHeight,
+    availableMinHeight,
+  } = useMemo(() => {
+    const sidePad = 36;
+    const computedHeadline = Math.min(
+      36,
+      Math.max(24, Math.floor((screenWidth - sidePad) * 0.088))
+    );
+    const computedLineHeight = Math.round(computedHeadline * 1.07);
+    const viewportHeight = Math.max(380, screenHeight - topChromeHeight);
 
-      return {
-        headlineFontSize: computedHeadline,
-        headlineLineHeight: computedLineHeight,
-        svgWidth: finalW,
-        svgHeight: finalH,
-        availableMinHeight: viewportHeight,
-      };
-    }, [screenWidth, screenHeight, topChromeHeight, bottomChromeHeight]);
+    // Unified 3:4 hero poster sizing (accounting for baked-in white margins in PNG)
+    const reservedBelowPoster = 128 + bottomChromeHeight;
+    const maxPosterH = Math.min(465, Math.max(250, viewportHeight - reservedBelowPoster));
+    const maxPosterW = Math.min(screenWidth - 8, Math.round(maxPosterH * 0.75));
+    const finalPosterW = Math.max(230, maxPosterW);
+    const finalPosterH = Math.round(finalPosterW * (4 / 3));
+
+    // Legacy custom SVG slot sizing (used if caller passes custom `illustration` or headline overrides)
+    const reservedForTextAndCta = 302 + bottomChromeHeight;
+    const maxHByViewport = Math.min(300, Math.max(155, viewportHeight - reservedForTextAndCta));
+    const maxWByScreen = Math.min(340, screenWidth - sidePad);
+    const wFromH = Math.round(maxHByViewport * (340 / 300));
+    const finalW = Math.min(maxWByScreen, wFromH);
+    const finalH = Math.round(finalW * (300 / 340));
+
+    return {
+      headlineFontSize: computedHeadline,
+      headlineLineHeight: computedLineHeight,
+      svgWidth: finalW,
+      svgHeight: finalH,
+      posterWidth: finalPosterW,
+      posterHeight: finalPosterH,
+      availableMinHeight: viewportHeight,
+    };
+  }, [screenWidth, screenHeight, topChromeHeight, bottomChromeHeight]);
 
   const handleRequestArea = async () => {
     if (isSubmitting || hasSent || isCheckingExisting) return;
@@ -183,63 +209,83 @@ export const CategoryComingSoon: React.FC<CategoryComingSoonProps> = ({
     <View
       style={[
         styles.root,
+        useMedicalPoster && styles.rootWithPoster,
         {
           minHeight: availableMinHeight,
           paddingBottom: bottomChromeHeight,
         },
       ]}
     >
-      {/* Centered 3-line display headline read as one accessible heading */}
-      <View
-        style={styles.headlineContainer}
-        accessible
-        accessibilityRole="header"
-        accessibilityLabel={a11yHeadline}
-      >
-        <Text
-          style={[
-            styles.headlineBase,
-            styles.headlineGrey,
-            { fontSize: headlineFontSize, lineHeight: headlineLineHeight },
-          ]}
-          importantForAccessibility="no"
+      {useMedicalPoster ? (
+        <View
+          style={styles.posterBox}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={a11yHeadline}
         >
-          {line1}
-        </Text>
-        <Text
-          style={[
-            styles.headlineBase,
-            styles.headlineGrey,
-            { fontSize: headlineFontSize, lineHeight: headlineLineHeight },
-          ]}
-          importantForAccessibility="no"
-        >
-          {line2}
-        </Text>
-        <Text
-          style={[
-            styles.headlineBase,
-            styles.headlineGreen,
-            { fontSize: headlineFontSize, lineHeight: headlineLineHeight },
-          ]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.76}
-          importantForAccessibility="no"
-        >
-          {line3}
-        </Text>
-      </View>
+          <Image
+            source={MEDICAL_POSTER}
+            style={{ width: posterWidth, height: posterHeight }}
+            resizeMode="contain"
+          />
+        </View>
+      ) : (
+        <>
+          {/* Centered 3-line display headline read as one accessible heading */}
+          <View
+            style={styles.headlineContainer}
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel={a11yHeadline}
+          >
+            <Text
+              style={[
+                styles.headlineBase,
+                styles.headlineGrey,
+                { fontSize: headlineFontSize, lineHeight: headlineLineHeight },
+              ]}
+              importantForAccessibility="no"
+            >
+              {line1}
+            </Text>
+            <Text
+              style={[
+                styles.headlineBase,
+                styles.headlineGrey,
+                { fontSize: headlineFontSize, lineHeight: headlineLineHeight },
+              ]}
+              importantForAccessibility="no"
+            >
+              {line2}
+            </Text>
+            <Text
+              style={[
+                styles.headlineBase,
+                styles.headlineGreen,
+                { fontSize: headlineFontSize, lineHeight: headlineLineHeight },
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.76}
+              importantForAccessibility="no"
+            >
+              {line3}
+            </Text>
+          </View>
 
-      {/* Decorative vector illustration (18px below headline) */}
-      <View style={styles.illustrationBox}>
-        {illustration ?? (
-          <MedicalComingSoonIllustration width={svgWidth} height={svgHeight} />
-        )}
-      </View>
+          {/* Decorative vector illustration (18px below headline) */}
+          <View style={styles.illustrationBox}>
+            {illustration ?? (
+              <MedicalComingSoonIllustration width={svgWidth} height={svgHeight} />
+            )}
+          </View>
+        </>
+      )}
 
       {/* Centered subline */}
-      <Text style={styles.subline}>{bodySubline}</Text>
+      <Text style={[styles.subline, useMedicalPoster && styles.sublineWithPoster]}>
+        {bodySubline}
+      </Text>
 
       {/* Flexible spacer pushing primary CTA to bottom of available space */}
       <View style={styles.spacer} />
@@ -318,6 +364,14 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     alignItems: 'center',
   },
+  rootWithPoster: {
+    paddingTop: 0,
+  },
+  posterBox: {
+    marginTop: -18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   headlineContainer: {
     alignItems: 'center',
     width: '100%',
@@ -349,6 +403,10 @@ const styles = StyleSheet.create({
     lineHeight: 22.5,
     color: CategoryComingSoonColors.secondaryText,
     textAlign: 'center',
+  },
+  sublineWithPoster: {
+    marginTop: -14,
+    marginBottom: 10,
   },
   spacer: {
     flexGrow: 1,
