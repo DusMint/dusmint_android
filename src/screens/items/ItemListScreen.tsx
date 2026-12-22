@@ -68,6 +68,8 @@ export const ItemListScreen: React.FC<Props> = ({ route, navigation }) => {
             const mrpRs = item.mrpPaise ? Math.round(item.mrpPaise / 100) : unitPriceRs;
             return {
               id: item.id,
+              vendorId: item.vendorId || vendorId,
+              vendorName: item.vendorName || title,
               name: item.nameEn || item.name || 'Fresh Item',
               isVeg: (item as any).isVeg !== false,
               deliveryMins: '9 MINS',

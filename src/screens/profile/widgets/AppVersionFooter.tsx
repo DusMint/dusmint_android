@@ -1,14 +1,22 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, NativeModules } from 'react-native';
+import appConfig from '../../../../app.json';
 
 interface Props {
   version?: string;
   build?: string;
 }
 
+const NATIVE_CONSTANTS = NativeModules?.InAppUpdate?.getConstants?.();
+const DEFAULT_VERSION =
+  NATIVE_CONSTANTS?.versionName || appConfig?.expo?.version || '1.0.12';
+const DEFAULT_BUILD = String(
+  NATIVE_CONSTANTS?.versionCode || appConfig?.expo?.android?.versionCode || '13'
+);
+
 export const AppVersionFooter: React.FC<Props> = ({
-  version = '1.0.0',
-  build = '42',
+  version = DEFAULT_VERSION,
+  build = DEFAULT_BUILD,
 }) => {
   return (
     <View style={styles.container}>

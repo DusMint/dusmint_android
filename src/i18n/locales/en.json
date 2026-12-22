@@ -4,7 +4,7 @@
   "auth": {
     "welcome": "Welcome to Dusmint",
     "enter_phone": "Enter your mobile number",
-    "otp_sent_to": "Enter the 4-digit code sent to",
+    "otp_sent_to": "Enter the 6-digit code sent to",
     "send_otp": "Send OTP",
     "verify_otp": "Verify & Continue",
     "resend_otp": "Resend OTP",

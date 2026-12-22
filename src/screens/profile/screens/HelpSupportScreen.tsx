@@ -13,6 +13,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
+import { LEGAL_LINKS } from '../../../config/splashVideo';
+
 interface Props {
   navigation: any;
 }
@@ -24,32 +26,32 @@ export const HelpSupportScreen: React.FC<Props> = ({ navigation }) => {
 
   const faqs = [
     {
-      q: 'How does 9-minute instant delivery work?',
-      a: 'We connect directly with hyper-local verified Mandi and Kirana stores within 1-2 km of your location. Packing begins the second your order is confirmed.',
+      q: 'How does instant local delivery work?',
+      a: 'We connect directly with hyper-local verified stores within 1–2 km of your location. Packing begins as soon as your order is confirmed.',
     },
     {
-      q: 'What if vegetables are damaged or missing?',
-      a: 'You can tap on your order under Past Orders and choose "Report Issue". Our zero-questions-asked refund policy immediately credits your account.',
+      q: 'What if items are damaged or missing?',
+      a: 'Go to Orders and tap Help or email team.dusmint@gmail.com with your Order Code and photo proof so our support team can review and process eligible refunds.',
     },
     {
-      q: 'How are Mandi prices decided?',
-      a: 'Prices are synchronized daily with the local Agricultural Produce Market (Mandi) to ensure you get direct wholesale farm-fresh rates without supermarket markups.',
+      q: 'How are store prices decided?',
+      a: 'Prices come directly from your local partner stores to keep daily groceries transparent and fair without hidden markups.',
     },
     {
       q: 'Can I cancel an order once placed?',
-      a: 'Yes, orders can be cancelled free of charge within 1 minute of placing before the partner starts packing your items.',
+      a: 'Orders can only be cancelled before the store accepts and begins packing your items.',
     },
   ];
 
-  const handleCall = () => {
-    Linking.openURL('tel:180020062634').catch(() => {
-      Alert.alert('Call Support', 'Please call our toll-free number: 1800-200-MANDI (1800-200-62634)');
+  const handleEmail = () => {
+    Linking.openURL('mailto:team.dusmint@gmail.com?subject=DusMint%20Support%20Request').catch(() => {
+      Alert.alert('Email Support', 'Please email us at team.dusmint@gmail.com');
     });
   };
 
-  const handleEmail = () => {
-    Linking.openURL('mailto:support@dusmint.com?subject=Support%20Request').catch(() => {
-      Alert.alert('Email Support', 'Please email us at support@dusmint.com');
+  const handleOpenPolicy = (url: string, label: string) => {
+    Linking.openURL(url).catch(() => {
+      Alert.alert(label, `Visit ${url} to view our ${label}.`);
     });
   };
 
@@ -78,28 +80,49 @@ export const HelpSupportScreen: React.FC<Props> = ({ navigation }) => {
       >
         {/* Instant Channels */}
         <View style={styles.section}>
-          <Text style={styles.caption}>INSTANT ASSISTANCE</Text>
+          <Text style={styles.caption}>CUSTOMER SUPPORT & LEGAL</Text>
           <View style={styles.card}>
-            <TouchableOpacity style={styles.channelRow} onPress={handleCall} activeOpacity={0.7}>
-              <View style={styles.iconCircle}>
-                <Ionicons name="call-outline" size={20} color="#047A36" />
-              </View>
-              <View style={styles.channelInfo}>
-                <Text style={styles.channelTitle}>24/7 Mandi Helpline</Text>
-                <Text style={styles.channelSub}>Toll-free 1800-200-MANDI (Immediate assistance)</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-            </TouchableOpacity>
-
-            <View style={styles.divider} />
-
             <TouchableOpacity style={styles.channelRow} onPress={handleEmail} activeOpacity={0.7}>
               <View style={styles.iconCircle}>
                 <Ionicons name="mail-outline" size={20} color="#047A36" />
               </View>
               <View style={styles.channelInfo}>
                 <Text style={styles.channelTitle}>Email Customer Care</Text>
-                <Text style={styles.channelSub}>support@dusmint.com (Response within 15 mins)</Text>
+                <Text style={styles.channelSub}>team.dusmint@gmail.com</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+            </TouchableOpacity>
+
+            <View style={styles.divider} />
+
+            <TouchableOpacity
+              style={styles.channelRow}
+              onPress={() => handleOpenPolicy(LEGAL_LINKS.termsOfService, 'Terms of Service')}
+              activeOpacity={0.7}
+            >
+              <View style={styles.iconCircle}>
+                <Ionicons name="document-text-outline" size={20} color="#047A36" />
+              </View>
+              <View style={styles.channelInfo}>
+                <Text style={styles.channelTitle}>Terms & Conditions</Text>
+                <Text style={styles.channelSub}>Read service terms and order policies</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+            </TouchableOpacity>
+
+            <View style={styles.divider} />
+
+            <TouchableOpacity
+              style={styles.channelRow}
+              onPress={() => handleOpenPolicy(LEGAL_LINKS.privacyPolicy, 'Privacy Policy')}
+              activeOpacity={0.7}
+            >
+              <View style={styles.iconCircle}>
+                <Ionicons name="shield-checkmark-outline" size={20} color="#047A36" />
+              </View>
+              <View style={styles.channelInfo}>
+                <Text style={styles.channelTitle}>Privacy Policy</Text>
+                <Text style={styles.channelSub}>How your data is handled on DusMint</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
             </TouchableOpacity>

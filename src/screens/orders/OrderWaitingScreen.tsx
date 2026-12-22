@@ -109,7 +109,7 @@ export const OrderWaitingScreen: React.FC<Props> = ({ route, navigation }) => {
         </Text>
         <Text style={styles.subtitle}>
           {confirmed
-            ? 'Your order is arriving soon. Finding a Riksho Buddy rider nearby.'
+            ? 'Your order is confirmed. Assigning a nearby delivery partner.'
             : 'Please wait while the store confirms your items.'}
         </Text>
 

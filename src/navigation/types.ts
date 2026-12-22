@@ -33,7 +33,7 @@ export type RootStackParamList = {
     initialCategory?: string;
     initialSearchQuery?: string;
   };
-  Search: undefined;
+  Search: { selectedStoreType?: string } | undefined;
   Cart: { selectedReceiver?: any; selectedPaymentMethod?: any } | undefined;
   Coupons: undefined;
   ReceiverLocation: { initialReceiver?: any } | undefined;

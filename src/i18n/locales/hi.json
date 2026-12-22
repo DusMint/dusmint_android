@@ -4,7 +4,7 @@
   "auth": {
     "welcome": "दसमिंट में आपका स्वागत है",
     "enter_phone": "अपना मोबाइल नंबर दर्ज करें",
-    "otp_sent_to": "पर भेजा गया 4-अंकों का कोड दर्ज करें",
+    "otp_sent_to": "मोबाइल नंबर पर भेजा गया 6-अंकों का कोड दर्ज करें",
     "send_otp": "ओटीपी भेजें",
     "verify_otp": "सत्यापित करें और आगे बढ़ें",
     "resend_otp": "ओटीपी पुनः भेजें",
@@ -12,12 +12,12 @@
     "delivered_in_minutes": "मिनटों में डिलीवरी",
     "skip": "छोड़ें",
     "skip_a11y": "लॉगिन छोड़ें और ब्राउज़ करें",
-    "hero_line1_fresh": "Fresh",
-    "hero_line1_rest": " has an address,",
-    "hero_line2_prefix": "it's ",
-    "hero_line2_yours": "yours",
-    "hero_headline_a11y": "Fresh has an address, it's yours",
-    "hero_subline": "Veggies, dairy, meat, medicines and more, from shops you know.",
+    "hero_line1_fresh": "ताज़गी",
+    "hero_line1_rest": " का पता,",
+    "hero_line2_prefix": "अब ",
+    "hero_line2_yours": "आपका है",
+    "hero_headline_a11y": "ताज़गी का पता, अब आपका है",
+    "hero_subline": "सब्जियां, डेयरी, मीट, दवाइयां और बहुत कुछ, आपकी जानी-पहचानी दुकानों से।",
     "login_subtitle": "शुरू करने के लिए अपना मोबाइल नंबर दर्ज करें",
     "phone_label": "मोबाइल नंबर",
     "phone_placeholder": "मोबाइल नंबर दर्ज करें",
@@ -27,7 +27,7 @@
     "terms_prefix": "आगे बढ़कर, आप हमारी ",
     "terms_link": "सेवा की शर्तें",
     "terms_and": " और ",
-    "privacy_link": "गोपनीयता नीति से सहमत होते हैं"
+    "privacy_link": "गोपनीयता नीति"
   },
   "home": {
     "deliver_to": "डिलीवरी का पता",
@@ -77,17 +77,17 @@
     "report_problem": "तौल या गुणवत्ता में समस्या दर्ज करें"
   },
   "coming_soon": {
-    "headline_line1": "COMING SOON",
-    "headline_line2": "TO YOUR",
-    "headline_line3": "NEIGHBOURHOOD",
-    "headline_full": "Coming soon to your neighbourhood",
-    "medical_subline": "DusMint Pharmacy is live in select areas. We're getting to yours soon.",
-    "request_cta": "Request Medical in your area",
-    "request_sent": "Request sent. We'll let you know",
-    "request_error": "Couldn't send request. Please try again.",
-    "shop_groceries_instead": "Shop groceries instead",
-    "need_help": "Need help?",
-    "unserviceable_title": "Unserviceable area",
-    "current_location_fallback": "Your current location"
+    "headline_line1": "जल्द आ रहा है",
+    "headline_line2": "आपके",
+    "headline_line3": "इलाके में",
+    "headline_full": "आपके इलाके में जल्द आ रहा है",
+    "medical_subline": "दसमिंट फ़ार्मेसी चुनिंदा क्षेत्रों में लाइव है। हम जल्द ही आपके इलाके में पहुँच रहे हैं।",
+    "request_cta": "अपने इलाके में मेडिकल का अनुरोध करें",
+    "request_sent": "अनुरोध भेजा गया। शुरू होते ही हम आपको सूचित करेंगे",
+    "request_error": "अनुरोध नहीं भेजा जा सका। कृपया पुनः प्रयास करें।",
+    "shop_groceries_instead": "किराना सामान देखें",
+    "need_help": "मदद चाहिए?",
+    "unserviceable_title": "सेवा अभी उपलब्ध नहीं है",
+    "current_location_fallback": "आपका वर्तमान स्थान"
   }
 }

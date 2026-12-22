@@ -8,6 +8,8 @@ export interface ProductVariant {
 
 export interface ListingProduct {
   id: string;
+  vendorId?: string;
+  vendorName?: string;
   name: string;
   isVeg: boolean;
   isAd?: boolean;

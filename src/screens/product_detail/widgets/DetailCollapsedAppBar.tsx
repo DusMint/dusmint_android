@@ -35,7 +35,7 @@ export const DetailCollapsedAppBar: React.FC<Props> = ({
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `Check out ${productName} on Shuddh Mandi!`,
+        message: `Check out ${productName} on DusMint!`,
       });
     } catch {
       // ignore

@@ -370,7 +370,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
         <RateAppFeedbackCard />
 
         {/* 4. App Version Footer */}
-        <AppVersionFooter version="1.0.12" build="13" />
+        <AppVersionFooter />
 
         {/* Bottom padding to clear bottom navigation bar */}
         <View style={{ height: 40 }} />

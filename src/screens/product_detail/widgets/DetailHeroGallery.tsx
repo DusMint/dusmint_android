@@ -47,7 +47,7 @@ export const DetailHeroGallery: React.FC<Props> = ({
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `Check out ${productName} on Shuddh Mandi!\nDelivered fresh in ${deliveryMins}.`,
+        message: `Check out ${productName} on DusMint!\nDelivered fresh in ${deliveryMins}.`,
       });
     } catch {
       // ignore
