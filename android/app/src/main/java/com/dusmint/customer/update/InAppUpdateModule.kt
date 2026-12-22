@@ -30,13 +30,16 @@ class InAppUpdateModule(reactContext: ReactApplicationContext) :
     }
 
     private var pendingPromise: Promise? = null
+    private var pendingPromiseAtMs: Long = 0L
     private var activeUpdateType: Int = AppUpdateType.FLEXIBLE
     private var installListenerRegistered = false
 
     private val installStateListener = InstallStateUpdatedListener { state ->
         if (state.installStatus() == InstallStatus.DOWNLOADED) {
             sendEvent("onInAppUpdateDownloaded")
-            appUpdateManager.completeUpdate()
+            if (activeUpdateType == AppUpdateType.IMMEDIATE) {
+                appUpdateManager.completeUpdate()
+            }
         }
     }
 
@@ -63,6 +66,18 @@ class InAppUpdateModule(reactContext: ReactApplicationContext) :
 
     init {
         reactContext.addActivityEventListener(activityEventListener)
+    }
+
+    override fun invalidate() {
+        super.invalidate()
+        reactApplicationContext.removeActivityEventListener(activityEventListener)
+        if (installListenerRegistered) {
+            try {
+                appUpdateManager.unregisterListener(installStateListener)
+            } catch (_: Exception) {}
+            installListenerRegistered = false
+        }
+        pendingPromise = null
     }
 
     override fun getName(): String = NAME
@@ -109,13 +124,14 @@ class InAppUpdateModule(reactContext: ReactApplicationContext) :
             return
         }
 
-        if (pendingPromise != null) {
+        if (pendingPromise != null && System.currentTimeMillis() - pendingPromiseAtMs < 60000L) {
             promise.resolve(Arguments.createMap().apply {
                 putBoolean("started", false)
                 putString("reason", "already_in_progress")
             })
             return
         }
+        pendingPromise = null
 
         appUpdateManager.appUpdateInfo
             .addOnSuccessListener { info ->
@@ -156,6 +172,7 @@ class InAppUpdateModule(reactContext: ReactApplicationContext) :
                         ensureInstallListener()
                     }
                     pendingPromise = promise
+                    pendingPromiseAtMs = System.currentTimeMillis()
                     val options = AppUpdateOptions.newBuilder(targetType).build()
                     val started = appUpdateManager.startUpdateFlowForResult(
                         info,

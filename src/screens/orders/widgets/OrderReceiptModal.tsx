@@ -70,17 +70,19 @@ export const OrderReceiptModal: React.FC<Props> = ({
     0
   );
   const deliveryFee = order.deliveryFeeRupees || 0;
-  const handlingFee = 5;
-  const grandTotal = order.totalRupees || itemsTotal + deliveryFee + handlingFee;
+  const handlingFee = itemsTotal > 0 ? 10 : 0;
+  const partnerFee = itemsTotal > 0 ? 20 : 0;
+  const smallCartFee = itemsTotal > 0 && itemsTotal < 49 ? 15 : 0;
+  const baseTotal = itemsTotal + deliveryFee + handlingFee + partnerFee + smallCartFee;
+  const grandTotal = order.totalRupees || baseTotal;
+  const inferredDiscount = Math.max(0, baseTotal - grandTotal);
 
   const isDelivered = order.status === 'delivered';
+  const isCancelled = order.status === 'cancelled';
+  const isUod = /cash|cod|delivery/i.test(order.paymentModeTitle || '');
 
   const handleDownloadInvoice = () => {
-    Alert.alert(
-      'Invoice Downloaded',
-      `Tax Invoice for Order #${order.orderCode} has been saved to your downloads.\nGSTIN: 23AABCS1429B1Z2`,
-      [{ text: 'OK' }]
-    );
+    handleShareReceipt();
   };
 
   const handleShareReceipt = async () => {
@@ -160,30 +162,52 @@ export const OrderReceiptModal: React.FC<Props> = ({
                     <View style={styles.storeInfo}>
                       <Text style={styles.storeName}>{order.storeName}</Text>
                       <Text style={styles.storeMeta}>
-                        Verified Mandi Partner • Vijay Nagar
+                        Verified DusMint Partner
                       </Text>
                     </View>
                     <View
                       style={[
                         styles.statusPill,
                         {
-                          backgroundColor: isDelivered ? '#E4F7F1' : '#E3EEFB',
+                          backgroundColor: isDelivered
+                            ? '#E4F7F1'
+                            : isCancelled
+                            ? '#FEF2F2'
+                            : '#E3EEFB',
                         },
                       ]}
                     >
                       <Ionicons
-                        name={isDelivered ? 'checkmark-circle' : 'time'}
+                        name={
+                          isDelivered
+                            ? 'checkmark-circle'
+                            : isCancelled
+                            ? 'close-circle'
+                            : 'time'
+                        }
                         size={12}
-                        color={isDelivered ? '#1B9A5B' : '#0066FF'}
+                        color={
+                          isDelivered
+                            ? '#1B9A5B'
+                            : isCancelled
+                            ? '#DC2626'
+                            : '#0066FF'
+                        }
                         style={{ marginRight: 3 }}
                       />
                       <Text
                         style={[
                           styles.statusText,
-                          { color: isDelivered ? '#1B9A5B' : '#0066FF' },
+                          {
+                            color: isDelivered
+                              ? '#1B9A5B'
+                              : isCancelled
+                              ? '#DC2626'
+                              : '#0066FF',
+                          },
                         ]}
                       >
-                        {isDelivered ? 'Delivered' : 'In Progress'}
+                        {isDelivered ? 'Delivered' : isCancelled ? 'Cancelled' : 'In Progress'}
                       </Text>
                     </View>
                   </View>
@@ -191,7 +215,7 @@ export const OrderReceiptModal: React.FC<Props> = ({
                   <View style={styles.slotDeliveryRow}>
                     <Ionicons name="flash" size={13} color="#F59E0B" />
                     <Text style={styles.slotDeliveryText}>
-                      Delivery Slot: <Text style={styles.bold}>{order.slotName}</Text> • 9 Mins Guaranteed
+                      Delivery Slot: <Text style={styles.bold}>{order.slotName}</Text>
                     </Text>
                   </View>
                 </View>
@@ -236,7 +260,7 @@ export const OrderReceiptModal: React.FC<Props> = ({
                   ))}
                 </View>
 
-                {/* 3. Detailed Bill Summary (Instamart Format) */}
+                {/* 3. Detailed Bill Summary */}
                 <View style={styles.cardSection}>
                   <Text style={styles.sectionTitle}>BILL SUMMARY</Text>
 
@@ -254,28 +278,46 @@ export const OrderReceiptModal: React.FC<Props> = ({
                   </View>
 
                   <View style={styles.billRow}>
-                    <Text style={styles.billLabel}>Delivery Partner Fee</Text>
+                    <Text style={styles.billLabel}>Partner & Packing Fee</Text>
+                    <Text style={styles.billValue}>₹{partnerFee}</Text>
+                  </View>
+
+                  {smallCartFee > 0 ? (
+                    <View style={styles.billRow}>
+                      <Text style={styles.billLabel}>Small Cart Fee</Text>
+                      <Text style={styles.billValue}>₹{smallCartFee}</Text>
+                    </View>
+                  ) : null}
+
+                  <View style={styles.billRow}>
+                    <Text style={styles.billLabel}>Delivery Fee</Text>
                     <View style={styles.strikethroughRow}>
-                      <Text style={styles.strikeText}>₹25</Text>
+                      {deliveryFee === 0 ? <Text style={styles.strikeText}>₹35</Text> : null}
                       <Text style={styles.freeGreenText}>
                         {deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`}
                       </Text>
                     </View>
                   </View>
 
-                  <View style={styles.billRow}>
-                    <Text style={styles.billLabel}>Taxes & GST (Included)</Text>
-                    <Text style={styles.billValue}>₹0</Text>
-                  </View>
+                  {inferredDiscount > 0 ? (
+                    <View style={styles.billRow}>
+                      <Text style={styles.billLabel}>Coupon / Discount</Text>
+                      <Text style={styles.freeGreenText}>-₹{inferredDiscount}</Text>
+                    </View>
+                  ) : null}
 
                   <View style={styles.dashedDivider} />
 
                   <View style={styles.grandTotalRow}>
                     <View>
-                      <Text style={styles.grandTotalLabel}>Total Paid</Text>
-                      <Text style={styles.savingsPill}>
-                        Saved ₹35 on this order
+                      <Text style={styles.grandTotalLabel}>
+                        {isUod && !isDelivered ? 'Total Payable' : 'Total Paid'}
                       </Text>
+                      {(inferredDiscount > 0 || deliveryFee === 0) ? (
+                        <Text style={styles.savingsPill}>
+                          Saved ₹{inferredDiscount + (deliveryFee === 0 ? 35 : 0)} on this order
+                        </Text>
+                      ) : null}
                     </View>
                     <Text style={styles.grandTotalValue}>₹{grandTotal}</Text>
                   </View>
@@ -285,12 +327,29 @@ export const OrderReceiptModal: React.FC<Props> = ({
                     <View style={styles.paymentModeLeft}>
                       <Ionicons name="card" size={16} color="#0066FF" />
                       <Text style={styles.paymentModeText}>
-                        Paid via {order.paymentModeTitle || 'Google Pay (UPI)'}
+                        {isUod && !isDelivered ? 'Mode: ' : 'Paid via '}
+                        {order.paymentModeTitle || 'Online UPI'}
                       </Text>
                     </View>
-                    <View style={styles.paidBadge}>
-                      <Ionicons name="checkmark-done" size={13} color="#1B9A5B" />
-                      <Text style={styles.paidBadgeText}>PAID</Text>
+                    <View
+                      style={[
+                        styles.paidBadge,
+                        isCancelled && { backgroundColor: '#FEF2F2' },
+                      ]}
+                    >
+                      <Ionicons
+                        name={isCancelled ? 'close' : isUod && !isDelivered ? 'time-outline' : 'checkmark-done'}
+                        size={13}
+                        color={isCancelled ? '#DC2626' : '#1B9A5B'}
+                      />
+                      <Text
+                        style={[
+                          styles.paidBadgeText,
+                          isCancelled && { color: '#DC2626' },
+                        ]}
+                      >
+                        {isCancelled ? 'CANCELLED' : isUod && !isDelivered ? 'PAY ON DELIVERY' : 'PAID'}
+                      </Text>
                     </View>
                   </View>
                 </View>
@@ -329,15 +388,15 @@ export const OrderReceiptModal: React.FC<Props> = ({
                   </View>
                 </View>
 
-                {/* 5. Download Invoice Button */}
+                {/* 5. Share Receipt Button */}
                 <TouchableOpacity
                   style={styles.downloadInvoiceBtn}
                   onPress={handleDownloadInvoice}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="document-text-outline" size={18} color="#0066FF" />
+                  <Ionicons name="share-social-outline" size={18} color="#0066FF" />
                   <Text style={styles.downloadInvoiceText}>
-                    Download Tax Invoice (PDF)
+                    Share Order Receipt
                   </Text>
                 </TouchableOpacity>
 
@@ -348,7 +407,7 @@ export const OrderReceiptModal: React.FC<Props> = ({
                     onClose();
                     Alert.alert(
                       'DusMint Support',
-                      'Need help with this order? Call 1800-DUSMINT or chat in app.'
+                      'Need help with this order? Visit Account -> Help & Support or email team.dusmint@gmail.com.'
                     );
                   }}
                   activeOpacity={0.7}

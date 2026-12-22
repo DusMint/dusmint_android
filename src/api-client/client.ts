@@ -587,9 +587,14 @@ export class DusmintApiClient {
       if (err?.response) {
         throw err;
       }
+      // Never silently create an unpaid RPC order for prepaid Razorpay flows or coupon orders
+      const mode = String(payload.paymentMode || '').toLowerCase();
+      if (mode !== 'upi_on_delivery' || payload.couponCode) {
+        throw err;
+      }
     }
 
-    // Offline/unreachable fallback: Direct Supabase Serverless Atomic RPC
+    // Offline/unreachable fallback (Cash / UPI on Delivery without coupon only): Direct Supabase Serverless Atomic RPC
     const rpcRes = await this.supabase.post('/rpc/place_order_atomic', {
       p_user_id: this.currentUserId,
       p_cluster_id: payload.clusterId,

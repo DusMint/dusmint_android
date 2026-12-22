@@ -46,6 +46,15 @@
       <action android:name="android.intent.action.VIEW"/>
       <data android:scheme="bhim"/>
     </intent>
+    <intent>
+      <action android:name="android.intent.action.VIEW"/>
+      <data android:scheme="market"/>
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.VIEW"/>
+      <data android:scheme="riksho"/>
+    </intent>
+    <package android:name="com.riksho.customer"/>
     <package android:name="com.google.android.apps.nbu.paisa.user"/>
     <package android:name="com.phonepe.app"/>
     <package android:name="net.one97.paytm"/>
@@ -71,6 +80,7 @@
         <action android:name="android.intent.action.VIEW"/>
         <category android:name="android.intent.category.DEFAULT"/>
         <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="dusmint"/>
         <data android:scheme="com.dusmint.customer"/>
       </intent-filter>
     </activity>

@@ -41,6 +41,9 @@ export function ForceUpdateGate() {
       const mod = NativeModules?.InAppUpdate;
       if (!mod?.checkAndStartUpdate) return false;
       const res = await mod.checkAndStartUpdate(isImmediate);
+      if (isImmediate) {
+        return Boolean(res?.started && res?.accepted !== false);
+      }
       return Boolean(res?.started);
     } catch {
       return false;
@@ -49,11 +52,12 @@ export function ForceUpdateGate() {
 
   const checkVersion = useCallback(async () => {
     try {
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'https://api.riksho.com';
+      const rawApiUrl = process.env.EXPO_PUBLIC_API_URL || 'https://api.riksho.com';
+      const rootUrl = rawApiUrl.replace(/\/api\/v1\/?$/, '').replace(/\/+$/, '');
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 6000);
 
-      const response = await fetch(`${apiUrl}/app/version?app=dusmint`, {
+      const response = await fetch(`${rootUrl}/app/version?app=dusmint`, {
         signal: controller.signal,
         headers: { Accept: 'application/json' },
       });

@@ -71,27 +71,13 @@ class MainApplication : Application(), ReactApplication {
     ApplicationLifecycleDispatcher.onApplicationCreate(this)
 
     registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
-      private var resumeCount = 0
-
       override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
         if (activity.javaClass.name.contains("CheckoutActivity")) {
           checkoutActivityRef = java.lang.ref.WeakReference(activity)
-          resumeCount = 0
         }
       }
 
-      override fun onActivityResumed(activity: Activity) {
-        if (activity.javaClass.name.contains("CheckoutActivity")) {
-          resumeCount++
-          if (resumeCount > 1) {
-            Handler(Looper.getMainLooper()).postDelayed({
-              dismissCheckoutActivity()
-            }, 400)
-          }
-        } else if (activity.javaClass.name.contains("MainActivity")) {
-          dismissCheckoutActivity()
-        }
-      }
+      override fun onActivityResumed(activity: Activity) {}
 
       override fun onActivityPaused(activity: Activity) {}
       override fun onActivityStarted(activity: Activity) {}

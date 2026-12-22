@@ -241,8 +241,8 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     appLeftForegroundRef.current = false;
     setIsProcessing(false);
     showPaymentToast(
-      'Payment not completed',
-      'No amount was deducted from your account',
+      'Payment not confirmed yet',
+      'If any amount was debited, it will auto-refund in 3–5 days',
       'Switch',
       () => {
         dismissToast();
@@ -254,21 +254,28 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     );
   }, [stopOrderPolling, showPaymentToast, dismissToast, navigation]);
 
+  const pollingOrderIdRef = useRef<string | null>(null);
+
   const startOrderStatusPolling = useCallback(
     (snapshot: NonNullable<typeof orderSuccessModal>) => {
+      if (isPollingRef.current && pollingOrderIdRef.current === snapshot.orderId) {
+        return;
+      }
       stopOrderPolling();
+      pollingOrderIdRef.current = snapshot.orderId;
       isPollingRef.current = true;
       isVerifyingPaymentRef.current = true;
       setIsProcessing(true);
       let attempts = 0;
-      const maxAttempts = 3; // 0ms + 800ms + 1200ms -> < 3s verification
+      const maxAttempts = 10; // ~20s polling window for slower UPI intent callbacks
 
-      // Hard watchdog so spinner can never hang beyond 4.5s
+      // Watchdog so spinner cannot hang indefinitely if bank/gateway stalls
       pollWatchdogRef.current = setTimeout(() => {
         if (!hasCompletedPaymentRef.current && isPollingRef.current) {
+          pollingOrderIdRef.current = null;
           failAndUnlockOrder();
         }
-      }, 4500);
+      }, 22000);
 
       const runPoll = async () => {
         if (!isPollingRef.current || hasCompletedPaymentRef.current) return;
@@ -277,18 +284,20 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           const statusRes = await dusmintApi.checkOrderPaymentStatus(snapshot.orderId);
           if (!isPollingRef.current || hasCompletedPaymentRef.current) return;
           if (statusRes?.paid) {
+            pollingOrderIdRef.current = null;
             finalizeSuccessOrder(snapshot);
             return;
           }
         } catch {}
 
         if (attempts >= maxAttempts) {
+          pollingOrderIdRef.current = null;
           failAndUnlockOrder();
           return;
         }
 
         if (isPollingRef.current) {
-          pollTimerRef.current = setTimeout(runPoll, 900);
+          pollTimerRef.current = setTimeout(runPoll, 2000);
         }
       };
 
@@ -523,11 +532,14 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
     const errorSub = DeviceEventEmitter.addListener('Razorpay::PAYMENT_ERROR', () => {
       const pending = pendingUpiOrderRef.current;
       if (!pending || hasCompletedPaymentRef.current) return;
-      setTimeout(() => {
-        if (!hasCompletedPaymentRef.current && pendingUpiOrderRef.current && AppState.currentState === 'active') {
-          startOrderStatusPolling(pendingUpiOrderRef.current);
-        }
-      }, 250);
+      if (!appLeftForegroundRef.current) {
+        // Immediate cancel/back before leaving app — check once quickly instead of noisy race
+        setTimeout(() => {
+          if (!hasCompletedPaymentRef.current && pendingUpiOrderRef.current && AppState.currentState === 'active') {
+            startOrderStatusPolling(pendingUpiOrderRef.current);
+          }
+        }, 250);
+      }
     });
 
     const appStateSub = AppState.addEventListener('change', (nextState) => {
@@ -775,6 +787,15 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
             startOrderStatusPolling(orderPayloadSnapshot);
           })
           .catch((rzpErr: any) => {
+            // If user cancelled Razorpay modal immediately without switching to a UPI app, unlock quickly
+            const errDesc = String(rzpErr?.description || rzpErr?.error?.description || rzpErr?.message || '');
+            const userDismissedModal =
+              !appLeftForegroundRef.current &&
+              (rzpErr?.code === 0 || /cancel|dismiss|back/i.test(errDesc));
+            if (userDismissedModal) {
+              failAndUnlockOrder();
+              return;
+            }
             setTimeout(() => {
               if (hasCompletedPaymentRef.current || !pendingUpiOrderRef.current) return;
               if (AppState.currentState === 'active') {
