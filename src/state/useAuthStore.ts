@@ -3,6 +3,10 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { UserProfile, dusmintApi } from '@dusmint/api-client';
 import { useLocationStore } from './useLocationStore';
+import { useCartStore } from './useCartStore';
+import { useOrderStore } from './useOrderStore';
+import { useWishlistStore } from './useWishlistStore';
+import i18n, { initI18n } from '../i18n';
 
 /**
  * Returns true only when the authenticated user has not yet saved a real display name
@@ -100,6 +104,8 @@ export const useAuthStore = create<AuthState>()(
       },
 
       setLanguage: (lang) => {
+        initI18n(lang);
+        i18n.changeLanguage(lang === 'mr' ? 'en' : lang).catch(() => {});
         set({ preferredLanguage: lang });
       },
 
@@ -126,8 +132,13 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: () => {
+        void dusmintApi.unregisterPushToken();
         dusmintApi.setAuthToken(null, '');
         useLocationStore.getState().resetLocationSession();
+        useCartStore.getState().clearCart();
+        useCartStore.setState({ savedReceivers: [] });
+        useOrderStore.getState().setOrders([]);
+        useWishlistStore.getState().resetWishlistSession();
         set({
           token: null,
           user: null,

@@ -128,6 +128,7 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const isRiderPickedUp =
     isDelivered ||
+    effectiveStatus === 'assigned_to_rider' ||
     effectiveStatus === 'picked_up' ||
     effectiveStatus === 'out_for_delivery' ||
     effectiveStatus === 'on_the_way' ||
@@ -197,7 +198,6 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
   }, [orderId]);
 
   useEffect(() => {
-    useCartStore.getState().clearCart();
     fetchOrder();
 
     if (!isDelivered && !isCancelled) {
@@ -270,9 +270,17 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
       `Need help with Order #${displayOrderCode}?`,
       [
         {
-          text: 'Call Helpline',
-          onPress: () => Linking.openURL('tel:180020062634').catch(() => {}),
+          text: 'Help & Support',
+          onPress: () => navigation.navigate('HelpSupport'),
         },
+        ...(isDelivered && orderId
+          ? [
+              {
+                text: 'Report Quality Issue',
+                onPress: () => navigation.navigate('ReportClaim', { orderId }),
+              },
+            ]
+          : []),
         { text: 'Close', style: 'cancel' },
       ]
     );
@@ -280,10 +288,16 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const executeReorder = () => {
     const cleanVendorName = (resolvedStoreName || 'Local Store').split(',')[0].trim();
+    const cart = useCartStore.getState();
+    let addedCount = 0;
     displayItems.forEach((item) => {
-      useCartStore.getState().addItem({
-        id: item.id,
-        vendorId: resolvedVendorId || '',
+      const catalogItemId = (item as any).itemId || item.id;
+      const itemVendorId = (item as any).vendorId || resolvedVendorId || '';
+      if (!catalogItemId || !itemVendorId) return;
+      const qty = Math.max(1, Number(item.quantity || 1));
+      cart.addItem({
+        id: catalogItemId,
+        vendorId: itemVendorId,
         vendorName: cleanVendorName,
         categoryId: 'cat-reorder',
         nameEn: item.name,
@@ -293,7 +307,15 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
         photoUrl: item.imageUrl,
         isInStock: true,
       });
+      if (qty > 1) {
+        cart.setItemQuantity(catalogItemId, qty, false);
+      }
+      addedCount++;
     });
+    if (addedCount === 0) {
+      Alert.alert('Unavailable', 'Items from this order could not be added directly. Please browse the store.');
+      return;
+    }
     navigation.navigate('Cart');
   };
 
@@ -323,14 +345,6 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
   const handleStorePress = () => {
     if (resolvedVendorId) {
       navigation.navigate('VendorShop', { vendorId: resolvedVendorId });
-      return;
-    }
-    const cleanName = (resolvedStoreName || '').split(',')[0].toLowerCase().trim();
-    const shop = LOCAL_SHOPS.find(
-      (s) => s.shopName.toLowerCase().trim() === cleanName
-    );
-    if (shop) {
-      navigation.navigate('VendorShop', { vendorId: shop.id, shop });
     }
   };
 

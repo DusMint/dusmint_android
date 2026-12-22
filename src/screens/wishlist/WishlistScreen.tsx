@@ -143,22 +143,31 @@ export const WishlistScreen: React.FC<Props> = ({ navigation }) => {
 
   const handleMoveAllToCart = () => {
     if (wishlistItems.length === 0) return;
-    const firstItem = wishlistItems[0];
-    const targetVendorId = firstItem.vendorId || 's1';
-    const targetVendorName = firstItem.vendorName || 'Local Partner Store';
+    const firstValid = wishlistItems.find((i) => i.isInStock && i.vendorId);
+    if (!firstValid || !firstValid.vendorId) {
+      Alert.alert('Unavailable', 'No in-stock wishlist items are available right now.');
+      return;
+    }
+    const targetVendorId = firstValid.vendorId;
+    const targetVendorName = firstValid.vendorName || 'Store';
 
     const executeAdd = () => {
       let addedCount = 0;
       wishlistItems.forEach((item) => {
-        if (item.isInStock && (item.vendorId || 's1') === targetVendorId) {
+        if (item.isInStock && item.vendorId === targetVendorId) {
           addItemToCart(item);
           addedCount++;
         }
       });
 
+      if (addedCount === 0) {
+        Alert.alert('Unavailable', 'No in-stock items could be moved to your cart.');
+        return;
+      }
+
       Alert.alert(
         'Items Added to Cart',
-        `${addedCount} items from ${targetVendorName} moved to your cart. Ready for 9-minute instant delivery!`,
+        `${addedCount} item${addedCount === 1 ? '' : 's'} from ${targetVendorName} moved to your cart.`,
         [
           { text: 'Keep Browsing', style: 'cancel' },
           { text: 'View Cart', onPress: () => navigation.navigate('Cart') },
@@ -197,14 +206,23 @@ export const WishlistScreen: React.FC<Props> = ({ navigation }) => {
       const quantityInCart = getItemQuantity(product.id);
 
       return (
-        <View key={product.id} style={styles.card}>
+        <TouchableOpacity
+          key={product.id}
+          style={styles.card}
+          activeOpacity={0.92}
+          onPress={() => navigation.navigate('ProductDetail', { productId: product.id })}
+        >
           {/* Top Image Box */}
           <View style={styles.imageContainer}>
-            <Image
-              source={{ uri: product.photoUrl || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400' }}
-              style={styles.productImage}
-              resizeMode="contain"
-            />
+            {product.photoUrl ? (
+              <Image
+                source={{ uri: product.photoUrl }}
+                style={styles.productImage}
+                resizeMode="contain"
+              />
+            ) : (
+              <Ionicons name="basket-outline" size={34} color="#94A3B8" />
+            )}
 
             {/* Discount Badge */}
             {discount > 0 && (
@@ -224,10 +242,12 @@ export const WishlistScreen: React.FC<Props> = ({ navigation }) => {
             </TouchableOpacity>
 
             {/* Delivery tag pill */}
-            <View style={styles.deliveryTag}>
-              <Ionicons name="flash" size={10} color="#047A36" style={{ marginRight: 2 }} />
-              <Text style={styles.deliveryText}>{product.deliveryMins || '9 MINS'}</Text>
-            </View>
+            {product.deliveryMins ? (
+              <View style={styles.deliveryTag}>
+                <Ionicons name="flash" size={10} color="#047A36" style={{ marginRight: 2 }} />
+                <Text style={styles.deliveryText}>{product.deliveryMins}</Text>
+              </View>
+            ) : null}
           </View>
 
           {/* Product Info */}
@@ -286,10 +306,10 @@ export const WishlistScreen: React.FC<Props> = ({ navigation }) => {
               )}
             </View>
           </View>
-        </View>
+        </TouchableOpacity>
       );
     },
-    [getItemQuantity, addItemToCart, incrementCart, decrementCart, removeItem]
+    [cartItems, currentVendorId, currentVendorName, getItemQuantity, addItemToCart, incrementCart, decrementCart, removeItem, navigation]
   );
 
   const renderShopCard = (shop: WishlistShop) => {
@@ -297,7 +317,7 @@ export const WishlistScreen: React.FC<Props> = ({ navigation }) => {
       <TouchableOpacity
         key={shop.id}
         style={styles.shopCard}
-        onPress={() => navigation.navigate('ShopDetail', { shop })}
+        onPress={() => navigation.navigate('VendorShop', { vendorId: shop.id, shop })}
         activeOpacity={0.92}
       >
         <View style={styles.shopImageContainer}>
@@ -355,7 +375,7 @@ export const WishlistScreen: React.FC<Props> = ({ navigation }) => {
           <View style={styles.shopActionRow}>
             <TouchableOpacity
               style={styles.exploreStoreBtn}
-              onPress={() => navigation.navigate('ShopDetail', { shop })}
+              onPress={() => navigation.navigate('VendorShop', { vendorId: shop.id, shop })}
               activeOpacity={0.8}
             >
               <Text style={styles.exploreStoreText}>Explore Store</Text>
@@ -489,7 +509,7 @@ export const WishlistScreen: React.FC<Props> = ({ navigation }) => {
                 <Text style={styles.emptySubtitle}>Tap the heart on any product to save it here.</Text>
                 <TouchableOpacity
                   style={styles.emptyActionBtn}
-                  onPress={() => navigation.navigate('HomeTab')}
+                  onPress={() => navigation.navigate('MainTabs', { screen: 'HomeTab' })}
                   activeOpacity={0.8}
                 >
                   <Text style={styles.emptyActionBtnText}>Explore Fresh Store</Text>
@@ -512,7 +532,7 @@ export const WishlistScreen: React.FC<Props> = ({ navigation }) => {
                 <Text style={styles.emptySubtitle}>Tap the heart inside any store to bookmark it here.</Text>
                 <TouchableOpacity
                   style={styles.emptyActionBtn}
-                  onPress={() => navigation.navigate('HomeTab')}
+                  onPress={() => navigation.navigate('MainTabs', { screen: 'HomeTab' })}
                   activeOpacity={0.8}
                 >
                   <Text style={styles.emptyActionBtnText}>Explore Nearby Stores</Text>

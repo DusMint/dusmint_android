@@ -203,11 +203,15 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
       await dusmintApi.sendPhoneOtp(fullPhone);
       setTimer(30);
       setSmsAttemptKey((prev) => prev + 1);
-    } catch {
-      setTimer(30);
+      setShowResendModal(true);
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Could not resend OTP right now. Please try again.';
+      setError(msg);
     } finally {
       setResending(false);
-      setShowResendModal(true);
     }
   };
 

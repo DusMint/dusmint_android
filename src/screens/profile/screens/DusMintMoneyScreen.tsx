@@ -115,7 +115,7 @@ export const DusMintMoneyScreen: React.FC<Props> = ({ navigation }) => {
             <Text style={styles.emptyTitle}>No transactions yet</Text>
             <TouchableOpacity
               style={styles.addBtn}
-              onPress={() => navigation.navigate('HomeTab')}
+              onPress={() => navigation.navigate('MainTabs', { screen: 'HomeTab' })}
               activeOpacity={0.8}
             >
               <Text style={styles.addBtnText}>Explore Fresh Store</Text>

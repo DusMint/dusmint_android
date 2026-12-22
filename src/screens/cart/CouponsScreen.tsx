@@ -128,7 +128,7 @@ export const CouponsScreen: React.FC = () => {
   }, [loadCoupons]);
 
   const handleCouponChange = (text: string) => {
-    const cleaned = text.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 12);
+    const cleaned = text.replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase().slice(0, 24);
     setCouponInput(cleaned);
     if (statusMessage) setStatusMessage(null);
   };
@@ -150,8 +150,14 @@ export const CouponsScreen: React.FC = () => {
     try {
       const res = await dusmintApi.validateCoupon(codeToApply, totalPaise);
       if (res?.valid && res.coupon) {
-        applyCoupon(res.coupon);
         const savedRupees = Math.max(0, Math.round((res.discountPaise || 0) / 100));
+        if (savedRupees <= 0) {
+          setStatusMessage(
+            res?.message || `"${codeToApply}" gives ₹0 discount on this order total.`
+          );
+          return;
+        }
+        applyCoupon(res.coupon);
         setCelebrationModal({
           code: res.coupon.code,
           savedRupees,
@@ -199,7 +205,7 @@ export const CouponsScreen: React.FC = () => {
             placeholder="Enter coupon code"
             placeholderTextColor="#94A3B8"
             autoCapitalize="characters"
-            maxLength={12}
+            maxLength={24}
             style={styles.input}
           />
           <TouchableOpacity
@@ -272,11 +278,20 @@ export const CouponsScreen: React.FC = () => {
                   </View>
 
                   <TouchableOpacity
-                    disabled={true}
-                    activeOpacity={1}
-                    style={styles.applyBtnDisabled}
+                    disabled={checking}
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      if (isApplied) {
+                        removeCoupon();
+                      } else {
+                        handleApplyCouponCode(coupon.code);
+                      }
+                    }}
+                    style={isApplied ? styles.removeBtn : styles.applyBtn}
                   >
-                    <Text style={styles.applyBtnDisabledText}>Apply</Text>
+                    <Text style={isApplied ? styles.removeBtnText : styles.applyBtnText}>
+                      {isApplied ? 'Remove' : 'Apply'}
+                    </Text>
                   </TouchableOpacity>
                 </View>
 
@@ -495,6 +510,19 @@ const styles = StyleSheet.create({
   useCodeBold: {
     fontFamily: 'PlusJakartaSans-Bold',
     color: '#1F2937',
+  },
+  applyBtn: {
+    borderWidth: 1,
+    borderColor: '#227E1B',
+    backgroundColor: '#F0FDF4',
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  applyBtnText: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 13.5,
+    color: '#227E1B',
   },
   applyBtnDisabled: {
     backgroundColor: '#E5E7EB',

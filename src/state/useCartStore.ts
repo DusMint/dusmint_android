@@ -402,7 +402,6 @@ export const useCartStore = create<CartState>()(
       currentVendorName: null,
       previousCartSnapshot: null,
       cartInventoryAlerts: {},
-      savedReceivers: [],
       selectedReceiver: null,
       appliedCoupon: null,
     });

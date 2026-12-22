@@ -2,6 +2,8 @@ import { create } from 'zustand';
 
 export interface OrderItemPreview {
   id: string;
+  itemId?: string;
+  vendorId?: string;
   name: string;
   price: number;
   quantity: number;
@@ -12,7 +14,24 @@ export interface OrderItemPreview {
 export interface PlacedOrder {
   id: string;
   orderCode: string;
-  status: 'placed' | 'confirmed' | 'packing' | 'on_the_way' | 'delivered' | 'cancelled';
+  status:
+    | 'placed'
+    | 'awaiting_vendors'
+    | 'confirmed'
+    | 'packing'
+    | 'ready'
+    | 'ready_for_pickup'
+    | 'rider_searching'
+    | 'rider_assigned'
+    | 'picking_up'
+    | 'assigned_to_rider'
+    | 'picked_up'
+    | 'out_for_delivery'
+    | 'on_the_way'
+    | 'delivered'
+    | 'completed'
+    | 'partially_rejected'
+    | 'cancelled';
   slotName: string;
   createdAt: string; // ISO date string
   items: OrderItemPreview[];
@@ -61,13 +80,13 @@ export const useOrderStore = create<OrderState>((set, get) => ({
 
   getActiveOrders: () => {
     return get().orders.filter(
-      (o) => o.status !== 'delivered' && o.status !== 'cancelled'
+      (o) => o.status !== 'delivered' && o.status !== 'completed' && o.status !== 'cancelled'
     );
   },
 
   getPastOrders: () => {
     return get().orders.filter(
-      (o) => o.status === 'delivered' || o.status === 'cancelled'
+      (o) => o.status === 'delivered' || o.status === 'completed' || o.status === 'cancelled'
     );
   },
 }));

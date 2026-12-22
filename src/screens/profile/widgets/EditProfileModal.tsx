@@ -50,24 +50,14 @@ export const EditProfileModal: React.FC<Props> = ({
   const backdropAnim = useRef(new Animated.Value(0)).current;
   const sheetAnim = useRef(new Animated.Value(600)).current;
 
-  const [fullName, setFullName] = useState(user?.fullName || 'Dusmint Customer');
+  const [fullName, setFullName] = useState(user?.fullName || '');
   const [email, setEmail] = useState(cleanInitialEmail);
-  const [isEmailVerified, setIsEmailVerified] = useState(
-    !!cleanInitialEmail && (user?.isEmailVerified ?? true)
-  );
   const [selectedLang, setSelectedLang] = useState<'en' | 'hi' | 'mr'>(
     preferredLanguage || 'en'
   );
   const [isSaving, setIsSaving] = useState(false);
   const [nameError, setNameError] = useState('');
   const [emailError, setEmailError] = useState('');
-
-  // OTP Verification state
-  const [isVerifyingEmail, setIsVerifyingEmail] = useState(false);
-  const [emailOtp, setEmailOtp] = useState('');
-  const [otpError, setOtpError] = useState('');
-  const [resendTimer, setResendTimer] = useState(30);
-  const [isSendingOtp, setIsSendingOtp] = useState(false);
 
   // Smooth appearance transition
   useEffect(() => {
@@ -77,15 +67,11 @@ export const EditProfileModal: React.FC<Props> = ({
         user?.email && !user.email.toLowerCase().includes('@dusmint.com')
           ? user.email
           : '';
-      setFullName(user?.fullName || 'Dusmint Customer');
+      setFullName(user?.fullName || '');
       setEmail(existingEmail);
-      setIsEmailVerified(!!existingEmail && (user?.isEmailVerified ?? true));
       setSelectedLang(preferredLanguage || 'en');
       setNameError('');
       setEmailError('');
-      setIsVerifyingEmail(false);
-      setEmailOtp('');
-      setOtpError('');
 
       backdropAnim.setValue(0);
       sheetAnim.setValue(600);
@@ -138,61 +124,9 @@ export const EditProfileModal: React.FC<Props> = ({
     });
   };
 
-  useEffect(() => {
-    let interval: any;
-    if (isVerifyingEmail && resendTimer > 0) {
-      interval = setInterval(() => {
-        setResendTimer((prev) => (prev > 0 ? prev - 1 : 0));
-      }, 1000);
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isVerifyingEmail, resendTimer]);
-
   const phoneDigits = user?.phone
     ? user.phone.replace(/[^0-9]/g, '').slice(-10)
-    : '9876543210';
-
-  const handleSendOtp = () => {
-    const trimmed = email.trim();
-    if (!trimmed) {
-      setEmailError('Please enter an email address first');
-      return;
-    }
-    if (trimmed.toLowerCase().endsWith('@dusmint.com')) {
-      setEmailError('Please enter your personal email address (e.g. Gmail)');
-      return;
-    }
-    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-    if (!emailRegex.test(trimmed)) {
-      setEmailError('Please enter a valid email address');
-      return;
-    }
-
-    setEmailError('');
-    setIsSendingOtp(true);
-    setTimeout(() => {
-      setIsSendingOtp(false);
-      setIsVerifyingEmail(true);
-      setResendTimer(30);
-      setEmailOtp('');
-      setOtpError('');
-    }, 400);
-  };
-
-  const handleVerifyOtpCode = (code: string) => {
-    if (code === '4210' || code.length === 4) {
-      setIsEmailVerified(true);
-      setIsVerifyingEmail(false);
-      setEmailOtp('');
-      setOtpError('');
-      setEmailError('');
-      Alert.alert('Email Verified', `${email.trim()} has been verified successfully.`);
-    } else {
-      setOtpError('Incorrect code. Use demo code 4210.');
-    }
-  };
+    : '';
 
   const handleSave = async () => {
     if (!fullName.trim()) {
@@ -211,59 +145,39 @@ export const EditProfileModal: React.FC<Props> = ({
         setEmailError('Please enter a valid email address');
         return;
       }
-      if (!isEmailVerified) {
-        Alert.alert(
-          'Email Verification Required',
-          'Please verify your email address before saving, or clear the email field to save without email.',
-          [
-            { text: 'Verify Now', onPress: handleSendOtp },
-            {
-              text: 'Clear Email & Save',
-              style: 'destructive',
-              onPress: () => {
-                setEmail('');
-                setIsEmailVerified(false);
-                proceedSave('');
-              },
-            },
-            { text: 'Cancel', style: 'cancel' },
-          ]
-        );
-        return;
-      }
     }
 
     await proceedSave(trimmedEmail);
   };
 
-  const proceedSave = async (verifiedEmailToSave: string) => {
+  const proceedSave = async (emailToSave: string) => {
     setNameError('');
     setEmailError('');
     setIsSaving(true);
     try {
-      const emailValue = verifiedEmailToSave || undefined;
-      // 1. Update local Zustand state immediately
-      updateUser({
+      const emailValue = emailToSave || undefined;
+      const updated = await dusmintApi.updateProfile({
         fullName: fullName.trim(),
         email: emailValue,
-        isEmailVerified: emailValue ? isEmailVerified : false,
-        preferredLanguage: preferredLanguage || "en",
+        preferredLanguage: selectedLang || 'en',
+      });
+
+      updateUser({
+        fullName: updated?.fullName || fullName.trim(),
+        email: updated?.email ?? emailValue,
+        preferredLanguage: selectedLang || 'en',
       });
       setLanguage(selectedLang);
 
-      // 2. Persist to Backend DB (Supabase / Fastify)
-      await dusmintApi.updateProfile({
-        fullName: fullName.trim(),
-        email: emailValue,
-        isEmailVerified: emailValue ? isEmailVerified : false,
-        preferredLanguage: preferredLanguage || "en",
-      });
-
       if (onProfileUpdated) onProfileUpdated();
       handleClose();
-    } catch {
-      if (onProfileUpdated) onProfileUpdated();
-      handleClose();
+    } catch (err: any) {
+      Alert.alert(
+        'Update Failed',
+        err?.response?.data?.message ||
+          err?.message ||
+          'Could not save profile changes. Please try again.'
+      );
     } finally {
       setIsSaving(false);
     }
@@ -333,21 +247,10 @@ export const EditProfileModal: React.FC<Props> = ({
                 {nameError ? <Text style={styles.errorText}>{nameError}</Text> : null}
               </View>
 
-              {/* 2. Email Address Input & Verification Flow */}
+              {/* 2. Email Address Input (Optional) */}
               <View style={styles.inputGroup}>
                 <View style={styles.labelRow}>
-                  <Text style={styles.inputLabel}>EMAIL ADDRESS</Text>
-                  {isEmailVerified && email.trim() ? (
-                    <View style={styles.verifiedBadge}>
-                      <Ionicons name="checkmark-circle" size={12} color="#047A36" style={{ marginRight: 3 }} />
-                      <Text style={styles.verifiedText}>Verified</Text>
-                    </View>
-                  ) : email.trim() ? (
-                    <View style={styles.unverifiedBadge}>
-                      <Ionicons name="alert-circle-outline" size={12} color="#D97706" style={{ marginRight: 3 }} />
-                      <Text style={styles.unverifiedText}>Not Verified</Text>
-                    </View>
-                  ) : null}
+                  <Text style={styles.inputLabel}>EMAIL ADDRESS (OPTIONAL)</Text>
                 </View>
 
                 <View style={[styles.inputBox, emailError ? styles.inputBoxError : null]}>
@@ -363,118 +266,15 @@ export const EditProfileModal: React.FC<Props> = ({
                     onChangeText={(val) => {
                       setEmail(val);
                       if (emailError) setEmailError('');
-                      if (
-                        isEmailVerified &&
-                        val.trim().toLowerCase() !== cleanInitialEmail.toLowerCase()
-                      ) {
-                        setIsEmailVerified(false);
-                      }
                     }}
                     placeholder="Enter personal email (e.g. name@gmail.com)"
                     placeholderTextColor="#9CA3AF"
                     keyboardType="email-address"
                     autoCapitalize="none"
-                    editable={!isVerifyingEmail}
                   />
-
-                  {/* Action button inside Input Box */}
-                  {isEmailVerified && email.trim() ? (
-                    <Ionicons name="checkmark-circle" size={20} color="#047A36" />
-                  ) : email.trim().length > 3 ? (
-                    <TouchableOpacity
-                      style={styles.verifyBtnCapsule}
-                      onPress={handleSendOtp}
-                      disabled={isSendingOtp}
-                      activeOpacity={0.7}
-                    >
-                      {isSendingOtp ? (
-                        <ActivityIndicator size="small" color="#047A36" />
-                      ) : (
-                        <Text style={styles.verifyBtnText}>Verify</Text>
-                      )}
-                    </TouchableOpacity>
-                  ) : null}
                 </View>
 
                 {emailError ? <Text style={styles.errorText}>{emailError}</Text> : null}
-
-                {/* Inline OTP Verification Card */}
-                {isVerifyingEmail && (
-                  <View style={styles.otpCard}>
-                    <View style={styles.otpHeader}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                        <Ionicons
-                          name="shield-checkmark-outline"
-                          size={16}
-                          color="#047A36"
-                          style={{ marginRight: 6 }}
-                        />
-                        <Text style={styles.otpTitle}>Verify Your Email</Text>
-                      </View>
-                      <TouchableOpacity
-                        onPress={() => {
-                          setIsVerifyingEmail(false);
-                          setEmailOtp('');
-                          setOtpError('');
-                        }}
-                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                      >
-                        <Ionicons name="close" size={18} color="#64748B" />
-                      </TouchableOpacity>
-                    </View>
-
-                    <Text style={styles.otpInstruction}>
-                      Enter the 4-digit verification code sent to{' '}
-                      <Text style={{ fontFamily: 'PlusJakartaSans-Medium', color: '#0F172A' }}>
-                        {email.trim()}
-                      </Text>
-                    </Text>
-
-                    <View style={styles.otpActionRow}>
-                      <TextInput
-                        style={[styles.otpInput, otpError ? styles.otpInputError : null]}
-                        value={emailOtp}
-                        onChangeText={(val) => {
-                          const digits = val.replace(/[^0-9]/g, '').slice(0, 4);
-                          setEmailOtp(digits);
-                          if (otpError) setOtpError('');
-                          if (digits.length === 4) {
-                            handleVerifyOtpCode(digits);
-                          }
-                        }}
-                        placeholder="4210"
-                        placeholderTextColor="#9CA3AF"
-                        keyboardType="number-pad"
-                        maxLength={4}
-                        autoFocus
-                      />
-
-                      <TouchableOpacity
-                        style={[
-                          styles.confirmOtpBtn,
-                          emailOtp.length < 4 && styles.confirmOtpBtnDisabled,
-                        ]}
-                        onPress={() => handleVerifyOtpCode(emailOtp)}
-                        disabled={emailOtp.length < 4}
-                        activeOpacity={0.8}
-                      >
-                        <Text style={styles.confirmOtpBtnText}>Submit</Text>
-                      </TouchableOpacity>
-                    </View>
-
-                    {otpError ? <Text style={styles.otpErrorText}>{otpError}</Text> : null}
-
-                    <View style={styles.otpFooterRow}>
-                      {resendTimer > 0 ? (
-                        <Text style={styles.resendTimerText}>Resend code in {resendTimer}s</Text>
-                      ) : (
-                        <TouchableOpacity onPress={handleSendOtp}>
-                          <Text style={styles.resendActionText}>Resend OTP</Text>
-                        </TouchableOpacity>
-                      )}
-                    </View>
-                  </View>
-                )}
               </View>
 
               {/* 3. Phone Number (Readonly & Verified) */}
@@ -488,7 +288,9 @@ export const EditProfileModal: React.FC<Props> = ({
                 </View>
                 <View style={[styles.inputBox, styles.inputBoxDisabled]}>
                   <Ionicons name="call-outline" size={18} color="#94A3B8" style={styles.inputIcon} />
-                  <Text style={styles.disabledText}>+91 {phoneDigits}</Text>
+                  <Text style={styles.disabledText}>
+                    {phoneDigits ? `+91 ${phoneDigits}` : 'Not linked'}
+                  </Text>
                 </View>
               </View>
             </ScrollView>

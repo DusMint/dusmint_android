@@ -34,6 +34,7 @@ interface WishlistState {
   toggleItem: (item: WishlistProduct) => void;
   isWishlisted: (itemId: string) => boolean;
   clearWishlist: () => void;
+  resetWishlistSession: () => void;
 
   // Shop Wishlist Methods
   addShop: (shop: WishlistShop) => void;
@@ -104,6 +105,10 @@ export const useWishlistStore = create<WishlistState>()(
       clearWishlist: () => {
         set({ items: [] });
         dusmintApi.clearWishlist().catch(() => {});
+      },
+
+      resetWishlistSession: () => {
+        set({ items: [], shops: [] });
       },
 
       // Shop methods

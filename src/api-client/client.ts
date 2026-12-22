@@ -117,6 +117,23 @@ export class DusmintApiClient {
     return res.data;
   }
 
+  async unregisterPushToken(
+    token?: string,
+    app: 'dusmint_customer' | 'dusmint_vendor' = 'dusmint_customer'
+  ): Promise<void> {
+    if (!this.authToken) return;
+    try {
+      const rootUrl = (this.client.defaults.baseURL || 'https://api.riksho.com/api/v1').replace(/\/api\/v1\/?$/, '');
+      await this.client.post(
+        '/push/fcm-unregister',
+        { token, app },
+        { baseURL: rootUrl }
+      );
+    } catch {
+      // Best-effort cleanup on sign-out
+    }
+  }
+
   async getProfile(): Promise<UserProfile> {
     const res = await this.client.get('/user/profile');
     return res.data;
@@ -365,6 +382,16 @@ export class DusmintApiClient {
     latitude?: number;
     longitude?: number;
   }): Promise<boolean> {
+    if (this.authToken) {
+      try {
+        await this.client.post('/user/receivers', receiver);
+        return true;
+      } catch (err: any) {
+        if (err?.response?.status === 400) {
+          throw err;
+        }
+      }
+    }
     if (!this.currentUserId) return false;
     try {
       await this.supabase.post('/rpc/save_user_receiver', {
@@ -380,51 +407,27 @@ export class DusmintApiClient {
       });
       return true;
     } catch {
-      // Fallback to direct REST if RPC not yet created
-    }
-    try {
-      await this.supabase.post(
-        '/saved_receivers?on_conflict=user_id,phone',
-        {
-          user_id: this.currentUserId,
-          name: receiver.name,
-          phone: receiver.phone,
-          house_no: receiver.houseNo || '',
-          floor_no: receiver.floorNo || '',
-          building_street: receiver.buildingStreet || '',
-          area_locality: receiver.areaLocality || '',
-          lat: receiver.latitude ?? null,
-          lng: receiver.longitude ?? null,
-        },
-        {
-          headers: {
-            Prefer: 'resolution=merge-duplicates,return=representation',
-          },
-        }
-      );
-      return true;
-    } catch {
       return false;
     }
   }
 
   async getSavedReceivers(): Promise<any[]> {
+    if (this.authToken) {
+      try {
+        const res = await this.client.get('/user/receivers');
+        if (Array.isArray(res.data)) {
+          return res.data;
+        }
+      } catch {
+        // Fallback below
+      }
+    }
     if (!this.currentUserId) return [];
     try {
       const rpcRes = await this.supabase.post('/rpc/get_user_receivers', {
         p_user_id: this.currentUserId,
       });
-      if (Array.isArray(rpcRes.data)) {
-        return rpcRes.data;
-      }
-    } catch {
-      // Fallback to direct REST
-    }
-    try {
-      const res = await this.supabase.get(
-        `/saved_receivers?user_id=eq.${this.currentUserId}&order=updated_at.desc`
-      );
-      return Array.isArray(res.data) ? res.data : [];
+      return Array.isArray(rpcRes.data) ? rpcRes.data : [];
     } catch {
       return [];
     }

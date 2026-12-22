@@ -199,7 +199,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
     if (navigation.canGoBack()) {
       navigation.goBack();
     } else {
-      navigation.navigate('HomeTab');
+      navigation.navigate('MainTabs', { screen: 'HomeTab' });
     }
   };
 
@@ -263,17 +263,23 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
       return;
     }
     order.items.forEach((item) => {
+      const matchedItem = matched?.items.find((mi) => mi.id === item.id || mi.name === item.name);
+      const catalogId = matchedItem?.itemId || item.id;
+      const qty = Math.max(1, Number(item.qty || 1));
       addItem({
-        id: item.id,
+        id: catalogId,
         vendorId,
         vendorName: matched?.storeName || order.storeName,
         categoryId: 'cat-reorder',
         nameEn: item.name,
-        unit: '1 pack',
+        unit: matchedItem?.quantityLabel || '1 pack',
         stepQuantity: 1,
         pricePaise: item.pricePaise,
         isInStock: true,
       });
+      if (qty > 1) {
+        useCartStore.getState().setItemQuantity(catalogId, qty, false);
+      }
     });
 
     Alert.alert(
@@ -313,7 +319,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleStartShopping = () => {
-    navigation.navigate('HomeTab');
+    navigation.navigate('MainTabs', { screen: 'HomeTab' });
   };
 
   const preferredLanguage = useAuthStore((s) => s.preferredLanguage);

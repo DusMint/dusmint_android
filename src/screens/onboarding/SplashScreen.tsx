@@ -18,8 +18,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
 const LOGO_SOURCE = require('../../../assets/images/dusmint_logo.png');
 
 export const SplashScreen: React.FC<Props> = ({ navigation }) => {
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const { width: screenWidth } = useWindowDimensions();
   const isHydrated = useAuthStore((s) => s.isHydrated);
 
   // Subtle entrance fade animation (300ms)
@@ -31,13 +30,15 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
   }, [screenWidth]);
 
   useEffect(() => {
-    // 1. Subtle 300ms entrance fade
     Animated.timing(fadeAnim, {
       toValue: 1,
       duration: 300,
       useNativeDriver: true,
     }).start();
+  }, [fadeAnim]);
 
+  useEffect(() => {
+    if (!isHydrated) return;
     let hasNavigated = false;
 
     const navigateToNext = async () => {
@@ -66,16 +67,19 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
       }
     };
 
-    // 2. Minimum 1.2s (1200ms) display while checking session
     const timer = setTimeout(() => {
       navigateToNext();
     }, 1200);
 
-    // 3. Fallback maximum safety timeout: 6 seconds
     const safetyTimeout = setTimeout(() => {
       if (!hasNavigated) {
         hasNavigated = true;
-        navigation.replace('Login');
+        const state = useAuthStore.getState();
+        if (state.isAuthenticated && state.token) {
+          navigation.replace('MainTabs', { screen: 'HomeTab' });
+        } else {
+          navigation.replace('Login');
+        }
       }
     }, 6000);
 
@@ -83,7 +87,7 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
       clearTimeout(timer);
       clearTimeout(safetyTimeout);
     };
-  }, [fadeAnim, navigation]);
+  }, [isHydrated, navigation]);
 
   return (
     <View style={styles.container}>

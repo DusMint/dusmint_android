@@ -13,9 +13,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../../state/useAuthStore';
+import { dusmintApi } from '@dusmint/api-client';
+import i18n from '../../../i18n';
 
 interface LanguageOption {
-  code: string;
+  code: 'en' | 'hi';
   nameEn: string;
   nameNative: string;
 }
@@ -23,21 +25,6 @@ interface LanguageOption {
 export const TIER2_LANGUAGES: LanguageOption[] = [
   { code: 'en', nameEn: 'English', nameNative: 'English' },
   { code: 'hi', nameEn: 'Hindi', nameNative: 'हिन्दी' },
-  { code: 'mr', nameEn: 'Marathi', nameNative: 'मराठी' },
-  { code: 'bho', nameEn: 'Bhojpuri', nameNative: 'भोजपुरी' },
-  { code: 'gu', nameEn: 'Gujarati', nameNative: 'ગુજરાતી' },
-  { code: 'pa', nameEn: 'Punjabi', nameNative: 'ਪੰਜਾਬੀ' },
-  { code: 'bn', nameEn: 'Bengali', nameNative: 'বাংলা' },
-  { code: 'te', nameEn: 'Telugu', nameNative: 'తెలుగు' },
-  { code: 'ta', nameEn: 'Tamil', nameNative: 'தமிழ்' },
-  { code: 'kn', nameEn: 'Kannada', nameNative: 'ಕನ್ನಡ' },
-  { code: 'ml', nameEn: 'Malayalam', nameNative: 'മലയാളം' },
-  { code: 'or', nameEn: 'Odia', nameNative: 'ଓଡ଼ିଆ' },
-  { code: 'mwr', nameEn: 'Marwari', nameNative: 'मारवाड़ी' },
-  { code: 'hne', nameEn: 'Chhattisgarhi', nameNative: 'छत्तीसगढ़ी' },
-  { code: 'as', nameEn: 'Assamese', nameNative: 'অসমীয়া' },
-  { code: 'mai', nameEn: 'Maithili', nameNative: 'मैथिली' },
-  { code: 'ur', nameEn: 'Urdu', nameNative: 'اردو' },
 ];
 
 interface Props {
@@ -123,9 +110,9 @@ export const LanguageSelectionSheet: React.FC<Props> = ({
 
   const handleChoose = (lang: LanguageOption) => {
     setSelectedCode(lang.code);
-    if (lang.code === 'en' || lang.code === 'hi' || lang.code === 'mr') {
-      setLanguage(lang.code);
-    }
+    setLanguage(lang.code);
+    i18n.changeLanguage(lang.code).catch(() => {});
+    dusmintApi.updateProfile({ preferredLanguage: lang.code }).catch(() => {});
     if (onSelectLanguage) {
       onSelectLanguage(lang);
     }

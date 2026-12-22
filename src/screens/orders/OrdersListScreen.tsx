@@ -51,30 +51,15 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
       return;
     }
     try {
-      const [backendOrders, catalogItems] = await Promise.all([
-        dusmintApi.getOrders(),
-        dusmintApi.getAllItems().catch(() => []),
-      ]);
-      if (catalogItems && catalogItems.length > 0) {
-        const imgMap: Record<string, string> = {};
-        for (const ci of catalogItems) {
-          const url = ci.photoUrl || (ci as any).photo_url || (ci as any).imageUrl;
-          if (url) {
-            if (ci.id) imgMap[ci.id] = url;
-            if (ci.nameEn) imgMap[ci.nameEn.toLowerCase().trim()] = url;
-          }
-        }
-        setItemImageMap(imgMap);
-      }
+      const backendOrders = await dusmintApi.getOrders();
       if (backendOrders && backendOrders.length > 0) {
-        backendOrders.forEach((bo: any) => {
+        const mappedOrders: PlacedOrder[] = backendOrders.map((bo: any) => {
           const items: any[] = Array.isArray(bo.items) ? bo.items : [];
-
-          const mapped: PlacedOrder = {
+          return {
             id: bo.id,
             orderCode: bo.orderCode || 'DM-ORDER',
             status: bo.status || 'placed',
-            slotName: bo.slotName || 'Standard Delivery',
+            slotName: bo.slotName || 'Instant Delivery',
             createdAt: bo.createdAt || new Date().toISOString(),
             items,
             itemCount: bo.itemCount || items.reduce((acc, i) => acc + (i.quantity || 1), 0),
@@ -86,9 +71,10 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
             storeName: bo.vendorParts?.[0]?.vendorName || 'DusMint Store',
             vendorId: bo.vendorParts?.[0]?.vendorId || '',
           };
-
-          useOrderStore.getState().addOrder(mapped);
         });
+        useOrderStore.getState().setOrders(mappedOrders);
+      } else {
+        useOrderStore.getState().setOrders([]);
       }
     } catch (err: any) {
       if (err?.response?.status !== 401) {
@@ -165,23 +151,22 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleStorePress = (order: PlacedOrder) => {
-    const targetVendorId = order.vendorId;
-    const cleanStoreName = (order.storeName || '').split(',')[0].toLowerCase().trim();
-    const shop =
-      LOCAL_SHOPS.find(
-        (s) =>
-          (targetVendorId && s.id === targetVendorId) ||
-          s.shopName.toLowerCase().trim() === cleanStoreName
-      ) || LOCAL_SHOPS[0];
-
-    navigation.navigate('VendorShop', { vendorId: shop.id, shop });
+    if (order.vendorId) {
+      navigation.navigate('VendorShop', { vendorId: order.vendorId });
+    }
   };
 
   const executeReorder = (order: PlacedOrder, vendorId: string, vendorName: string) => {
+    const cart = useCartStore.getState();
+    let addedCount = 0;
     order.items.forEach((item) => {
-      useCartStore.getState().addItem({
-        id: item.id,
-        vendorId,
+      const catalogItemId = item.itemId || item.id;
+      const itemVendorId = item.vendorId || vendorId;
+      if (!catalogItemId || !itemVendorId) return;
+      const qty = Math.max(1, Number(item.quantity || 1));
+      cart.addItem({
+        id: catalogItemId,
+        vendorId: itemVendorId,
         vendorName,
         nameEn: item.name,
         pricePaise: item.price * 100,
@@ -191,11 +176,20 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
         photoUrl: item.imageUrl,
         isInStock: true,
       });
+      if (qty > 1) {
+        cart.setItemQuantity(catalogItemId, qty, false);
+      }
+      addedCount++;
     });
+
+    if (addedCount === 0) {
+      Alert.alert('Store Unavailable', 'Please visit the store page to re-add items.');
+      return;
+    }
 
     Alert.alert(
       'Items Added to Cart',
-      `${order.items.length} items from ${vendorName} have been added to your cart.`,
+      `${addedCount} items from ${vendorName} have been added to your cart.`,
       [
         { text: 'Keep Browsing', style: 'cancel' },
         {
@@ -207,8 +201,12 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleReorder = (order: PlacedOrder) => {
-    const targetVendorId = order.vendorId || 's1';
-    const targetVendorName = order.storeName ? order.storeName.split(',')[0].trim() : 'Local Store';
+    const targetVendorId = order.vendorId || '';
+    const targetVendorName = order.storeName ? order.storeName.split(',')[0].trim() : 'Store';
+    if (!targetVendorId) {
+      Alert.alert('Store Unavailable', 'This store is no longer linked to this order.');
+      return;
+    }
 
     const cart = useCartStore.getState();
     if (cart.items.length > 0 && cart.currentVendorId && cart.currentVendorId !== targetVendorId) {
@@ -240,11 +238,7 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleSupport = () => {
-    Alert.alert(
-      'DusMint 24/7 Support',
-      'Need help with any of your orders?\nCall: 1800-200-MANDI\nEmail: orders@dusmint.com',
-      [{ text: 'OK' }]
-    );
+    navigation.navigate('HelpSupport');
   };
 
   return (
@@ -264,7 +258,9 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
               <Ionicons name="arrow-back" size={20} color="#0F172A" />
             </TouchableOpacity>
           )}
-          <Text style={styles.headerTitle}>Past Orders</Text>
+          <Text style={styles.headerTitle}>
+            {activeOrders.length > 0 ? 'Your Orders' : 'Past Orders'}
+          </Text>
         </View>
       </View>
 
@@ -452,7 +448,9 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
                       <Text style={styles.itemCountPriceBig}>
                         {order.itemCount} {order.itemCount === 1 ? 'item' : 'items'} &bull; ₹{order.totalRupees}
                       </Text>
-                      <Text style={styles.paidMutedText}>Paid</Text>
+                      <Text style={styles.paidMutedText}>
+                        {/cash|cod|delivery/i.test(order.paymentModeTitle) ? 'Pay on delivery' : 'Paid'}
+                      </Text>
                     </View>
                   </View>
 
@@ -513,10 +511,17 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
                       </View>
                     </TouchableOpacity>
 
-                    <View style={styles.deliveredChip}>
-                      <Ionicons name="checkmark-circle" size={12} color="#059669" style={{ marginRight: 3 }} />
-                      <Text style={styles.deliveredChipText}>Delivered</Text>
-                    </View>
+                    {order.status === 'cancelled' ? (
+                      <View style={[styles.deliveredChip, { backgroundColor: '#FEF2F2' }]}>
+                        <Ionicons name="close-circle" size={12} color="#DC2626" style={{ marginRight: 3 }} />
+                        <Text style={[styles.deliveredChipText, { color: '#DC2626' }]}>Cancelled</Text>
+                      </View>
+                    ) : (
+                      <View style={styles.deliveredChip}>
+                        <Ionicons name="checkmark-circle" size={12} color="#059669" style={{ marginRight: 3 }} />
+                        <Text style={styles.deliveredChipText}>Delivered</Text>
+                      </View>
+                    )}
                   </View>
 
                   {/* Middle: Items List */}

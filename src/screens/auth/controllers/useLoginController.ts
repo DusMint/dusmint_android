@@ -1,9 +1,7 @@
 import { useState, useCallback } from 'react';
-import { Alert, Keyboard } from 'react-native';
+import { Keyboard } from 'react-native';
 import { dusmintApi } from '@dusmint/api-client';
 import { armGoogleSmsConsent } from '../../../utils/GoogleSmsConsent';
-
-declare const __DEV__: boolean;
 
 const PHONE_REGEX = /^[6-9]\d{9}$/;
 
@@ -43,8 +41,6 @@ export const useLoginController = (onSuccessNavigate: (phone: string) => void) =
           : err?.message || 'Could not send OTP. Please try again.');
 
       setError(serverMessage);
-      // Fallback transition so testing is never blocked
-      onSuccessNavigate(cleanPhone);
     }
   }, [onSuccessNavigate]);
 

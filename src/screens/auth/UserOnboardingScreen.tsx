@@ -13,6 +13,7 @@ import {
   ActivityIndicator,
   Animated,
   BackHandler,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -21,6 +22,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 import { dusmintApi } from '@dusmint/api-client';
 import { useAuthStore } from '../../state/useAuthStore';
+import { LEGAL_LINKS } from '../../config/splashVideo';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'UserOnboarding'>;
 
@@ -114,17 +116,13 @@ export const UserOnboardingScreen: React.FC<Props> = ({ navigation }) => {
         index: 0,
         routes: [{ name: 'MainTabs', params: { screen: 'HomeTab' } }],
       });
-    } catch {
-      // Graceful fallback: update local store so user is not blocked
-      updateUser({
-        fullName: trimmedName,
-        email: trimmedEmail || undefined,
-      });
+    } catch (err: any) {
       setLoading(false);
-      navigation.reset({
-        index: 0,
-        routes: [{ name: 'MainTabs', params: { screen: 'HomeTab' } }],
-      });
+      const serverMsg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Could not save your profile right now. Please check your connection and try again.';
+      setNameError(serverMsg);
     }
   };
 
@@ -267,8 +265,21 @@ export const UserOnboardingScreen: React.FC<Props> = ({ navigation }) => {
 
                 {/* Terms, Privacy Policy & WhatsApp Updates Line */}
                 <Text style={styles.disclaimerText}>
-                  By continuing, I agree to the <Text style={styles.linkText}>Terms & Conditions</Text>,{' '}
-                  <Text style={styles.linkText}>Privacy Policy</Text>, and receiving WhatsApp updates & recommendations.
+                  By continuing, I agree to the{' '}
+                  <Text
+                    style={styles.linkText}
+                    onPress={() => Linking.openURL(LEGAL_LINKS.termsOfService).catch(() => {})}
+                  >
+                    Terms &amp; Conditions
+                  </Text>
+                  ,{' '}
+                  <Text
+                    style={styles.linkText}
+                    onPress={() => Linking.openURL(LEGAL_LINKS.privacyPolicy).catch(() => {})}
+                  >
+                    Privacy Policy
+                  </Text>
+                  , and receiving updates &amp; recommendations.
                 </Text>
               </View>
             </ScrollView>
@@ -289,7 +300,7 @@ export const UserOnboardingScreen: React.FC<Props> = ({ navigation }) => {
                   (!name.trim() || loading) && styles.continueButtonDisabled,
                 ]}
                 onPress={handleContinue}
-                disabled={loading}
+                disabled={!name.trim() || loading}
                 activeOpacity={0.85}
               >
                 {loading ? (
