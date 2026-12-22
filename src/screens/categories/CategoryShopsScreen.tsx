@@ -49,9 +49,9 @@ interface EnrichedShopResult {
   shop: VendorShop;
   primaryItem?: CatalogueItem;
   highlightItemLabel: string;
-  highlightItemPriceRupees: number;
+  highlightItemPriceRupees?: number;
   highlightItemImageUrl?: string;
-  startingPriceRupees: number;
+  startingPriceRupees?: number;
   hasLiveItemMatches: boolean;
 }
 
@@ -318,7 +318,11 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
         const near = (entry.shop.distanceKm ?? 0.8) <= 1.2;
         if (!fast || !near) return false;
       }
-      if (underPriceActive && entry.highlightItemPriceRupees > priceCapThreshold) {
+      if (
+        underPriceActive &&
+        (entry.highlightItemPriceRupees == null ||
+          entry.highlightItemPriceRupees > priceCapThreshold)
+      ) {
         return false;
       }
       if (topRatedActive && (entry.shop.score || 0) < 4.8) {
@@ -336,7 +340,7 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
         return (b.shop.score || 0) - (a.shop.score || 0);
       }
       if (effectiveSort === 'price_low') {
-        return a.highlightItemPriceRupees - b.highlightItemPriceRupees;
+        return (a.highlightItemPriceRupees ?? 99999) - (b.highlightItemPriceRupees ?? 99999);
       }
       return (a.shop.distanceKm || 0.8) - (b.shop.distanceKm || 0.8);
     });

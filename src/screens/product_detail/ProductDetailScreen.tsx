@@ -38,6 +38,7 @@ const FALLBACK_PRODUCT_SHOP: VendorShop = {
   areaName: 'Nearby',
   score: 4.8,
   isOpen: true,
+  totalDeliveredOrders: 0,
   deliveryTimeMins: 12,
 };
 
@@ -59,12 +60,12 @@ export const ProductDetailScreen: React.FC<Props> = ({ route, navigation }) => {
   const [liveVendorId, setLiveVendorId] = useState<string | undefined>(passedVendorId);
   const [liveShop, setLiveShop] = useState<VendorShop | null>(null);
 
-  const resolvedShop = useMemo(() => {
+  const resolvedShop: VendorShop = useMemo(() => {
     if (liveShop) return liveShop;
     return {
       ...FALLBACK_PRODUCT_SHOP,
       id: liveVendorId || passedVendorId || '',
-      category: product.categoryId || 'groceries',
+      category: (product.categoryId as VendorShop['category']) || 'groceries',
     };
   }, [liveShop, liveVendorId, passedVendorId, product.categoryId]);
 
@@ -167,19 +168,19 @@ export const ProductDetailScreen: React.FC<Props> = ({ route, navigation }) => {
               {
                 id: 'offer-free-del',
                 title: 'Free Delivery on orders ₹200+',
-                subtitle: 'Applies automatically in Cart',
+                description: 'Applies automatically in Cart on eligible orders.',
               },
               {
                 id: 'offer-upi',
                 title: 'Instant UPI & Pay on Delivery',
-                subtitle: 'Zero extra platform fee on Razorpay UPI',
+                description: 'Pay seamlessly via Razorpay UPI or on delivery.',
               },
             ],
             attributes: [
               {
                 id: 'highlights',
                 title: 'Highlights',
-                entries: [
+                rows: [
                   { label: 'Unit', value: match.unit || '1 pc' },
                   { label: 'Store', value: matchedVendor?.shopName || 'Local Store' },
                   { label: 'Category', value: match.categoryName || match.categorySlug || 'Groceries' },
