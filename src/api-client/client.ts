@@ -483,14 +483,16 @@ export class DusmintApiClient {
 
   async getAllVendors(): Promise<VendorShop[]> {
     const res = await this.client.get('/vendors');
-    return Array.isArray(res.data) ? res.data : [];
+    const list: VendorShop[] = Array.isArray(res.data) ? res.data : [];
+    return list.filter((v) => typeof v.listedItemsCount !== 'number' || v.listedItemsCount > 0);
   }
 
   async getVendors(clusterId: string, categoryId?: string): Promise<VendorShop[]> {
     const res = await this.client.get(`/clusters/${clusterId}/vendors`, {
       params: { categoryId },
     });
-    return res.data;
+    const list: VendorShop[] = Array.isArray(res.data) ? res.data : [];
+    return list.filter((v) => typeof v.listedItemsCount !== 'number' || v.listedItemsCount > 0);
   }
 
   async getCatalogueItems(vendorId: string): Promise<CatalogueItem[]> {

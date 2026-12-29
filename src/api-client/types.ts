@@ -91,6 +91,7 @@ export interface VendorShop {
   minOrderText?: string;
   badgeText?: string;
   ratingCount?: number;
+  listedItemsCount?: number;
 }
 
 export interface CatalogueCategory {
