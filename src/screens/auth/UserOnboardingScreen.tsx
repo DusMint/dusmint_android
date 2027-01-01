@@ -1,32 +1,36 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   TextInput,
-  TouchableOpacity,
-  KeyboardAvoidingView,
   Platform,
   TouchableWithoutFeedback,
+  TouchableOpacity,
   Keyboard,
   ScrollView,
   ActivityIndicator,
   Animated,
   BackHandler,
   Linking,
+  useWindowDimensions,
+  type LayoutChangeEvent,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 import { dusmintApi } from '@dusmint/api-client';
 import { useAuthStore } from '../../state/useAuthStore';
-import { LEGAL_LINKS } from '../../config/splashVideo';
+import { LEGAL_LINKS, SPLASH_WORDMARK_LOGO } from '../../config/splashVideo';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'UserOnboarding'>;
 
 export const UserOnboardingScreen: React.FC<Props> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const currentUser = useAuthStore((s) => s.user);
   const updateUser = useAuthStore((s) => s.updateUser);
 
@@ -46,38 +50,80 @@ export const UserOnboardingScreen: React.FC<Props> = ({ navigation }) => {
   const [emailError, setEmailError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Keyboard avoidance offset
+  // Measure idle vs post-keyboard height so the CTA floats right above the keyboard
+  // regardless of whether Android adjustResize shrinks the viewport or edge-to-edge overlaps.
+  const [containerHeight, setContainerHeight] = useState(windowHeight);
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const keyboardShiftAnim = useRef(new Animated.Value(0)).current;
+  const [keyboardAnimDuration, setKeyboardAnimDuration] = useState(180);
+  const idleContainerHeightRef = useRef(windowHeight);
+  const keyboardOffsetAnim = useRef(new Animated.Value(0)).current;
+  const scrollViewRef = useRef<ScrollView>(null);
+  const emailInputRef = useRef<TextInput>(null);
+  const focusedFieldRef = useRef<'name' | 'email' | null>(null);
+
+  useEffect(() => {
+    if (
+      !isKeyboardVisible &&
+      containerHeight > 0 &&
+      containerHeight >= idleContainerHeightRef.current - 60
+    ) {
+      idleContainerHeightRef.current = containerHeight;
+    }
+  }, [containerHeight, isKeyboardVisible]);
+
+  const handleContainerLayout = useCallback((e: LayoutChangeEvent) => {
+    setContainerHeight(e.nativeEvent.layout.height);
+  }, []);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
 
     const showSub = Keyboard.addListener(showEvent, (e) => {
-      const height = e.endCoordinates.height;
-      setKeyboardHeight(height);
-      Animated.timing(keyboardShiftAnim, {
-        toValue: Platform.OS === 'ios' ? 10 : 6,
-        duration: Platform.OS === 'ios' ? (e.duration || 250) : 180,
-        useNativeDriver: false,
-      }).start();
+      setIsKeyboardVisible(true);
+      setKeyboardHeight(e.endCoordinates.height);
+      setKeyboardAnimDuration(Platform.OS === 'ios' ? e.duration || 250 : 180);
     });
 
     const hideSub = Keyboard.addListener(hideEvent, (e) => {
+      setIsKeyboardVisible(false);
       setKeyboardHeight(0);
-      Animated.timing(keyboardShiftAnim, {
-        toValue: 0,
-        duration: Platform.OS === 'ios' ? (e.duration || 200) : 160,
-        useNativeDriver: false,
-      }).start();
+      setKeyboardAnimDuration(Platform.OS === 'ios' ? e.duration || 200 : 160);
     });
 
     return () => {
       showSub.remove();
       hideSub.remove();
     };
-  }, [keyboardShiftAnim]);
+  }, []);
+
+  useEffect(() => {
+    const osShrunkHeight = Math.max(0, idleContainerHeightRef.current - containerHeight);
+    const neededShift = isKeyboardVisible
+      ? Math.max(0, keyboardHeight - osShrunkHeight) +
+        (Platform.OS === 'android' && osShrunkHeight < 40 ? 6 : 0)
+      : 0;
+
+    Animated.timing(keyboardOffsetAnim, {
+      toValue: neededShift,
+      duration: keyboardAnimDuration,
+      useNativeDriver: false,
+    }).start();
+
+    if (isKeyboardVisible && focusedFieldRef.current === 'email') {
+      const timer = setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [
+    containerHeight,
+    isKeyboardVisible,
+    keyboardHeight,
+    keyboardAnimDuration,
+    keyboardOffsetAnim,
+  ]);
 
   const handleContinue = async () => {
     const trimmedName = name.trim();
@@ -144,36 +190,44 @@ export const UserOnboardingScreen: React.FC<Props> = ({ navigation }) => {
   }, []);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={styles.safeArea}
+      onLayout={handleContainerLayout}
+    >
       <StatusBar style="dark" />
-      <KeyboardAvoidingView
-        style={styles.keyboardAvoid}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <View style={styles.screenContainer}>
-            <ScrollView
-              contentContainerStyle={styles.scrollContent}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              {/* Top Navigation Row: Back arrow takes authenticated user into dashboard */}
-              <View style={styles.headerRow}>
-                <TouchableOpacity
-                  style={styles.backButton}
-                  onPress={handleExitToHome}
-                  activeOpacity={0.7}
-                  accessibilityRole="button"
-                  accessibilityLabel="Skip to Dashboard"
-                >
-                  <Ionicons name="arrow-back" size={24} color="#000000" />
-                </TouchableOpacity>
-              </View>
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+        <View style={styles.screenContainer}>
+          <ScrollView
+            ref={scrollViewRef}
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Top Navigation Row: Back arrow takes authenticated user into dashboard */}
+            <View style={styles.headerRow}>
+              <TouchableOpacity
+                style={styles.backButton}
+                onPress={handleExitToHome}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Skip to Dashboard"
+              >
+                <Ionicons name="arrow-back" size={24} color="#000000" />
+              </TouchableOpacity>
+            </View>
 
-              {/* Title: Clean & Modern Minimalist */}
-              <View style={styles.titleSection}>
-                <Text style={styles.mainTitle}>Welcome to DusMint</Text>
-              </View>
+            {/* Title: Clean greeting paired with the DusMint worded logo */}
+            <View style={styles.titleSection}>
+              <Text style={styles.mainTitle}>Welcome to</Text>
+              <Image
+                source={SPLASH_WORDMARK_LOGO}
+                style={styles.wordmarkLogo}
+                resizeMode="contain"
+                accessibilityLabel="DusMint"
+              />
+            </View>
 
               {/* Form Section */}
               <View style={styles.formContainer}>
@@ -200,6 +254,12 @@ export const UserOnboardingScreen: React.FC<Props> = ({ navigation }) => {
                         setName(val);
                         if (nameError) setNameError('');
                       }}
+                      onFocus={() => {
+                        focusedFieldRef.current = 'name';
+                        scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+                      }}
+                      onSubmitEditing={() => emailInputRef.current?.focus()}
+                      blurOnSubmit={false}
                       placeholder="Enter your name"
                       placeholderTextColor="#888888"
                       autoCapitalize="words"
@@ -236,11 +296,18 @@ export const UserOnboardingScreen: React.FC<Props> = ({ navigation }) => {
                       style={styles.inputIcon}
                     />
                     <TextInput
+                      ref={emailInputRef}
                       style={styles.textInput}
                       value={email}
                       onChangeText={(val) => {
                         setEmail(val);
                         if (emailError) setEmailError('');
+                      }}
+                      onFocus={() => {
+                        focusedFieldRef.current = 'email';
+                        setTimeout(() => {
+                          scrollViewRef.current?.scrollToEnd({ animated: true });
+                        }, 120);
                       }}
                       placeholder="name@example.com (optional)"
                       placeholderTextColor="#888888"
@@ -289,8 +356,10 @@ export const UserOnboardingScreen: React.FC<Props> = ({ navigation }) => {
               style={[
                 styles.bottomBar,
                 {
-                  paddingBottom: Platform.OS === 'ios' ? Math.max(16, keyboardHeight > 0 ? 12 : 20) : 16,
-                  marginBottom: keyboardShiftAnim,
+                  paddingBottom: isKeyboardVisible
+                    ? 12
+                    : Math.max(insets.bottom, Platform.OS === 'android' ? 16 : 20),
+                  marginBottom: keyboardOffsetAnim,
                 },
               ]}
             >
@@ -312,7 +381,6 @@ export const UserOnboardingScreen: React.FC<Props> = ({ navigation }) => {
             </Animated.View>
           </View>
         </TouchableWithoutFeedback>
-      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
@@ -322,12 +390,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
-  keyboardAvoid: {
-    flex: 1,
-  },
   screenContainer: {
     flex: 1,
     justifyContent: 'space-between',
+  },
+  scrollView: {
+    flex: 1,
   },
   scrollContent: {
     paddingHorizontal: 22,
@@ -350,13 +418,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   titleSection: {
-    marginBottom: 28,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    flexWrap: 'wrap',
+    columnGap: 5,
+    rowGap: 4,
+    marginBottom: 24,
   },
   mainTitle: {
-    fontSize: 26,
+    fontSize: 25,
+    lineHeight: 30,
     fontFamily: 'PlusJakartaSans-Medium',
     color: '#000000',
     letterSpacing: -0.5,
+  },
+  wordmarkLogo: {
+    width: 112,
+    height: 38,
+    marginBottom: 2,
   },
   formContainer: {
     gap: 20,
