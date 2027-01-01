@@ -267,14 +267,22 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
     if (sortBy === 'speed') {
       list = [...list].sort(
-        (a, b) => (a.deliveryTimeMins || 15) - (b.deliveryTimeMins || 15)
+        (a, b) =>
+          (a.isOpen ? 0 : 1) - (b.isOpen ? 0 : 1) ||
+          (a.deliveryTimeMins || 15) - (b.deliveryTimeMins || 15)
       );
     } else if (sortBy === 'rating') {
-      list = [...list].sort((a, b) => b.score - a.score);
+      list = [...list].sort(
+        (a, b) => (a.isOpen ? 0 : 1) - (b.isOpen ? 0 : 1) || b.score - a.score
+      );
     } else if (sortBy === 'distance') {
       list = [...list].sort(
-        (a, b) => (a.distanceKm || 0) - (b.distanceKm || 0)
+        (a, b) =>
+          (a.isOpen ? 0 : 1) - (b.isOpen ? 0 : 1) ||
+          (a.distanceKm || 0) - (b.distanceKm || 0)
       );
+    } else {
+      list = [...list].sort((a, b) => (a.isOpen ? 0 : 1) - (b.isOpen ? 0 : 1));
     }
 
     return list;
@@ -298,7 +306,11 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
   const nearestTop3Shops = useMemo(() => {
     return [...filteredShops]
-      .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999))
+      .sort(
+        (a, b) =>
+          (a.isOpen ? 0 : 1) - (b.isOpen ? 0 : 1) ||
+          (a.distanceKm ?? 999) - (b.distanceKm ?? 999)
+      )
       .slice(0, 3);
   }, [filteredShops]);
 
