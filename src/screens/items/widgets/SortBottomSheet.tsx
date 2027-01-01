@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { InstamartColors } from '../../../ui/theme/instamartTheme';
 
@@ -38,12 +39,18 @@ export const SortBottomSheet: React.FC<Props> = ({
   onSelect,
   onClose,
 }) => {
+  const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <TouchableWithoutFeedback onPress={onClose}>
         <View style={styles.overlay}>
           <TouchableWithoutFeedback>
-            <View style={styles.sheetContainer}>
+            <View
+              style={[
+                styles.sheetContainer,
+                { paddingBottom: Math.max(insets.bottom, 20) + 12 },
+              ]}
+            >
               {/* Drag Handle */}
               <View style={styles.dragHandle} />
 

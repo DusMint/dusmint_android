@@ -542,8 +542,14 @@ export const WishlistScreen: React.FC<Props> = ({ navigation }) => {
           )
         )}
 
-        {/* Bottom padding to clear sticky bar */}
-        <View style={{ height: cartItems.length > 0 ? 110 : 40 }} />
+        {/* Bottom padding to clear sticky bar and 3-button nav bar */}
+        <View
+          style={{
+            height:
+              Math.max(insets.bottom, 16) +
+              (cartItems.length > 0 ? 98 : 24),
+          }}
+        />
       </ScrollView>
 
       {/* Floating Bottom Cart Pill (Centered at standard raised position) */}

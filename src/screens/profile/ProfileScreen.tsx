@@ -12,6 +12,8 @@ import {
   TouchableOpacity, ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useRoute } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '../../state/useAuthStore';
 import { useCartStore } from '../../state/useCartStore';
 import { useOrderStore, PlacedOrder } from '../../state/useOrderStore';
@@ -39,6 +41,9 @@ interface Props {
 }
 
 export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
+  const route = useRoute();
+  const isAccountTab = route.name === 'AccountTab';
   const authUser = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const addItem = useCartStore((s) => s.addItem);
@@ -337,7 +342,14 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingBottom: isAccountTab
+              ? Math.max(insets.bottom, 14) + 120
+              : Math.max(insets.bottom, 16) + 24,
+          },
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -371,9 +383,6 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
 
         {/* 4. App Version Footer */}
         <AppVersionFooter />
-
-        {/* Bottom padding to clear bottom navigation bar */}
-        <View style={{ height: 40 }} />
       </ScrollView>
 
       {/* Instamart-style Edit Profile Modal Sheet */}
@@ -427,6 +436,9 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
           style={[
             styles.toastContainer,
             {
+              bottom: isAccountTab
+                ? Math.max(insets.bottom, 14) + 74
+                : Math.max(insets.bottom, 16) + 12,
               transform: [{ translateY: toastAnim }],
               opacity: toastOpacity,
             },

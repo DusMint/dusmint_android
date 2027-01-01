@@ -13,6 +13,7 @@ import {
 import { CompositeScreenProps } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MainTabParamList, RootStackParamList } from '../../navigation/types';
 import { useCartStore } from '../../state/useCartStore';
 import { useLocationStore } from '../../state/useLocationStore';
@@ -51,6 +52,7 @@ function haversineDistanceKm(lat1: number, lon1: number, lat2: number, lon2: num
 }
 
 export const CategoriesScreen: React.FC<Props> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const [isScrolled, setIsScrolled] = useState(false);
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | null>('vegetables');
   const [liveShops, setLiveShops] = useState<VendorShop[]>([]);
@@ -150,7 +152,13 @@ export const CategoriesScreen: React.FC<Props> = ({ navigation }) => {
             }}
           />
         }
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingBottom:
+              Math.max(insets.bottom, 14) + (totalItemsCount > 0 ? 156 : 120),
+          },
+        ]}
       >
         {/* Shop by Store Row */}
         <StoreArchRow onStorePress={handleStorePress} />
@@ -222,13 +230,16 @@ export const CategoriesScreen: React.FC<Props> = ({ navigation }) => {
           );
         })}
 
-        {/* Bottom padding to clear strips & bottom nav */}
-        <View style={{ height: 140 }} />
       </ScrollView>
 
-      {/* 3. Bottom Floating Cart Pill or Free Delivery Strip */}
+      {/* 3. Bottom Floating Cart Pill or Free Delivery Strip (above ZomatoBottomBar) */}
       {totalItemsCount > 0 ? (
-        <View style={styles.floatingCartContainer}>
+        <View
+          style={[
+            styles.floatingCartContainer,
+            { bottom: Math.max(insets.bottom, 14) + 76 },
+          ]}
+        >
           <CartStickyBar
             totalItems={totalItemsCount}
             totalPaise={totalPaise}
@@ -236,7 +247,12 @@ export const CategoriesScreen: React.FC<Props> = ({ navigation }) => {
           />
         </View>
       ) : (
-        <View style={styles.bottomStripsContainer}>
+        <View
+          style={[
+            styles.bottomStripsContainer,
+            { bottom: Math.max(insets.bottom, 14) + 68 },
+          ]}
+        >
           <FreeDeliveryStrip />
         </View>
       )}
@@ -250,7 +266,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   scrollContent: {
-    paddingBottom: 110,
+    paddingBottom: 120,
   },
   sectionHeader: {
     paddingHorizontal: 16,

@@ -9,6 +9,7 @@ import {
   TouchableWithoutFeedback,
   Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { InstamartColors } from '../../../ui/theme/instamartTheme';
 
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export const GstinCard: React.FC<Props> = ({ gstin, onSaveGstin }) => {
+  const insets = useSafeAreaInsets();
   const [modalVisible, setModalVisible] = useState(false);
   const [inputVal, setInputVal] = useState(gstin || '');
 
@@ -63,7 +65,12 @@ export const GstinCard: React.FC<Props> = ({ gstin, onSaveGstin }) => {
         <TouchableWithoutFeedback onPress={() => setModalVisible(false)}>
           <View style={styles.overlay}>
             <TouchableWithoutFeedback>
-              <View style={styles.sheet}>
+              <View
+                style={[
+                  styles.sheet,
+                  { paddingBottom: Math.max(insets.bottom, 20) + 12 },
+                ]}
+              >
                 <View style={styles.sheetHeader}>
                   <Text style={styles.sheetTitle}>Enter GSTIN</Text>
                   <TouchableOpacity onPress={() => setModalVisible(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>

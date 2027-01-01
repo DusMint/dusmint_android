@@ -254,7 +254,12 @@ export const SelectLocationScreen: React.FC<Props> = ({ navigation }) => {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          storeSavedAddresses.length === 0 && {
+            paddingBottom: Math.max(insets.bottom, 16) + 12,
+          },
+        ]}
         keyboardShouldPersistTaps="handled"
       >
         <SavedAddressesCard

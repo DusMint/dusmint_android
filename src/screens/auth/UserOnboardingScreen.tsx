@@ -172,17 +172,10 @@ export const UserOnboardingScreen: React.FC<Props> = ({ navigation }) => {
     }
   };
 
-  const handleExitToHome = () => {
-    navigation.reset({
-      index: 0,
-      routes: [{ name: 'MainTabs', params: { screen: 'HomeTab' } }],
-    });
-  };
-
-  // Prevent going back to Login while authenticated
+  // Prevent accidentally bypassing Name onboarding via hardware Back
   useEffect(() => {
     const onBackPress = () => {
-      handleExitToHome();
+      BackHandler.exitApp();
       return true;
     };
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
@@ -205,19 +198,6 @@ export const UserOnboardingScreen: React.FC<Props> = ({ navigation }) => {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            {/* Top Navigation Row: Back arrow takes authenticated user into dashboard */}
-            <View style={styles.headerRow}>
-              <TouchableOpacity
-                style={styles.backButton}
-                onPress={handleExitToHome}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel="Skip to Dashboard"
-              >
-                <Ionicons name="arrow-back" size={24} color="#000000" />
-              </TouchableOpacity>
-            </View>
-
             {/* Title: Clean greeting paired with the DusMint worded logo */}
             <View style={styles.titleSection}>
               <Text style={styles.mainTitle}>Welcome to</Text>
@@ -399,23 +379,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 22,
-    paddingTop: 12,
+    paddingTop: 28,
     paddingBottom: 24,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   titleSection: {
     flexDirection: 'row',

@@ -647,7 +647,13 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
           </>
         )}
 
-        <View style={{ height: 120 }} />
+        <View
+          style={{
+            height:
+              Math.max(insets.bottom, 16) +
+              (totalItemsCount > 0 && !isMedicineComingSoon ? 104 : 24),
+          }}
+        />
       </ScrollView>
 
       {/* Category Quick Jump Modal */}

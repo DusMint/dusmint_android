@@ -881,7 +881,10 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
           <ScrollView
             ref={scrollRef}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[
+              styles.scrollContent,
+              { paddingBottom: 140 + Math.max(insets.bottom, 24) },
+            ]}
           >
             {activeCartAlerts.length > 0 && (
               <View style={styles.liveInventoryBanner}>

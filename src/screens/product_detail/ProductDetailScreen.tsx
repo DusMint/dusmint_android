@@ -9,6 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../../navigation/types';
 import {
   ProductVariantDetail,
@@ -25,6 +26,7 @@ import { DetailBottomBar } from './widgets/DetailBottomBar';
 import { ProductItem } from '../home/data/homeData';
 import { dusmintApi, VendorShop } from '@dusmint/api-client';
 import { useWishlistStore } from '../../state/useWishlistStore';
+import { useCartStore } from '../../state/useCartStore';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ProductDetail'>;
 
@@ -43,6 +45,8 @@ const FALLBACK_PRODUCT_SHOP: VendorShop = {
 };
 
 export const ProductDetailScreen: React.FC<Props> = ({ route, navigation }) => {
+  const insets = useSafeAreaInsets();
+  const totalItemsCount = useCartStore((s) => s.getTotalItemsCount());
   const { productId, initialVariantId, vendorId: passedVendorId } = route.params;
   const [product, setProduct] = useState<ProductDetailModel>(() => ({
     id: productId,
@@ -294,7 +298,12 @@ export const ProductDetailScreen: React.FC<Props> = ({ route, navigation }) => {
         />
 
         {/* Bottom spacer so content is never hidden behind the bottom bar */}
-        <View style={{ height: 120 }} />
+        <View
+          style={{
+            height:
+              Math.max(insets.bottom, 16) + (totalItemsCount > 0 ? 114 : 74),
+          }}
+        />
       </ScrollView>
 
       {/* 3. Pinned Detail Bottom Bar with Floating Cart Strip */}

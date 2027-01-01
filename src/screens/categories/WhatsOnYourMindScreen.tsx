@@ -167,7 +167,10 @@ export const WhatsOnYourMindScreen: React.FC<Props> = ({ navigation }) => {
         columnWrapperStyle={styles.columnWrapper}
         contentContainerStyle={[
           styles.gridContent,
-          { paddingBottom: totalItemsCount > 0 ? 115 : Math.max(insets.bottom, 28) },
+          {
+            paddingBottom:
+              Math.max(insets.bottom, 16) + (totalItemsCount > 0 ? 84 : 16),
+          },
         ]}
         showsVerticalScrollIndicator={false}
       />

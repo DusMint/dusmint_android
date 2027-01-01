@@ -7,19 +7,24 @@ interface Props {
   subcategories: SubcategoryItem[];
   selectedId: string;
   onSelect: (id: string) => void;
+  bottomInset?: number;
 }
 
 export const SubcategorySidebar: React.FC<Props> = ({
   subcategories,
   selectedId,
   onSelect,
+  bottomInset,
 }) => {
   return (
     <View style={styles.container}>
       <FlatList
         data={subcategories}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[
+          styles.listContent,
+          bottomInset !== undefined && { paddingBottom: bottomInset },
+        ]}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => {
           const isSelected = item.id === selectedId;

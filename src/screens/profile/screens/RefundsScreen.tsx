@@ -74,7 +74,10 @@ export const RefundsScreen: React.FC<Props> = ({ navigation }) => {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 16) + 28 },
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -178,7 +181,6 @@ export const RefundsScreen: React.FC<Props> = ({ navigation }) => {
           )}
         </View>
 
-        <View style={{ height: 40 }} />
       </ScrollView>
     </View>
   );

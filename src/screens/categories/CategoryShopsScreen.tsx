@@ -587,7 +587,10 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: totalItemsCount > 0 ? 115 : Math.max(insets.bottom, 28) },
+          {
+            paddingBottom:
+              Math.max(insets.bottom, 16) + (totalItemsCount > 0 ? 84 : 16),
+          },
         ]}
         refreshControl={
           <RefreshControl
@@ -855,7 +858,12 @@ export const CategoryShopsScreen: React.FC<Props> = ({ route, navigation }) => {
           activeOpacity={1}
           onPress={() => setSortModalVisible(false)}
         >
-          <View style={styles.modalCard}>
+          <View
+            style={[
+              styles.modalCard,
+              { paddingBottom: Math.max(insets.bottom, 20) + 12 },
+            ]}
+          >
             <Text style={styles.modalTitle}>Sort Stores</Text>
             {SORT_LABELS.map((opt) => {
               const active = sortMode === opt.id;

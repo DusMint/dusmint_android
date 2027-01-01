@@ -738,7 +738,7 @@ export const SmartFeedScreen: React.FC<Props> = ({ navigation, route }) => {
 
           {/* Non-blocking 5s Undo Toast */}
           {undoToast?.visible && (
-            <View style={[styles.undoToast, { bottom: Math.max(insets.bottom, 12) + 84 }]}>
+            <View style={[styles.undoToast, { bottom: Math.max(insets.bottom, 12) + 96 }]}>
               <Text style={styles.undoToastText} numberOfLines={1}>
                 {undoToast.message}
               </Text>

@@ -76,7 +76,10 @@ export const HelpSupportScreen: React.FC<Props> = ({ navigation }) => {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 16) + 28 },
+        ]}
       >
         {/* Instant Channels */}
         <View style={styles.section}>
@@ -175,7 +178,6 @@ export const HelpSupportScreen: React.FC<Props> = ({ navigation }) => {
           </View>
         </View>
 
-        <View style={{ height: 40 }} />
       </ScrollView>
     </View>
   );

@@ -11,6 +11,7 @@ import {
   Animated,
   Dimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import {
   PRODUCE_CATEGORIES,
@@ -34,6 +35,7 @@ export const AllCategoriesSheet: React.FC<Props> = ({
   onClose,
   onSelectCategory,
 }) => {
+  const insets = useSafeAreaInsets();
   const sheetHeight = Dimensions.get('window').height * 0.6;
   const sheetTranslateY = useRef(new Animated.Value(sheetHeight)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
@@ -152,7 +154,10 @@ export const AllCategoriesSheet: React.FC<Props> = ({
             numColumns={4}
             renderItem={renderItem}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.gridContent}
+            contentContainerStyle={[
+              styles.gridContent,
+              { paddingBottom: Math.max(insets.bottom, 16) + 12 },
+            ]}
           />
         </Animated.View>
       </View>

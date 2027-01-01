@@ -496,7 +496,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   // Cold launch / startup offline state: Show Instamart-grade Offline View
   if (isOffline) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingBottom: insets.bottom }]}>
         <StatusBar barStyle="dark-content" />
         <HomeHeader
           isGuest={!isAuthenticated}
@@ -867,8 +867,10 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           </>
         )}
 
-        {/* Extra bottom padding to scroll completely clear of the floating Zomato bottom bar */}
-        {!isMedicalComingSoon && <View style={{ height: 110 }} />}
+        {/* Extra bottom padding to scroll completely clear of the floating Zomato bottom bar and CartStickyBar */}
+        {!isMedicalComingSoon && (
+          <View style={{ height: totalItemsCount > 0 ? 136 : 110 }} />
+        )}
       </Animated.ScrollView>
 
       {/* Bottom Floating Cart Pill (Only shown when items exist) */}

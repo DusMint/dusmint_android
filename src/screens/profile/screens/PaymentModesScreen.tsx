@@ -43,7 +43,10 @@ export const PaymentModesScreen: React.FC<Props> = ({ navigation }) => {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 16) + 28 },
+        ]}
       >
         {/* Supported Online Checkout Modes */}
         <View style={styles.section}>
@@ -91,7 +94,6 @@ export const PaymentModesScreen: React.FC<Props> = ({ navigation }) => {
           </View>
         </View>
 
-        <View style={{ height: 40 }} />
       </ScrollView>
     </View>
   );

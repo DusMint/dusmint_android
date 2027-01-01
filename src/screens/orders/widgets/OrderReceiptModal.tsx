@@ -12,6 +12,7 @@ import {
   Animated,
   Dimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { PlacedOrder } from '../../../state/useOrderStore';
 import { InstamartColors } from '../../../ui/theme/instamartTheme';
@@ -29,6 +30,7 @@ export const OrderReceiptModal: React.FC<Props> = ({
   order,
   onReorder,
 }) => {
+  const insets = useSafeAreaInsets();
   const sheetHeight = Dimensions.get('window').height * 0.88;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const sheetTranslateY = useRef(new Animated.Value(sheetHeight)).current;
@@ -114,7 +116,15 @@ export const OrderReceiptModal: React.FC<Props> = ({
             <View style={StyleSheet.absoluteFill} />
           </TouchableWithoutFeedback>
         </Animated.View>
-        <Animated.View style={[styles.sheetContainer, { transform: [{ translateY: sheetTranslateY }] }]}>
+        <Animated.View
+          style={[
+            styles.sheetContainer,
+            {
+              paddingBottom: Math.max(insets.bottom, 20) + 8,
+              transform: [{ translateY: sheetTranslateY }],
+            },
+          ]}
+        >
 
               {/* Drag Handle Indicator */}
               <View style={styles.dragHandleBox}>

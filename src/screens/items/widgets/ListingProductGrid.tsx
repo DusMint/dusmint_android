@@ -8,6 +8,7 @@ import { ListingProductCard } from './ListingProductCard';
 interface Props {
   products: ListingProduct[];
   cardWidth: number;
+  bottomInset?: number;
   onClearFilters?: () => void;
   onProductPress?: (product: ListingProduct) => void;
 }
@@ -15,6 +16,7 @@ interface Props {
 export const ListingProductGrid: React.FC<Props> = ({
   products,
   cardWidth,
+  bottomInset,
   onClearFilters,
   onProductPress,
 }) => {
@@ -43,7 +45,10 @@ export const ListingProductGrid: React.FC<Props> = ({
       keyExtractor={(item) => item.id}
       numColumns={2}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={styles.gridContent}
+      contentContainerStyle={[
+        styles.gridContent,
+        bottomInset !== undefined && { paddingBottom: bottomInset },
+      ]}
       columnWrapperStyle={styles.columnWrapper}
       renderItem={({ item }) => (
         <ListingProductCard

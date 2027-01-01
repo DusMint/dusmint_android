@@ -381,7 +381,10 @@ export const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
       {/* Body */}
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 16) + 24 },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {!hasMinSearchChars ? (
@@ -901,7 +904,7 @@ const styles = StyleSheet.create({
   },
   cartBarContainer: {
     position: 'absolute',
-    bottom: 34,
+    bottom: 56,
     left: 0,
     right: 0,
     alignItems: 'center',

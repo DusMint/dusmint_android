@@ -8,6 +8,7 @@ import {
   TouchableWithoutFeedback,
   Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { SavedAddressItem } from '../data/locationData';
 import { InstamartColors } from '../../../ui/theme/instamartTheme';
@@ -29,6 +30,7 @@ export const AddressMenuSheet: React.FC<Props> = ({
   onSetDefault,
   onDelete,
 }) => {
+  const insets = useSafeAreaInsets();
   if (!address) return null;
 
   const handleDelete = () => {
@@ -60,7 +62,12 @@ export const AddressMenuSheet: React.FC<Props> = ({
       <TouchableWithoutFeedback onPress={onClose}>
         <View style={styles.overlay}>
           <TouchableWithoutFeedback>
-            <View style={styles.sheet}>
+            <View
+              style={[
+                styles.sheet,
+                { paddingBottom: Math.max(insets.bottom, 20) + 12 },
+              ]}
+            >
               <View style={styles.header}>
                 <Text style={styles.title}>{address.name}</Text>
                 <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>

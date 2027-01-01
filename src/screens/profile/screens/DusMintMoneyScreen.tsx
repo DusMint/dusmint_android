@@ -43,7 +43,10 @@ export const DusMintMoneyScreen: React.FC<Props> = ({ navigation }) => {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 16) + 28 },
+        ]}
       >
         {/* Wallet Balance Card */}
         <View style={styles.section}>
@@ -123,7 +126,6 @@ export const DusMintMoneyScreen: React.FC<Props> = ({ navigation }) => {
           </View>
         </View>
 
-        <View style={{ height: 40 }} />
       </ScrollView>
     </View>
   );

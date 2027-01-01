@@ -97,7 +97,12 @@ export const ReportClaimScreen: React.FC<Props> = ({ route, navigation }) => {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingBottom: 92 + Math.max(insets.bottom, Spacing.base) },
+        ]}
+      >
         {/* Claim Window Info Banner */}
         <View style={styles.timerBanner}>
           <Ionicons name="time-outline" size={22} color="#D97706" style={{ marginRight: 10 }} />
@@ -216,7 +221,12 @@ export const ReportClaimScreen: React.FC<Props> = ({ route, navigation }) => {
       </ScrollView>
 
       {/* Submit Button */}
-      <View style={styles.bottomBar}>
+      <View
+        style={[
+          styles.bottomBar,
+          { paddingBottom: Math.max(insets.bottom, Spacing.base) },
+        ]}
+      >
         <RoundButton
           title="Submit Quality Claim"
           onPress={handleSubmitClaim}

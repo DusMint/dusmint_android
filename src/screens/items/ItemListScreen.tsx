@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../../navigation/types';
 import { useCartStore } from '../../state/useCartStore';
 import { dusmintApi } from '@dusmint/api-client';
@@ -29,6 +30,7 @@ import { FilterBottomSheet, FilterState } from './widgets/FilterBottomSheet';
 type Props = NativeStackScreenProps<RootStackParamList, 'ItemList'>;
 
 export const ItemListScreen: React.FC<Props> = ({ route, navigation }) => {
+  const insets = useSafeAreaInsets();
   const { title, categoryId, vendorId } = route.params;
 
   // Live products & fallback state
@@ -202,6 +204,7 @@ export const ItemListScreen: React.FC<Props> = ({ route, navigation }) => {
           subcategories={SUBCATEGORIES_DATA}
           selectedId={selectedSubcategory}
           onSelect={(id) => setSelectedSubcategory(id)}
+          bottomInset={Math.max(insets.bottom, 16) + (totalItemsCount > 0 ? 78 : 56)}
         />
 
         {/* Right: Fixed Filter Chips + Independently scrollable Product Grid */}
@@ -229,6 +232,7 @@ export const ItemListScreen: React.FC<Props> = ({ route, navigation }) => {
               <ListingProductGrid
                 products={filteredProducts}
                 cardWidth={cardWidth}
+                bottomInset={Math.max(insets.bottom, 16) + (totalItemsCount > 0 ? 84 : 60)}
                 onClearFilters={handleClearFilters}
                 onProductPress={(p) =>
                   navigation.navigate('ProductDetail', { productId: p.id, vendorId })
@@ -241,7 +245,12 @@ export const ItemListScreen: React.FC<Props> = ({ route, navigation }) => {
 
       {/* 3. Bottom Floating Cart Pill or Free Delivery Strip */}
       {totalItemsCount > 0 ? (
-        <View style={styles.floatingCartContainer}>
+        <View
+          style={[
+            styles.floatingCartContainer,
+            { bottom: Math.max(insets.bottom, 16) + 8 },
+          ]}
+        >
           <CartStickyBar
             totalItems={totalItemsCount}
             totalPaise={totalPaise}
@@ -249,7 +258,12 @@ export const ItemListScreen: React.FC<Props> = ({ route, navigation }) => {
           />
         </View>
       ) : (
-        <View style={styles.bottomStripsContainer}>
+        <View
+          style={[
+            styles.bottomStripsContainer,
+            { paddingBottom: insets.bottom },
+          ]}
+        >
           <FreeDeliveryStrip />
         </View>
       )}
@@ -301,6 +315,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: 'transparent',
+    backgroundColor: '#FFFFFF',
   },
 });

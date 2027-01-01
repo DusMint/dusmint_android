@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { InstamartColors } from '../../../ui/theme/instamartTheme';
 
@@ -32,6 +33,7 @@ export const FilterBottomSheet: React.FC<Props> = ({
   onApply,
   onClose,
 }) => {
+  const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<TabType>('Preference');
   const [localFilters, setLocalFilters] = useState<FilterState>(filters);
 
@@ -59,7 +61,7 @@ export const FilterBottomSheet: React.FC<Props> = ({
       <TouchableWithoutFeedback onPress={onClose}>
         <View style={styles.overlay}>
           <TouchableWithoutFeedback>
-            <View style={styles.sheetContainer}>
+            <View style={[styles.sheetContainer, { height: 380 + insets.bottom }]}>
               {/* Header */}
               <View style={styles.header}>
                 <Text style={styles.title}>Filter Products</Text>
@@ -206,7 +208,12 @@ export const FilterBottomSheet: React.FC<Props> = ({
               </View>
 
               {/* Bottom Actions */}
-              <View style={styles.footer}>
+              <View
+                style={[
+                  styles.footer,
+                  { paddingBottom: Math.max(insets.bottom, 12) + 4 },
+                ]}
+              >
                 <TouchableOpacity
                   style={styles.clearBtn}
                   onPress={handleClearAll}

@@ -266,6 +266,7 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 16) + 116 },
           storeOrders.length === 0 && { paddingHorizontal: 0, paddingTop: 0 },
         ]}
         showsVerticalScrollIndicator={false}
@@ -593,7 +594,6 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
           </View>
         )}
 
-        <View style={{ height: 60 }} />
       </ScrollView>
 
       {/* Swiggy Instamart-Grade Order Receipt & Tax Invoice Modal */}
