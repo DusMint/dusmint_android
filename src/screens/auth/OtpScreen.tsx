@@ -71,22 +71,27 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
   const [error, setError] = useState('');
 
   const setAuth = useAuthStore((s) => s.setAuth);
-  const hasVerified = useRef(false);
+  const isVerifyingRef = useRef(false);
+  const verifiedSuccessRef = useRef(false);
+  const handleVerifyRef = useRef<(codeToVerify?: string) => void>(() => {});
 
   const handleVerify = useCallback(
     async (codeToVerify?: string) => {
-      const code = codeToVerify || otp;
+      if (isVerifyingRef.current || verifiedSuccessRef.current) return;
+      const code = (typeof codeToVerify === 'string' ? codeToVerify : otp).replace(/\D/g, '').slice(0, 6);
       if (code.length < 6) {
         setError('Please enter the complete 6-digit code');
         return;
       }
       Keyboard.dismiss();
+      isVerifyingRef.current = true;
       setError('');
       setLoading(true);
 
       try {
         const fullPhone = phone.startsWith('+91') ? phone : `+91${phone}`;
         const res = await dusmintApi.verifyPhoneOtp(fullPhone, code);
+        verifiedSuccessRef.current = true;
         setLoading(false);
         setAuth(res.token, res.user);
 
@@ -112,32 +117,28 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
             : err?.message || 'Invalid OTP code. Please check and try again.');
 
         setError(serverMsg);
+      } finally {
+        isVerifyingRef.current = false;
       }
     },
     [otp, phone, setAuth, navigation]
   );
 
+  handleVerifyRef.current = handleVerify;
+
   // 1. Google Play Services SMS Consent (Physical SMS auto-capture on this device)
   useEffect(() => {
     const cleanup = startGoogleSmsConsent((extractedOtp) => {
-      if (extractedOtp && extractedOtp.length === 6) {
-        setOtp(extractedOtp);
-        handleVerify(extractedOtp);
+      const clean = String(extractedOtp || '').replace(/\D/g, '').slice(0, 6);
+      if (clean.length === 6 && !verifiedSuccessRef.current) {
+        setOtp(clean);
+        setError('');
+        handleVerifyRef.current(clean);
       }
     });
 
     return () => cleanup();
-  }, [handleVerify, smsAttemptKey]);
-
-  // 2. Auto-verify as soon as 6 digits are typed or captured
-  useEffect(() => {
-    if (otp.length === 6 && !loading && !hasVerified.current) {
-      hasVerified.current = true;
-      handleVerify(otp);
-    } else if (otp.length < 6) {
-      hasVerified.current = false;
-    }
-  }, [otp, loading, handleVerify]);
+  }, [smsAttemptKey]);
 
   const cleanPhone = phone.replace(/^\+91/, '').trim();
 
@@ -347,7 +348,7 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
                 }}
                 hasError={Boolean(error)}
                 onComplete={(code) => handleVerify(code)}
-                autoFocus={true}
+                autoFocus={false}
               />
 
               {/* Inline Error */}

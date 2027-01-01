@@ -14,6 +14,7 @@ export const useLoginController = (onSuccessNavigate: (phone: string) => void) =
   const isValid = PHONE_REGEX.test(phone.trim());
 
   const submitWithDigits = useCallback(async (digits: string) => {
+    if (loading) return;
     Keyboard.dismiss();
     const cleanPhone = digits.trim();
 
@@ -42,7 +43,7 @@ export const useLoginController = (onSuccessNavigate: (phone: string) => void) =
 
       setError(serverMessage);
     }
-  }, [onSuccessNavigate]);
+  }, [loading, onSuccessNavigate]);
 
   const handlePhoneChange = useCallback((text: string) => {
     const clean = text.replace(/[^0-9]/g, '').slice(0, 10);
@@ -50,11 +51,7 @@ export const useLoginController = (onSuccessNavigate: (phone: string) => void) =
     if (error) {
       setError('');
     }
-    // Auto-continue immediately when 10 valid digits are entered
-    if (clean.length === 10 && PHONE_REGEX.test(clean)) {
-      submitWithDigits(clean);
-    }
-  }, [error, submitWithDigits]);
+  }, [error]);
 
   const handleBlur = useCallback(() => {
     setTouched(true);
