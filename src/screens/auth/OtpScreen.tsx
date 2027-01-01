@@ -63,7 +63,7 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
   }, [windowWidth, windowHeight, isKeyboardVisible]);
 
   const [otp, setOtp] = useState('');
-  const [timer, setTimer] = useState(25);
+  const [timer, setTimer] = useState(45);
   const [smsAttemptKey, setSmsAttemptKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
@@ -202,7 +202,7 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
       const fullPhone = phone.startsWith('+91') ? phone : `+91${phone}`;
       armGoogleSmsConsent();
       await dusmintApi.sendPhoneOtp(fullPhone);
-      setTimer(30);
+      setTimer(45);
       setSmsAttemptKey((prev) => prev + 1);
       setShowResendModal(true);
     } catch (err: any) {
