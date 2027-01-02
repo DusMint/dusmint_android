@@ -32,6 +32,7 @@ import {
 import { OtpInputBoxes } from './widgets/OtpInputBoxes';
 import { PrimaryButton } from './widgets/PrimaryButton';
 import { startGoogleSmsConsent, armGoogleSmsConsent } from '../../utils/GoogleSmsConsent';
+import { getOtpCooldownRemaining, recordOtpSent } from './controllers/useLoginController';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Otp'>;
 
@@ -41,6 +42,8 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [containerHeight, setContainerHeight] = useState(windowHeight);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const idleContainerHeightRef = useRef(windowHeight);
   const keyboardOffsetAnim = useRef(new Animated.Value(0)).current;
 
   // Lock background video dimensions so keyboard open/close never resizes, jumps, or restarts playback.
@@ -62,8 +65,9 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
     }
   }, [windowWidth, windowHeight, isKeyboardVisible]);
 
+  const fullPhoneKey = phone.startsWith('+91') ? phone : `+91${phone}`;
   const [otp, setOtp] = useState('');
-  const [timer, setTimer] = useState(45);
+  const [timer, setTimer] = useState(() => getOtpCooldownRemaining(fullPhoneKey) || 45);
   const [smsAttemptKey, setSmsAttemptKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
@@ -151,47 +155,57 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
     return () => clearInterval(interval);
   }, [timer]);
 
-  const onLayout = useCallback((e: LayoutChangeEvent) => {
-    setContainerHeight(e.nativeEvent.layout.height);
-  }, []);
+  const onLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      const h = e.nativeEvent.layout.height;
+      setContainerHeight(h);
+      if (
+        !isKeyboardVisible &&
+        h > 0 &&
+        (idleContainerHeightRef.current === 0 || h >= idleContainerHeightRef.current - 60)
+      ) {
+        idleContainerHeightRef.current = h;
+      }
+    },
+    [isKeyboardVisible]
+  );
 
-  // Keyboard avoidance
+  // Keyboard avoidance — reactive to both keyboardHeight and OS window resize (3-button & gesture nav safe)
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
 
     const showSub = Keyboard.addListener(showEvent, (e) => {
       setIsKeyboardVisible(true);
-      const kbHeight = e.endCoordinates.height;
-
-      const isNativeResized =
-        Platform.OS === 'android' && windowHeight - containerHeight > 100;
-
-      const targetOffset = isNativeResized
-        ? 0
-        : kbHeight + (Platform.OS === 'android' ? 6 : 0);
-
-      Animated.timing(keyboardOffsetAnim, {
-        toValue: targetOffset,
-        duration: Platform.OS === 'ios' ? (e.duration || 250) : 200,
-        useNativeDriver: true,
-      }).start();
+      setKeyboardHeight(e.endCoordinates?.height || 0);
     });
 
-    const hideSub = Keyboard.addListener(hideEvent, (e) => {
+    const hideSub = Keyboard.addListener(hideEvent, () => {
       setIsKeyboardVisible(false);
-      Animated.timing(keyboardOffsetAnim, {
-        toValue: 0,
-        duration: Platform.OS === 'ios' ? (e.duration || 200) : 160,
-        useNativeDriver: true,
-      }).start();
+      setKeyboardHeight(0);
     });
 
     return () => {
       showSub.remove();
       hideSub.remove();
     };
-  }, [containerHeight, keyboardOffsetAnim, windowHeight]);
+  }, []);
+
+  useEffect(() => {
+    const osShrunk =
+      Platform.OS === 'android'
+        ? Math.max(0, idleContainerHeightRef.current - containerHeight)
+        : 0;
+    const targetOffset = isKeyboardVisible
+      ? Math.max(0, keyboardHeight - osShrunk) + (Platform.OS === 'android' && osShrunk < 40 ? 6 : 0)
+      : 0;
+
+    Animated.timing(keyboardOffsetAnim, {
+      toValue: targetOffset,
+      duration: isKeyboardVisible ? 200 : 160,
+      useNativeDriver: true,
+    }).start();
+  }, [containerHeight, isKeyboardVisible, keyboardHeight, keyboardOffsetAnim]);
 
   const handleResend = async () => {
     if (timer > 0 || resending) return;
@@ -202,6 +216,7 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
       const fullPhone = phone.startsWith('+91') ? phone : `+91${phone}`;
       armGoogleSmsConsent();
       await dusmintApi.sendPhoneOtp(fullPhone);
+      recordOtpSent(fullPhone);
       setTimer(45);
       setSmsAttemptKey((prev) => prev + 1);
       setShowResendModal(true);
@@ -222,9 +237,7 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
     extrapolate: 'clamp',
   });
 
-  const bottomPadding = isKeyboardVisible
-    ? 14
-    : Math.max(insets.bottom, Platform.OS === 'android' ? 24 : 16);
+  const bottomMargin = isKeyboardVisible ? 12 : Math.max(insets.bottom, 12);
 
   return (
     <View style={styles.container} onLayout={onLayout}>
@@ -309,12 +322,12 @@ export const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
             </TouchableOpacity>
           </View>
 
-          {/* White Bottom Sheet Card */}
+          {/* White Floating OTP Card */}
           <View
             style={[
               styles.sheet,
               isKeyboardVisible && styles.sheetKeyboard,
-              { paddingBottom: bottomPadding },
+              { marginBottom: bottomMargin },
             ]}
           >
             <Text style={styles.title}>Verify your number</Text>
@@ -503,28 +516,27 @@ const styles = StyleSheet.create({
     }),
   },
   sheet: {
-    width: '100%',
+    marginHorizontal: 12,
     backgroundColor: Colors.sheetBg || '#FFFFFF',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderRadius: 28,
     paddingHorizontal: 20,
-    paddingTop: 24,
+    paddingTop: 22,
+    paddingBottom: 20,
     ...Platform.select({
       ios: {
         shadowColor: '#000000',
-        shadowOffset: { width: 0, height: -4 },
-        shadowOpacity: 0.12,
-        shadowRadius: 14,
+        shadowOffset: { width: 0, height: -8 },
+        shadowOpacity: 0.25,
+        shadowRadius: 30,
       },
       android: {
-        elevation: 12,
+        elevation: 16,
       },
     }),
   },
   sheetKeyboard: {
     paddingTop: 18,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    paddingBottom: 14,
   },
   title: {
     fontFamily: Typography.fontFamily.bold,

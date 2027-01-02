@@ -4,6 +4,17 @@ import { dusmintApi } from '@dusmint/api-client';
 import { armGoogleSmsConsent } from '../../../utils/GoogleSmsConsent';
 
 const PHONE_REGEX = /^[6-9]\d{9}$/;
+const OTP_COOLDOWN_MS = 45_000;
+const otpCooldownByPhone = new Map<string, number>();
+
+export const getOtpCooldownRemaining = (fullPhone: string): number => {
+  const expiresAt = otpCooldownByPhone.get(fullPhone) ?? 0;
+  return Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+};
+
+export const recordOtpSent = (fullPhone: string): void => {
+  otpCooldownByPhone.set(fullPhone, Date.now() + OTP_COOLDOWN_MS);
+};
 
 export const useLoginController = (onSuccessNavigate: (phone: string) => void) => {
   const [phone, setPhone] = useState('');
@@ -23,13 +34,22 @@ export const useLoginController = (onSuccessNavigate: (phone: string) => void) =
       return;
     }
 
+    const fullPhone = `+91${cleanPhone}`;
+
+    // If an OTP was already sent to this phone within the last 45s, reuse it instead of spamming SMS
+    if (getOtpCooldownRemaining(fullPhone) > 0) {
+      setError('');
+      onSuccessNavigate(cleanPhone);
+      return;
+    }
+
     setError('');
     setLoading(true);
 
     try {
-      const fullPhone = `+91${cleanPhone}`;
       armGoogleSmsConsent();
       await dusmintApi.sendPhoneOtp(fullPhone);
+      recordOtpSent(fullPhone);
 
       setLoading(false);
       onSuccessNavigate(cleanPhone);
