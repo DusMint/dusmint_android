@@ -596,8 +596,8 @@ export const ShopDetailScreen: React.FC<Props> = ({ route, navigation }) => {
 
                   <View style={styles.itemRowAction}>
                     {!isAvailable ? (
-                      <View style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, backgroundColor: '#F1F5F9' }}>
-                        <Text style={{ fontSize: 12, fontFamily: 'PlusJakartaSans-Medium', color: '#64748B' }}>
+                      <View style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <Text style={{ fontSize: 12, lineHeight: 15, includeFontPadding: false, textAlignVertical: 'center', fontFamily: 'PlusJakartaSans-Medium', color: '#64748B' }}>
                           {shop.isOpen === false ? 'Closed' : 'Out of stock'}
                         </Text>
                       </View>
