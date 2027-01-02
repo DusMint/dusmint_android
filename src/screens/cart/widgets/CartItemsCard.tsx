@@ -73,7 +73,7 @@ export const CartItemsCard: React.FC<Props> = ({
                 <Text style={styles.groupStoreCount}>
                   {groupCount} {groupCount === 1 ? 'item' : 'items'}
                 </Text>
-                <Ionicons name="arrow-down" size={12} color="#64748B" style={{ marginTop: 3 }} />
+                <Ionicons name="arrow-down" size={12} color="#64748B" />
               </View>
             </View>
 
@@ -195,6 +195,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     lineHeight: 16,
     includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#334155',
   },
   groupCountRight: {
@@ -207,6 +208,7 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     lineHeight: 16,
     includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#64748B',
   },
 });

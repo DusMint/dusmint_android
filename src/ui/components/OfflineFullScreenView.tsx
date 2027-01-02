@@ -126,6 +126,9 @@ const styles = StyleSheet.create({
   retryText: {
     color: '#FFFFFF',
     fontSize: 15,
+    lineHeight: 19,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     fontFamily: 'PlusJakartaSans-Medium',
     letterSpacing: 0.8,
   },

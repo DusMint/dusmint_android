@@ -308,8 +308,10 @@ const styles = StyleSheet.create({
   removeRevealText: {
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 11.5,
+    lineHeight: 14,
     color: '#DC2626',
     includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   pill: {
     flex: 1,
@@ -356,13 +358,18 @@ const styles = StyleSheet.create({
   moreBadgeText: {
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 10.5,
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#047A36',
   },
   summaryText: {
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 13.5,
+    lineHeight: 17,
     color: '#FFFFFF',
     includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   rightGroup: {
     flexDirection: 'row',
@@ -372,17 +379,22 @@ const styles = StyleSheet.create({
   viewCartPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: '#FFFFFF',
-    height: 36,
+    minHeight: 36,
+    paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 18,
     gap: 4,
+    flexShrink: 0,
   },
   viewCartText: {
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 12.5,
+    lineHeight: 16,
     color: '#047A36',
     includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   crossBtn: {
     width: 28,

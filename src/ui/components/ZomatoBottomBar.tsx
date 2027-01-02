@@ -221,13 +221,16 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     paddingHorizontal: 14,
     gap: 6,
+    flexShrink: 0,
   },
   speakPillText: {
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 13.5,
+    lineHeight: 17,
     color: '#FFFFFF',
     letterSpacing: 0.1,
     includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   profilePill: {
     flexDirection: 'row',
@@ -237,12 +240,15 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     paddingHorizontal: 14,
     gap: 6,
+    flexShrink: 0,
   },
   profilePillText: {
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 13.5,
+    lineHeight: 17,
     color: '#1E293B',
     includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   rikshoHalfPill: {
     backgroundColor: '#463DBE',

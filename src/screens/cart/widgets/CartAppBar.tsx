@@ -91,12 +91,12 @@ const styles = StyleSheet.create({
     zIndex: 50,
   },
   bar: {
-    height: 44,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingBottom: 4,
+    paddingVertical: 4,
   },
   leftGroup: {
     flexDirection: 'row',
@@ -127,6 +127,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 18,
     includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#0F172A',
   },
   clearBtn: {
@@ -148,6 +149,9 @@ const styles = StyleSheet.create({
   trustBannerText: {
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 12.5,
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#FFFFFF',
     letterSpacing: 0.1,
   },

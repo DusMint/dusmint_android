@@ -128,7 +128,8 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
   },
   contentRow: {
-    height: 38,
+    minHeight: 38,
+    paddingVertical: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -138,6 +139,9 @@ const styles = StyleSheet.create({
   bannerText: {
     color: '#FFFFFF',
     fontSize: 13,
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     fontFamily: 'PlusJakartaSans-Medium',
     letterSpacing: 0.3,
   },

@@ -185,6 +185,9 @@ const styles = StyleSheet.create({
   },
   digitText: {
     fontSize: 22,
+    lineHeight: 26,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     fontFamily: Typography.fontFamily.bold,
     color: '#0F172A',
     textAlign: 'center',

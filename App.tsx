@@ -32,7 +32,7 @@ if (RNText.defaultProps == null) {
 // @ts-ignore
 RNText.defaultProps.maxFontSizeMultiplier = 1.15;
 // @ts-ignore
-RNText.defaultProps.style = { fontFamily: 'PlusJakartaSans-Regular' };
+RNText.defaultProps.style = { fontFamily: 'PlusJakartaSans-Regular', includeFontPadding: false };
 
 // @ts-ignore
 if (RNTextInput.defaultProps == null) {
@@ -42,7 +42,7 @@ if (RNTextInput.defaultProps == null) {
 // @ts-ignore
 RNTextInput.defaultProps.maxFontSizeMultiplier = 1.15;
 // @ts-ignore
-RNTextInput.defaultProps.style = { fontFamily: 'PlusJakartaSans-Regular' };
+RNTextInput.defaultProps.style = { fontFamily: 'PlusJakartaSans-Regular', includeFontPadding: false };
 
 const queryClient = new QueryClient();
 

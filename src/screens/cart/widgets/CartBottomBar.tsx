@@ -189,7 +189,7 @@ export const CartBottomBar: React.FC<Props> = ({
           <TouchableOpacity
             style={[
               styles.actionBtn,
-              { flex: 1.25, paddingVertical: 13, paddingHorizontal: 18 },
+              { flex: 1.25, paddingHorizontal: 16 },
               hasOutOfStock && styles.disabledBtn,
             ]}
             onPress={selectedPaymentLabel ? onProceedToPay : onSelectPaymentMethod}
@@ -208,7 +208,7 @@ export const CartBottomBar: React.FC<Props> = ({
                   <Text style={styles.placeOrderTotalLabel}>TOTAL</Text>
                 </View>
                 <View style={styles.placeOrderCtaRow}>
-                  <Text style={[styles.actionBtnText, { paddingBottom: 2 }]}>Place Order</Text>
+                  <Text style={styles.actionBtnText}>Place Order</Text>
                   <Ionicons name="caret-forward" size={14} color="#FFFFFF" />
                 </View>
               </View>
@@ -263,6 +263,9 @@ const styles = StyleSheet.create({
   warningText: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#D32F2F',
   },
   distanceStrip: {
@@ -277,6 +280,9 @@ const styles = StyleSheet.create({
   distanceText: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#0F172A',
   },
   distanceBold: {
@@ -331,6 +337,9 @@ const styles = StyleSheet.create({
   changeBtnText: {
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 14,
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#047A36',
   },
   divider: {
@@ -372,6 +381,9 @@ const styles = StyleSheet.create({
   payUsingLabel: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 10.5,
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#64748B',
     letterSpacing: 0.5,
   },
@@ -397,6 +409,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     lineHeight: 17,
     includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   placeOrderTotalLabel: {
     fontFamily: 'PlusJakartaSans-Medium',
@@ -405,6 +418,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     lineHeight: 12,
     includeFontPadding: false,
+    textAlignVertical: 'center',
     marginTop: 1,
   },
   placeOrderCtaRow: {
@@ -428,13 +442,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
     borderRadius: 6,
     paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderWidth: 1,
     borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   totalBadgeText: {
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 9.5,
+    lineHeight: 12,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#64748B',
     letterSpacing: 0.5,
   },
@@ -447,6 +467,9 @@ const styles = StyleSheet.create({
   viewBillText: {
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 12,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#047A36',
   },
   actionBtn: {
@@ -458,7 +481,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#047A36',
     borderRadius: 14,
-    height: 48,
+    minHeight: 50,
+    paddingVertical: 8,
     elevation: 2,
     shadowColor: '#047A36',
     shadowOffset: { width: 0, height: 2 },
@@ -473,6 +497,9 @@ const styles = StyleSheet.create({
   actionBtnText: {
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 15,
+    lineHeight: 19,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#FFFFFF',
     letterSpacing: -0.2,
   },

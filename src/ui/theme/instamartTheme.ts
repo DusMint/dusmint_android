@@ -101,6 +101,9 @@ export const InstamartTypography = {
   seeAll: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center' as const,
     color: '#3A3A8C',
   },
   productPrice: {
@@ -119,6 +122,9 @@ export const InstamartTypography = {
   discount: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 10,
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center' as const,
     color: '#1B9A5B',
   },
   productName: {
@@ -135,6 +141,9 @@ export const InstamartTypography = {
   tileLabel: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11,
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center' as const,
     color: '#1C1C1C',
     textAlign: 'center' as const,
   },

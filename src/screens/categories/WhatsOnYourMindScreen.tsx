@@ -238,19 +238,25 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   tabPillActive: {
     borderColor: '#15803D',
     backgroundColor: '#F0FDF4',
   },
   tabText: {
+    fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 12.5,
-    fontWeight: '600',
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#475569',
   },
   tabTextActive: {
+    fontFamily: 'PlusJakartaSans-Bold',
     color: '#15803D',
-    fontWeight: '700',
   },
   gridContent: {
     paddingHorizontal: 16,

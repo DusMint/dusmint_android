@@ -260,12 +260,17 @@ const styles = StyleSheet.create({
     bottom: 24,
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 4,
-    paddingVertical: 1,
+    paddingVertical: 2,
     borderRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   adText: {
     ...AppTypography.badgeText,
     fontSize: 8,
+    lineHeight: 11,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#777777',
   },
   vegBox: {
@@ -307,8 +312,9 @@ const styles = StyleSheet.create({
     ...AppTypography.buttonText,
     fontSize: 22,
     color: InstamartColors.accentBlue,
-    lineHeight: 26,
-    marginTop: -2,
+    lineHeight: 24,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   stepperContainer: {
     position: 'absolute',
@@ -334,6 +340,9 @@ const styles = StyleSheet.create({
   stepperQty: {
     ...AppTypography.cardMetaStrong,
     fontSize: 12,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#FFFFFF',
   },
   variantsRow: {
@@ -343,8 +352,11 @@ const styles = StyleSheet.create({
   variantChip: {
     backgroundColor: '#EEF1F6',
     borderRadius: 5,
-    paddingVertical: 2,
+    paddingVertical: 3,
     paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   selectedVariantChip: {
     backgroundColor: '#DCEBFF',
@@ -352,10 +364,16 @@ const styles = StyleSheet.create({
   variantText: {
     ...AppTypography.cardMeta,
     fontSize: 9,
+    lineHeight: 12,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   selectedVariantText: {
     ...AppTypography.cardMetaStrong,
     fontSize: 9,
+    lineHeight: 12,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     color: '#2563C9',
   },
   priceRow: {
