@@ -84,6 +84,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // Cart Local States
   const receiver = useCartStore((s) => s.selectedReceiver);
+  const substitutionPreference = useCartStore((s) => s.substitutionPreference);
   const validateCartForLocation = useCartStore((s) => s.validateCartForLocation);
   const [hasNotificationPermission, setHasNotificationPermission] = useState<boolean>(true);
   const [paymentErrorDialog, setPaymentErrorDialog] = useState<{
@@ -95,6 +96,8 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
   const [orderSuccessModal, setOrderSuccessModal] = useState<{
     orderId: string;
     orderCode: string;
+    status?: string;
+    deliveryOtp?: string;
     items: { id: string; name: string; price: number; quantity: number; quantityLabel?: string; imageUrl?: string }[];
     totalRupees: number;
     deliveryAddress: string;
@@ -212,14 +215,14 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
       useOrderStore.getState().addOrder({
         id: snapshot.orderId,
         orderCode: snapshot.orderCode,
-        status: 'confirmed',
+        status: (snapshot.status as any) || 'awaiting_vendors',
         slotName: 'Instant 9 Mins',
         createdAt: new Date().toISOString(),
         items: snapshot.items,
         itemCount: snapshot.items.reduce((acc, i) => acc + i.quantity, 0),
         totalRupees: snapshot.totalRupees,
         deliveryFeeRupees: Math.round(billRef.current.deliveryFeePaise / 100),
-        deliveryOtp: undefined,
+        deliveryOtp: snapshot.deliveryOtp,
         deliveryAddress: snapshot.deliveryAddress,
         paymentModeTitle: snapshot.paymentModeTitle,
         storeName: snapshot.storeName,
@@ -683,8 +686,9 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
       const res = await dusmintApi.createOrder({
         clusterId: (activeSavedAddress as any)?.clusterId || currentCluster?.clusterId || '',
         deliverySlotId: 'asap',
-        addressId: activeSavedAddress?.id || '',
-        substitutionPreference: 'remove_if_unavailable',
+        // When ordering for someone else, pass empty addressId so backend always binds the Receiver's address
+        addressId: receiver ? '' : activeSavedAddress?.id || '',
+        substitutionPreference: substitutionPreference || 'remove_if_unavailable',
         items: items.map((i) => ({
           itemId: i.item.id,
           vendorId: i.item.vendorId,
@@ -692,7 +696,7 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
         })),
         paymentMode: selectedPaymentMethod.mode as any,
         tipAmount: Math.round(tipPaise / 100),
-        distanceKm: receiverDistanceKm ?? 2.5,
+        distanceKm: 2.5,
         receiverDetails: receiver || null,
         couponCode: couponDiscountPaise > 0 ? appliedCoupon?.code : null,
       });
@@ -700,6 +704,8 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
       const orderPayloadSnapshot = {
         orderId: res.orderId,
         orderCode: res.orderCode,
+        status: (res as any).status || 'awaiting_vendors',
+        deliveryOtp: (res as any).deliveryOtp,
         items: items.map((i) => ({
           id: i.item.id,
           name: i.item.nameEn,

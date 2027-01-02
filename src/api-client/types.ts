@@ -235,6 +235,7 @@ export interface OrderSummary {
     price: number;
     quantity: number;
     quantityLabel?: string;
+    status?: string;
     imageUrl?: string;
   }[];
   vendorParts: {

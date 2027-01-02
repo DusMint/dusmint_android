@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Text as RNText, TextInput as RNTextInput } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
@@ -20,6 +20,8 @@ import {
 } from './src/services/pushNotifications';
 
 registerCustomerBackgroundMessageHandler();
+
+const navigationRef = createNavigationContainerRef<any>();
 
 // Clamp system font scale between 0.9 and 1.15 to prevent text overflow breaks on small screens (360px)
 // @ts-ignore
@@ -90,7 +92,16 @@ export default function App() {
   useEffect(() => {
     initI18n(useAuthStore.getState().preferredLanguage);
     const cleanup = initNetworkMonitoring();
-    const cleanupPush = attachCustomerPushListeners(() => useAuthStore.getState().token);
+    const cleanupPush = attachCustomerPushListeners(
+      () => useAuthStore.getState().token,
+      (orderId) => {
+        if (navigationRef.isReady()) {
+          try {
+            navigationRef.navigate('OrderTracking', { orderId });
+          } catch {}
+        }
+      }
+    );
     return () => {
       cleanup?.();
       cleanupPush?.();
@@ -113,7 +124,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <NavigationContainer>
+        <NavigationContainer ref={navigationRef}>
           <StatusBar style="dark" />
           <RootNavigator />
           <OfflineTopBanner />

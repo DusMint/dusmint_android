@@ -90,7 +90,7 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
     const interval = setInterval(() => {
       const currentOrders = useOrderStore.getState().orders;
       const hasActive = currentOrders.some(
-        (o) => o.status !== 'delivered' && o.status !== 'cancelled'
+        (o) => o.status !== 'delivered' && o.status !== 'completed' && o.status !== 'cancelled'
       );
       if (hasActive) {
         loadOrders();
@@ -128,10 +128,10 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const activeOrders = applySortAndFilter(
-    storeOrders.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled')
+    storeOrders.filter((o) => o.status !== 'delivered' && o.status !== 'completed' && o.status !== 'cancelled')
   );
   const pastOrders = applySortAndFilter(
-    storeOrders.filter((o) => o.status === 'delivered' || o.status === 'cancelled')
+    storeOrders.filter((o) => o.status === 'delivered' || o.status === 'completed' || o.status === 'cancelled')
   );
 
   const handleTrackOrder = (order: PlacedOrder) => {
@@ -139,7 +139,10 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
       orderId: order.id,
       orderCode: order.orderCode,
       status: order.status,
-      deliveredAt: order.createdAt,
+      deliveredAt:
+        order.status === 'delivered' || order.status === 'completed'
+          ? (order as any).deliveredAt
+          : undefined,
       items: order.items,
       totalRupees: order.totalRupees,
       deliveryAddress: order.deliveryAddress,
@@ -408,7 +411,10 @@ export const OrdersListScreen: React.FC<Props> = ({ navigation }) => {
                       </View>
                     </TouchableOpacity>
 
-                    {order.deliveryOtp ? (
+                    {order.deliveryOtp &&
+                    ['rider_assigned', 'picking_up', 'picked_up', 'out_for_delivery', 'on_the_way'].includes(
+                      String(order.status || '').toLowerCase()
+                    ) ? (
                       <View style={styles.topRightOtpBadge}>
                         <Text style={styles.topRightOtpLabel}>OTP </Text>
                         <Text style={styles.topRightOtpDigits}>{order.deliveryOtp}</Text>

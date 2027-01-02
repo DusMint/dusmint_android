@@ -693,6 +693,11 @@ export class DusmintApiClient {
     return rpcRes.data;
   }
 
+  async cancelOrder(orderId: string, reason?: string): Promise<{ success: boolean; status: string; refundInitiated?: boolean }> {
+    const res = await this.client.post(`/orders/${orderId}/cancel`, { reason });
+    return res.data;
+  }
+
   // --- Claims & Trust ---
   async scanSealAndOpenBag(orderId: string, sealQr: string): Promise<{ claimWindowExpiresAt: string }> {
     if (this.currentUserId) {

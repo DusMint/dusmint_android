@@ -137,7 +137,10 @@ export async function registerCustomerPushToken(authToken?: string | null): Prom
   }
 }
 
-export function attachCustomerPushListeners(getAuthToken: () => string | null): () => void {
+export function attachCustomerPushListeners(
+  getAuthToken: () => string | null,
+  onOpenOrder?: (orderId: string) => void
+): () => void {
   const fb = getFirebaseMessagingModule();
   const Notifications = getExpoNotifications();
   const cleanups: Array<() => void> = [];
@@ -183,6 +186,34 @@ export function attachCustomerPushListeners(getAuthToken: () => string | null): 
         ? fb.mod.onTokenRefresh(fb.instance, handleRefresh)
         : fb.instance.onTokenRefresh(handleRefresh);
       if (typeof unsubRefresh === 'function') cleanups.push(unsubRefresh);
+
+      const handleOpened = (remoteMessage: any) => {
+        const oid = remoteMessage?.data?.order_id || remoteMessage?.data?.orderId;
+        if (oid) onOpenOrder?.(String(oid));
+      };
+      const unsubOpened = fb.mod?.onNotificationOpenedApp
+        ? fb.mod.onNotificationOpenedApp(fb.instance, handleOpened)
+        : fb.instance.onNotificationOpenedApp?.(handleOpened);
+      if (typeof unsubOpened === 'function') cleanups.push(unsubOpened);
+
+      const initialPromise = fb.mod?.getInitialNotification
+        ? fb.mod.getInitialNotification(fb.instance)
+        : fb.instance.getInitialNotification?.();
+      initialPromise?.then?.((rm: any) => {
+        const oid = rm?.data?.order_id || rm?.data?.orderId;
+        if (oid) onOpenOrder?.(String(oid));
+      }).catch?.(() => {});
+    } catch {}
+  }
+
+  if (Notifications?.addNotificationResponseReceivedListener) {
+    try {
+      const sub = Notifications.addNotificationResponseReceivedListener((response: any) => {
+        const data = response?.notification?.request?.content?.data || {};
+        const oid = data.order_id || data.orderId;
+        if (oid) onOpenOrder?.(String(oid));
+      });
+      cleanups.push(() => sub?.remove?.());
     } catch {}
   }
 

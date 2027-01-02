@@ -23,6 +23,7 @@ import { useCartStore } from '../../state/useCartStore';
 import { useOrderStore, PlacedOrder } from '../../state/useOrderStore';
 import { OrderReceiptModal } from './widgets/OrderReceiptModal';
 import { LOCAL_SHOPS } from '../home/data/homeData';
+import { subscribeOrderUpdates } from '../../services/realtimeInventory';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OrderTracking'>;
 
@@ -35,7 +36,7 @@ interface OrderedItemPreview {
   quantityLabel?: string;
 }
 
-const POLL_BUFFER_MS = 15000; // 15-second live polling & distance refresh buffer
+const POLL_BUFFER_MS = 30000; // Slow 30s safety fallback; live transitions arrive instantaneously via WebSocket
 
 function formatFlowTime(iso?: string | null): string | null {
   if (!iso) return null;
@@ -125,6 +126,48 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const isCancelled = effectiveStatus === 'cancelled';
   const isDelivered = effectiveStatus === 'delivered' || effectiveStatus === 'completed';
+  const isPartiallyRejected = effectiveStatus === 'partially_rejected';
+  const unavailableItems = (order?.items || []).filter((it) => it.status === 'unavailable');
+  const hasShortageOrPartial = isPartiallyRejected || unavailableItems.length > 0;
+  const canCancelOrder = [
+    'placed',
+    'awaiting_vendors',
+    'confirmed',
+    'partially_rejected',
+    'ready',
+    'rider_searching',
+    'rider_assigned',
+  ].includes(effectiveStatus);
+  const [isCancelling, setIsCancelling] = useState(false);
+
+  const handleCancelOrder = () => {
+    if (!orderId || isCancelling) return;
+    Alert.alert(
+      'Cancel Order?',
+      'Are you sure you want to cancel this order? Any online payment will be refunded automatically.',
+      [
+        { text: 'Keep Order', style: 'cancel' },
+        {
+          text: 'Yes, Cancel',
+          style: 'destructive',
+          onPress: async () => {
+            setIsCancelling(true);
+            try {
+              await dusmintApi.cancelOrder(orderId, 'Cancelled by customer');
+              await fetchOrder();
+            } catch (err: any) {
+              Alert.alert(
+                'Cannot Cancel',
+                err?.response?.data?.message || err?.message || 'Unable to cancel this order right now.'
+              );
+            } finally {
+              setIsCancelling(false);
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const isRiderPickedUp =
     isDelivered ||
@@ -200,13 +243,25 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
   useEffect(() => {
     fetchOrder();
 
-    if (!isDelivered && !isCancelled) {
+    if (!isDelivered && !isCancelled && orderId) {
+      const unsubWs = subscribeOrderUpdates(
+        orderId,
+        () => {
+          fetchOrder();
+        },
+        () => {
+          fetchOrder();
+        }
+      );
       const pollTimer = setInterval(() => {
         fetchOrder();
       }, POLL_BUFFER_MS);
-      return () => clearInterval(pollTimer);
+      return () => {
+        unsubWs();
+        clearInterval(pollTimer);
+      };
     }
-  }, [fetchOrder, isDelivered, isCancelled]);
+  }, [fetchOrder, isDelivered, isCancelled, orderId]);
 
   // Sync distance directly from live backend rider coordinates when available
   useEffect(() => {
@@ -549,6 +604,12 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
                   ? 'Rider reached your doorstep.'
                   : isRiderPickedUp
                   ? `${order?.rider?.name || 'Delivery partner'} is heading to your address.`
+                  : effectiveStatus === 'picking_up'
+                  ? `${order?.rider?.name || 'Delivery partner'} arrived at the store to pick up your bag.`
+                  : effectiveStatus === 'rider_assigned'
+                  ? `${order?.rider?.name || 'Delivery partner'} is on the way to the store.`
+                  : effectiveStatus === 'rider_searching' || effectiveStatus === 'ready'
+                  ? 'Order packed! Assigning a nearby delivery partner...'
                   : 'Rider will pick up your bag once packed.'}
               </Text>
 
@@ -623,8 +684,34 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
           </View>
         </View>
 
-        {/* Doorstep OTP Strip (only when not delivered/cancelled and real OTP exists) */}
-        {!isDelivered && !isCancelled && (order?.deliveryOtp || matchedStoreOrder?.deliveryOtp) ? (
+        {/* Shortage / Partial Rejection Notice */}
+        {!isCancelled && hasShortageOrPartial ? (
+          <View
+            style={{
+              backgroundColor: '#FFFBEB',
+              borderWidth: 1,
+              borderColor: '#FDE68A',
+              borderRadius: 16,
+              padding: 14,
+              marginBottom: 12,
+              flexDirection: 'row',
+              alignItems: 'center',
+            }}
+          >
+            <Ionicons name="information-circle" size={20} color="#B45309" style={{ marginRight: 10 }} />
+            <Text style={{ flex: 1, fontSize: 12.5, color: '#92400E', lineHeight: 18 }}>
+              {isPartiallyRejected
+                ? 'One store could not fulfill its items. Remaining items will be delivered at your updated total.'
+                : `${unavailableItems.length} unavailable item${unavailableItems.length > 1 ? 's were' : ' was'} removed. Your order total has been updated.`}
+            </Text>
+          </View>
+        ) : null}
+
+        {/* Doorstep OTP Strip (shown once rider is assigned / out for delivery) */}
+        {!isDelivered &&
+        !isCancelled &&
+        (isRiderPickedUp || effectiveStatus === 'rider_assigned' || effectiveStatus === 'picking_up') &&
+        (order?.deliveryOtp || matchedStoreOrder?.deliveryOtp) ? (
           <View style={styles.otpCard}>
             <Text style={styles.otpTitle}>Doorstep Delivery OTP</Text>
             <View style={styles.otpBadge}>
@@ -635,14 +722,28 @@ export const OrderTrackingScreen: React.FC<Props> = ({ route, navigation }) => {
 
         {/* Minimal Actions Card */}
         <View style={styles.actionsCard}>
-          <TouchableOpacity
-            style={styles.secondaryActionBtn}
-            onPress={() => setReceiptModalVisible(true)}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="download-outline" size={16} color="#0F172A" />
-            <Text style={styles.secondaryActionText}>Download Invoice</Text>
-          </TouchableOpacity>
+          {canCancelOrder ? (
+            <TouchableOpacity
+              style={[styles.secondaryActionBtn, { borderColor: '#FECACA', backgroundColor: '#FEF2F2' }]}
+              onPress={handleCancelOrder}
+              disabled={isCancelling}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="close-circle-outline" size={16} color="#DC2626" />
+              <Text style={[styles.secondaryActionText, { color: '#DC2626' }]}>
+                {isCancelling ? 'Cancelling...' : 'Cancel Order'}
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={styles.secondaryActionBtn}
+              onPress={() => setReceiptModalVisible(true)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="download-outline" size={16} color="#0F172A" />
+              <Text style={styles.secondaryActionText}>Download Invoice</Text>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity
             style={styles.primaryActionBtn}
