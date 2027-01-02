@@ -268,8 +268,8 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   itemMatchText: {
+    fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 12,
-    fontWeight: '700',
     color: '#FFFFFF',
     flexShrink: 1,
     lineHeight: 15,
