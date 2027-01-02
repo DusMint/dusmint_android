@@ -210,6 +210,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     color: '#D32F2F',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   saveBtn: {
     flex: 2,
@@ -223,6 +226,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 14,
     color: '#FFFFFF',
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });
 

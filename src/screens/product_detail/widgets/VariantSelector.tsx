@@ -106,6 +106,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 10,
     color: '#1B9A5B',
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   label: {
     fontFamily: 'PlusJakartaSans-Medium',

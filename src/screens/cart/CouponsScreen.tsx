@@ -436,6 +436,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#227E1B',
     letterSpacing: 0.4,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   checkBtnTextDisabled: {
     color: '#94A3B8',
@@ -455,6 +458,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12.5,
     color: '#92400E',
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   sectionTitle: {
     fontFamily: 'PlusJakartaSans-Bold',
@@ -523,6 +529,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 13.5,
     color: '#227E1B',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   applyBtnDisabled: {
     backgroundColor: '#E5E7EB',
@@ -534,6 +543,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 13.5,
     color: '#9CA3AF',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   removeBtn: {
     borderWidth: 1,
@@ -547,6 +559,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 13,
     color: '#DC2626',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   dashedRow: {
     flexDirection: 'row',
@@ -666,6 +681,9 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
     marginBottom: 8,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   modalTitle: {
     fontFamily: 'PlusJakartaSans-Bold',
@@ -696,5 +714,8 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 14.5,
     color: '#FFFFFF',
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

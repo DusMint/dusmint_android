@@ -820,6 +820,9 @@ const styles = StyleSheet.create({
     ...AppTypography.badgeText,
     fontSize: 11.5,
     color: '#6D28D9',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   feedContainer: {
     flex: 1,
@@ -871,11 +874,17 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12.5,
     color: '#065F46',
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   cartShopAction: {
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 12,
     color: '#059669',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   cartLiveAlertBar: {
     flexDirection: 'row',
@@ -892,6 +901,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
     color: '#92400E',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   scrollContent: {
     paddingBottom: 24,
@@ -961,6 +973,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
     color: '#374151',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   waveformCard: {
     marginHorizontal: 16,
@@ -986,6 +1001,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#6D28D9',
     textAlign: 'center',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   loadingBox: {
     flexDirection: 'row',
@@ -998,6 +1016,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     color: '#6B7280',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   statusNoticeCard: {
     alignItems: 'center',
@@ -1036,6 +1057,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12.5,
     color: '#FFFFFF',
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   retryVoiceBtn: {
     flexDirection: 'row',
@@ -1053,6 +1077,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12.5,
     color: '#6D28D9',
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   commandSummaryPill: {
     flexDirection: 'row',
@@ -1072,6 +1099,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     color: '#065F46',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   viewCartTimelineBtn: {
     flexDirection: 'row',
@@ -1094,6 +1124,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 14,
     color: '#FFFFFF',
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   undoToast: {
     position: 'absolute',
@@ -1119,6 +1152,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#FFFFFF',
     marginRight: 12,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   undoToastBtn: {
     paddingHorizontal: 8,
@@ -1129,5 +1165,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#34D399',
     letterSpacing: 0.4,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

@@ -173,6 +173,9 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 1.2,
     color: '#777777',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   messageRow: {
     flexDirection: 'row',
@@ -221,6 +224,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     color: InstamartColors.ink,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   selectedChipText: {
     color: InstamartColors.accentBlue,
@@ -238,6 +244,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 8,
     color: '#FFFFFF',
+    lineHeight: 10,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   overlay: {
     flex: 1,
@@ -308,6 +317,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     color: '#666666',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   applyBtn: {
     flex: 1,
@@ -321,6 +333,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     color: '#FFFFFF',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });
 

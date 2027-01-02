@@ -181,6 +181,9 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     letterSpacing: 0.45,
     color: '#475569',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   tabTextActive: {
     color: '#047A36',

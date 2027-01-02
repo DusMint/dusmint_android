@@ -94,5 +94,6 @@ const styles = StyleSheet.create({
     color: Colors.onPrimary || '#FFFFFF',
     textTransform: 'uppercase',
     includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

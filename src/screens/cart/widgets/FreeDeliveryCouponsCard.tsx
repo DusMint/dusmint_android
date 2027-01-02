@@ -231,6 +231,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
     color: '#334155',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   progressTrack: {
     height: 4,
@@ -259,6 +262,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 13,
     color: '#0F172A',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   appliedCouponRow: {
     flexDirection: 'row',
@@ -313,6 +319,9 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     color: '#047A36',
     textDecorationLine: 'underline',
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   deleteCouponBtn: {
     padding: 4,

@@ -244,6 +244,9 @@ const styles = StyleSheet.create({
     ...AppTypography.badgeText,
     fontSize: 9,
     color: InstamartColors.tagBlueText,
+    lineHeight: 11,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   heartBox: {
     position: 'absolute',
@@ -290,8 +293,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 22,
     color: InstamartColors.accentBlue,
-    lineHeight: 26,
-    marginTop: -2,
+    lineHeight: 24,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   stepperContainer: {
     position: 'absolute',
@@ -318,6 +322,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
     color: '#FFFFFF',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   quantityChip: {
     backgroundColor: InstamartColors.quantityChipBg,
@@ -332,6 +339,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 10,
     color: InstamartColors.inkSoft,
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   priceRow: {
     flexDirection: 'row',
@@ -349,6 +359,9 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: InstamartColors.successGreen,
     marginLeft: 2,
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   storeSourceText: {
     fontFamily: 'PlusJakartaSans-Medium',

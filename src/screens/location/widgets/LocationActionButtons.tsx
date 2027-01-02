@@ -53,7 +53,8 @@ const styles = StyleSheet.create({
   },
   btn: {
     flex: 1,
-    height: 48,
+    minHeight: 48,
+    paddingVertical: 10,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E1E4EA',
@@ -73,6 +74,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11.5,
     color: InstamartColors.ink,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });
 

@@ -98,6 +98,9 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontFamily: 'PlusJakartaSans-SemiBold',
     letterSpacing: 0.6,
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   title: {
     fontSize: 13.5,

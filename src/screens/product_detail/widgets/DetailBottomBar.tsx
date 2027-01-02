@@ -184,7 +184,8 @@ const styles = StyleSheet.create({
     zIndex: 90,
   },
   cartStrip: {
-    height: 40,
+    minHeight: 40,
+    paddingVertical: 6,
     backgroundColor: InstamartColors.cartWidget, // #3B2A1D
     borderTopLeftRadius: 14,
     borderTopRightRadius: 14,
@@ -202,6 +203,9 @@ const styles = StyleSheet.create({
     ...AppTypography.badgeText,
     fontSize: 12,
     color: '#FFFFFF',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   cartStripRight: {
     flexDirection: 'row',
@@ -212,6 +216,9 @@ const styles = StyleSheet.create({
     ...AppTypography.buttonText,
     fontSize: 12,
     color: '#FFFFFF',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   mainBar: {
     backgroundColor: '#FFFFFF',
@@ -246,6 +253,9 @@ const styles = StyleSheet.create({
     ...AppTypography.badgeText,
     fontSize: 10,
     color: '#1B9A5B',
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   priceRow: {
     flexDirection: 'row',
@@ -272,6 +282,9 @@ const styles = StyleSheet.create({
   addBtnText: {
     ...AppTypography.buttonText,
     fontSize: 16,
+    lineHeight: 20,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   disabledBtn: {
     backgroundColor: '#CCCCCC',
@@ -279,6 +292,9 @@ const styles = StyleSheet.create({
   disabledBtnText: {
     ...AppTypography.cardMeta,
     fontSize: 14,
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   stepperContainer: {
     width: 176,
@@ -301,6 +317,9 @@ const styles = StyleSheet.create({
     ...AppTypography.cardMetaStrong,
     fontSize: 16,
     color: '#FFFFFF',
+    lineHeight: 20,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });
 

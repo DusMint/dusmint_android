@@ -334,5 +334,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#FFFFFF',
     includeFontPadding: false,
+    lineHeight: 19,
+    textAlignVertical: 'center',
   },
 });

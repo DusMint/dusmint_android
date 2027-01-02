@@ -166,6 +166,9 @@ const styles = StyleSheet.create({
   storeRatingText: {
     ...AppTypography.ratingText,
     fontSize: 10.5,
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   quantityHeading: {
     ...AppTypography.cardMeta,

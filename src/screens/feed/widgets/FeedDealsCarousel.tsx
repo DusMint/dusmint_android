@@ -328,6 +328,9 @@ const styles = StyleSheet.create({
     ...AppTypography.badgeText,
     color: '#FFFFFF',
     fontSize: 10,
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   cardBody: {
     padding: 12,
@@ -380,6 +383,9 @@ const styles = StyleSheet.create({
   ratingText: {
     ...AppTypography.ratingText,
     fontSize: 11,
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   pipeDivider: {
     fontSize: 10,
@@ -389,6 +395,9 @@ const styles = StyleSheet.create({
     ...AppTypography.cardMetaStrong,
     fontSize: 11,
     color: '#059669',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   footerRow: {
     flexDirection: 'row',
@@ -428,6 +437,9 @@ const styles = StyleSheet.create({
     ...AppTypography.buttonText,
     fontSize: 12,
     color: '#E11D48',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   addBtnTextActive: {
     color: '#FFFFFF',
@@ -453,5 +465,8 @@ const styles = StyleSheet.create({
     ...AppTypography.buttonText,
     fontSize: 13,
     color: '#FFFFFF',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

@@ -121,6 +121,9 @@ const styles = StyleSheet.create({
     ...AppTypography.badgeText,
     fontSize: 10,
     color: '#0F172A',
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   title: {
     ...AppTypography.cardTitle,
@@ -141,6 +144,9 @@ const styles = StyleSheet.create({
   viewStoresText: {
     ...AppTypography.cardMetaStrong,
     fontSize: 12,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   activeText: {
     color: InstamartColors.accentBlue,

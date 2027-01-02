@@ -107,6 +107,8 @@ const styles = StyleSheet.create({
     color: AuthSplashTheme.textInk,
     marginLeft: 8,
     includeFontPadding: false,
+    lineHeight: 20,
+    textAlignVertical: 'center',
   },
   divider: {
     width: 1,
@@ -122,5 +124,6 @@ const styles = StyleSheet.create({
     color: AuthSplashTheme.textInk,
     padding: 0,
     includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

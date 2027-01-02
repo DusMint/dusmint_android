@@ -704,6 +704,9 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     color: StoreShowcaseTokens.textPrimary,
     fontVariant: ['tabular-nums'],
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   metaBullet: {
     fontSize: 12.5,
@@ -725,6 +728,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12.5,
     color: StoreShowcaseTokens.textTertiary,
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   stripContent: {
     paddingHorizontal: 14,
@@ -781,6 +787,9 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     color: StoreShowcaseTokens.white,
     fontVariant: ['tabular-nums'],
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   addCircle: {
     position: 'absolute',
@@ -838,6 +847,9 @@ const styles = StyleSheet.create({
     minWidth: 16,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   outOfStockPill: {
     position: 'absolute',
@@ -852,6 +864,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 10,
     color: StoreShowcaseTokens.disabledText,
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   priceRow: {
     marginTop: 8,
@@ -873,6 +888,9 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: StoreShowcaseTokens.darkGreenText,
     fontVariant: ['tabular-nums'],
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   priceTextMuted: {
     color: StoreShowcaseTokens.disabledText,
@@ -951,6 +969,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11,
     color: '#64748B',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   swipeArrowBtn: {
     width: 26,

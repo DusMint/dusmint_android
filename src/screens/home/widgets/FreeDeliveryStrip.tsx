@@ -42,5 +42,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: InstamartColors.freeDeliveryText,
     textAlign: 'center',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

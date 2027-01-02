@@ -436,6 +436,8 @@ const styles = StyleSheet.create({
     color: '#000000',
     fontFamily: 'PlusJakartaSans-Medium',
     paddingVertical: 0,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   clearBtn: {
     padding: 4,
@@ -487,5 +489,8 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     color: '#FFFFFF',
     letterSpacing: 0.3,
+    lineHeight: 19,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

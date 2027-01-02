@@ -316,6 +316,8 @@ const styles = StyleSheet.create({
   inlineSubtitle: {
     ...AppTypography.sectionLabel,
     letterSpacing: 0.8,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   inlineHelpText: {
     ...AppTypography.cardMeta,

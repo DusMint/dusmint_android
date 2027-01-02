@@ -549,7 +549,9 @@ const styles = StyleSheet.create({
   },
   tagChip: {
     flex: 1,
-    height: 42,
+    minHeight: 42,
+    paddingVertical: 8,
+    flexShrink: 0,
     borderRadius: 21,
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
@@ -566,6 +568,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 12.5,
     color: '#64748B',
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   selectedTagChipText: {
     color: '#FFFFFF',
@@ -624,6 +629,9 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#047A36',
     marginTop: 2,
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   checkboxRow: {
     flexDirection: 'row',
@@ -693,6 +701,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 15,
     color: '#FFFFFF',
+    lineHeight: 19,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   disabledSaveBtnText: {
     color: '#94A3B8',
@@ -757,5 +768,8 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 14.5,
     color: '#FFFFFF',
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

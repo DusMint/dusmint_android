@@ -73,6 +73,9 @@ export const AppTypography = {
     fontSize: 13,
     color: AppTextColors.white,
     fontVariant: ['tabular-nums'],
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   } as TextStyle,
 
   // 7. Offer Text: 12.5sp, Medium, color brand/offer blue (e.g. "20% OFF up to ₹50")
@@ -80,6 +83,9 @@ export const AppTypography = {
     fontFamily: AppFontFamily.medium,
     fontSize: 12.5,
     color: AppTextColors.offerBlue,
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   } as TextStyle,
 
   // 8. Badge Text: 11sp, Medium, letterSpacing 0.2 (e.g. "Lowest Price" tag)
@@ -88,6 +94,9 @@ export const AppTypography = {
     fontSize: 11,
     letterSpacing: 0.2,
     color: AppTextColors.brandGreen,
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   } as TextStyle,
 
   // 9. Chip Text: 13sp, Medium (filter chips: Sort by, Under 15 Mins, Rating 4.8+)
@@ -95,6 +104,9 @@ export const AppTypography = {
     fontFamily: AppFontFamily.medium,
     fontSize: 13,
     color: AppTextColors.secondary,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   } as TextStyle,
 
   // Active Chip Text
@@ -102,6 +114,9 @@ export const AppTypography = {
     fontFamily: AppFontFamily.semiBold,
     fontSize: 13,
     color: AppTextColors.brandGreen,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   } as TextStyle,
 
   // 10. Search Hint: 14sp, Regular, color grey 500 (search bar placeholder)
@@ -117,6 +132,9 @@ export const AppTypography = {
     fontSize: 13,
     color: AppTextColors.secondary,
     textAlign: 'center',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   } as TextStyle,
 
   categoryLabelActive: {
@@ -124,6 +142,9 @@ export const AppTypography = {
     fontSize: 13,
     color: AppTextColors.brandGreen,
     textAlign: 'center',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   } as TextStyle,
 
   // 12. Body Text: 14sp, w400, height 1.4
@@ -147,6 +168,9 @@ export const AppTypography = {
     fontSize: 15,
     letterSpacing: 0.2,
     color: AppTextColors.white,
+    lineHeight: 19,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   } as TextStyle,
 
   // 14. Bottom Nav Label: 11sp, w500, selected w700
@@ -154,12 +178,18 @@ export const AppTypography = {
     fontFamily: AppFontFamily.medium,
     fontSize: 11,
     color: AppTextColors.secondary,
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   } as TextStyle,
 
   bottomNavLabelActive: {
     fontFamily: AppFontFamily.bold,
     fontSize: 11,
     color: AppTextColors.brandGreen,
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   } as TextStyle,
 
   // 15. Price and Numbers (Tabular figures for perfect ₹ alignment)

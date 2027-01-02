@@ -204,6 +204,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 9,
     color: '#047A36',
+    lineHeight: 11,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   paymentSub: {
     fontFamily: 'PlusJakartaSans-Regular',
@@ -225,5 +228,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#047A36',
     marginLeft: 8,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

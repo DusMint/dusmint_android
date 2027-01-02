@@ -130,6 +130,9 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#D32F2F',
     marginTop: 4,
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   rightSection: {
     alignItems: 'flex-end',
@@ -158,6 +161,9 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     minWidth: 22,
     textAlign: 'center',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   priceRow: {
     flexDirection: 'row',

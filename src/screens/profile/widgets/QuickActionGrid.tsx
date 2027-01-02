@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
   },
   tile: {
     flex: 1,
-    height: 82,
+    minHeight: 82,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E1E4EA',
@@ -78,12 +78,16 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 9,
     color: '#1B9A5B',
+    lineHeight: 11,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   label: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11,
     color: '#333333',
     lineHeight: 13,
+    includeFontPadding: false,
   },
 });
 

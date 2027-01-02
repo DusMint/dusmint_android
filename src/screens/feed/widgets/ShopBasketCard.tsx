@@ -206,6 +206,9 @@ const styles = StyleSheet.create({
     ...AppTypography.badgeText,
     fontSize: 10,
     letterSpacing: 0.4,
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   cartShopText: {
     color: '#6D28D9',
@@ -267,6 +270,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11,
     color: '#059669',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   oosBtn: {
     backgroundColor: '#F3F4F6',
@@ -278,6 +284,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 10,
     color: '#9CA3AF',
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   qtyBox: {
     flexDirection: 'row',
@@ -292,6 +301,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11.5,
     color: '#FFFFFF',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   missingRow: {
     flexDirection: 'row',
@@ -308,6 +320,9 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     color: '#B45309',
     flex: 1,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   addAllBtn: {
     marginTop: 10,
@@ -323,5 +338,8 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 13,
     color: '#FFFFFF',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

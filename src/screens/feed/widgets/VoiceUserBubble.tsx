@@ -153,6 +153,8 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     color: AppTextColors.primary,
     lineHeight: 20,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   wordTextEdited: {
     color: '#6D28D9',
@@ -204,5 +206,8 @@ const styles = StyleSheet.create({
     ...AppTypography.cardMeta,
     fontSize: 10,
     color: '#9CA3AF',
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

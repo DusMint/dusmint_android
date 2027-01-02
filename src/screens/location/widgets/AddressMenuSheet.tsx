@@ -162,11 +162,17 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 14,
     color: InstamartColors.ink,
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   deleteText: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 14,
     color: '#D32F2F',
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   divider: {
     height: 1,

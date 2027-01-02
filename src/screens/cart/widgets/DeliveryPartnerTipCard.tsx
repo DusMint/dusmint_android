@@ -118,6 +118,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 13,
     color: '#334155',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   tipTextSelected: {
     fontFamily: 'PlusJakartaSans-Bold',

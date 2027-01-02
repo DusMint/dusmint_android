@@ -64,6 +64,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: InstamartColors.wrapperBlueTitle,
     letterSpacing: 0.3,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   arrowButton: {
     width: 26,

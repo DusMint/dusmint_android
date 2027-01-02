@@ -119,6 +119,9 @@ const styles = StyleSheet.create({
     ...AppTypography.badgeText,
     fontSize: 9,
     color: '#6D28D9',
+    lineHeight: 11,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   thumbBox: {
     width: '100%',

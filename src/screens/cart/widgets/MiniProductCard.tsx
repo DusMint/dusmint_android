@@ -154,6 +154,8 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 22,
     color: InstamartColors.accentBlue,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   stepperContainer: {
     position: 'absolute',
@@ -174,11 +176,17 @@ const styles = StyleSheet.create({
     ...AppTypography.buttonText,
     fontSize: 14,
     color: '#FFFFFF',
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   stepperQty: {
     ...AppTypography.cardMetaStrong,
     fontSize: 11,
     color: '#FFFFFF',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   deliveryText: {
     ...AppTypography.sectionLabel,

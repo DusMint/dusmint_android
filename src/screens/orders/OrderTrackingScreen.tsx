@@ -1052,6 +1052,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 11.5,
     color: '#047A36',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   otpCard: {
     flexDirection: 'row',
@@ -1095,6 +1098,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#047A36',
     letterSpacing: 2,
+    lineHeight: 19,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   actionsCard: {
     flexDirection: 'row',
@@ -1116,6 +1122,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 13.5,
     color: '#0F172A',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   primaryActionBtn: {
     flex: 1,
@@ -1131,5 +1140,8 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 13.5,
     color: '#FFFFFF',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

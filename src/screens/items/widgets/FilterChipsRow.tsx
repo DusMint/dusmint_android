@@ -113,7 +113,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chip: {
-    height: 34,
+    minHeight: 34,
+    paddingVertical: 7,
+    justifyContent: 'center',
+    flexShrink: 0,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#D9D9E6',
@@ -130,6 +133,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
     color: InstamartColors.ink,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   activeChipText: {
     color: '#2563C9',

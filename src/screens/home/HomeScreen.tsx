@@ -967,6 +967,9 @@ const styles = StyleSheet.create({
     ...AppTypography.cardMetaStrong,
     fontSize: 11.5,
     color: AppTextColors.secondary,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   filterPillsContainer: {
     marginBottom: 14,
@@ -996,6 +999,8 @@ const styles = StyleSheet.create({
   },
   filterPillText: {
     ...AppTypography.chipText,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   filterPillTextActive: {
     ...AppTypography.chipTextActive,
@@ -1024,6 +1029,9 @@ const styles = StyleSheet.create({
   resetFilterButtonText: {
     ...AppTypography.buttonText,
     fontSize: 13,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   rikshoRibbon: {
     position: 'absolute',
@@ -1114,5 +1122,8 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 14,
     color: '#FFFFFF',
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

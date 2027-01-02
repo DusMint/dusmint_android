@@ -194,6 +194,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 10,
     color: '#FFFFFF',
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   dotsRow: {
     flexDirection: 'row',

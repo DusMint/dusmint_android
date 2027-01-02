@@ -632,6 +632,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: 'PlusJakartaSans-Medium',
     color: '#047A36',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   topHeader: {
     position: 'absolute',
@@ -782,6 +785,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'PlusJakartaSans-Medium',
     color: '#047A36',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   fullAddressText: {
     fontSize: 12,
@@ -811,5 +817,8 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     color: '#FFFFFF',
     letterSpacing: 0.2,
+    lineHeight: 19,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

@@ -272,12 +272,18 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     color: '#0F172A',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   savedText: {
     fontFamily: 'PlusJakartaSans-Regular',
     fontSize: 13,
     color: '#475569',
     flex: 1,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   savedHighlight: {
     fontFamily: 'PlusJakartaSans-SemiBold',
@@ -382,6 +388,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 13.5,
     color: '#DC2626',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   addNewBtn: {
     flexDirection: 'row',
@@ -396,5 +405,8 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 13.5,
     color: '#FFFFFF',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

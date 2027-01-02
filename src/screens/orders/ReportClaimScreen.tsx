@@ -339,6 +339,8 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSize.sm,
     color: Colors.textPrimary,
     flex: 1,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   optionTextActive: {
     fontFamily: Typography.fontFamily.heading,

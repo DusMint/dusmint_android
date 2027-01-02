@@ -272,6 +272,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FFFFFF',
     flexShrink: 1,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   topBadgePill: {
     position: 'absolute',
@@ -293,6 +296,8 @@ const styles = StyleSheet.create({
   },
   topBadgeText: {
     ...AppTypography.badgeText,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   bookmarkButton: {
     position: 'absolute',
@@ -314,6 +319,8 @@ const styles = StyleSheet.create({
   closedText: {
     ...AppTypography.sectionLabel,
     color: '#FFFFFF',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   contentBody: {
     paddingHorizontal: 14,
@@ -373,12 +380,18 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     color: StoreShowcaseTokens.textPrimary,
     fontVariant: ['tabular-nums'],
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   ratingCount: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
     color: StoreShowcaseTokens.textSecondary,
     marginLeft: 3,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   bulletSeparator: {
     fontSize: 12.5,
@@ -406,6 +419,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12.5,
     color: StoreShowcaseTokens.textTertiary,
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   metaRow: {
     flexDirection: 'row',
@@ -438,5 +454,7 @@ const styles = StyleSheet.create({
   offerText: {
     ...AppTypography.offerText,
     flex: 1,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

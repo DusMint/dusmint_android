@@ -815,6 +815,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'PlusJakartaSans-SemiBold',
     color: '#047A36',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   metaStack: {
     marginTop: 6,
@@ -829,6 +832,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#0F172A',
     flexShrink: 1,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   metaRow: {
     flexDirection: 'row',
@@ -860,6 +866,8 @@ const styles = StyleSheet.create({
   },
   ratingScore: {
     ...AppTypography.ratingText,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   ratingCountSubText: {
     ...AppTypography.cardMeta,
@@ -908,6 +916,8 @@ const styles = StyleSheet.create({
   offerBannerText: {
     ...AppTypography.offerText,
     flex: 1,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   searchBarWrapper: {
     flexDirection: 'row',
@@ -1000,6 +1010,9 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     fontFamily: 'PlusJakartaSans-Bold',
     color: '#EC4899',
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   rowCounterPill: {
     flexDirection: 'row',
@@ -1016,6 +1029,8 @@ const styles = StyleSheet.create({
   },
   categoryPillText: {
     ...AppTypography.chipText,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   categoryPillTextActive: {
     ...AppTypography.chipTextActive,
@@ -1088,6 +1103,9 @@ const styles = StyleSheet.create({
     ...AppTypography.badgeText,
     color: '#FFFFFF',
     fontSize: 9,
+    lineHeight: 11,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   floatingAddWrapper: {
     position: 'absolute',
@@ -1112,6 +1130,9 @@ const styles = StyleSheet.create({
     ...AppTypography.buttonText,
     fontSize: 12,
     color: '#15803D',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   floatingCounterPill: {
     flexDirection: 'row',
@@ -1137,6 +1158,9 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 15.5,
+    lineHeight: 19,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   cardInfoBody: {
     paddingHorizontal: 10,
@@ -1191,6 +1215,9 @@ const styles = StyleSheet.create({
     ...AppTypography.priceText,
     fontSize: 12,
     color: '#15803D',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   mrpStrikeText: {
     ...AppTypography.mrpText,
@@ -1216,6 +1243,9 @@ const styles = StyleSheet.create({
   floatingMenuText: {
     ...AppTypography.buttonText,
     fontSize: 12.5,
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   modalBackdrop: {
     ...StyleSheet.absoluteFillObject,
@@ -1317,5 +1347,8 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13.5,
     fontFamily: 'PlusJakartaSans-Medium',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

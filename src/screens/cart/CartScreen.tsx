@@ -1112,12 +1112,17 @@ export const CartScreen: React.FC<Props> = ({ navigation, route }) => {
                   paddingHorizontal: 12,
                   paddingVertical: 6,
                   marginBottom: 20,
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
                 <Text
                   style={{
                     fontFamily: 'PlusJakartaSans-SemiBold',
                     fontSize: 12.5,
+                    lineHeight: 16,
+                    includeFontPadding: false,
+                    textAlignVertical: 'center',
                     color: '#0F172A',
                   }}
                 >
@@ -1244,6 +1249,9 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     color: '#FFFFFF',
     letterSpacing: 0.1,
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   scrollContent: {
     paddingTop: 8,
@@ -1271,6 +1279,8 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     color: '#92400E',
     lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   policyCard: {
     backgroundColor: '#FFFFFF',
@@ -1372,6 +1382,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 14,
     color: '#334155',
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   modalPrimaryBtn: {
     flex: 1.4,
@@ -1386,6 +1399,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 14,
     color: '#FFFFFF',
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   toastCard: {
     backgroundColor: '#FFFFFF',
@@ -1439,6 +1455,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 12,
     color: '#FFFFFF',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   toastCloseBtn: {
     padding: 5,

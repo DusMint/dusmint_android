@@ -216,6 +216,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     color: '#0F172A',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   valueRow: {
     flexDirection: 'row',
@@ -234,12 +237,18 @@ const styles = StyleSheet.create({
     ...AppTypography.badgeText,
     fontSize: 13,
     color: '#1B9A5B',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   subCaption: {
     ...AppTypography.cardMeta,
     fontSize: 10,
     marginTop: -2,
     marginBottom: 4,
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   linkText: {
     ...AppTypography.buttonText,

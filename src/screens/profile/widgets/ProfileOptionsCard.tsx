@@ -89,6 +89,9 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     color: '#0F172A',
     letterSpacing: -0.2,
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   right: {
     flexDirection: 'row',
@@ -105,6 +108,9 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: 'PlusJakartaSans-Medium',
     color: '#15803D',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   divider: {
     height: 1,

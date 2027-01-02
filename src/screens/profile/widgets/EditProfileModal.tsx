@@ -437,6 +437,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 10,
     color: '#047A36',
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   unverifiedBadge: {
     flexDirection: 'row',
@@ -450,6 +453,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 10,
     color: '#D97706',
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   verifyBtnCapsule: {
     backgroundColor: '#DCFCE7',
@@ -461,6 +467,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 12,
     color: '#047A36',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   otpCard: {
     backgroundColor: '#F8FAFC',
@@ -504,6 +513,8 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     textAlign: 'center',
     letterSpacing: 4,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   otpInputError: {
     borderColor: '#EF4444',
@@ -524,6 +535,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 13,
     color: '#FFFFFF',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   otpErrorText: {
     fontFamily: 'PlusJakartaSans-Regular',
@@ -568,6 +582,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
     color: '#64748B',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   langTextSelected: {
     fontFamily: 'PlusJakartaSans-SemiBold',
@@ -592,5 +609,8 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 14,
     color: '#FFFFFF',
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

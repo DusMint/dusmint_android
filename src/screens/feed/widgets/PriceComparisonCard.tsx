@@ -280,6 +280,9 @@ const styles = StyleSheet.create({
     ...AppTypography.badgeText,
     fontSize: 11,
     color: '#059669',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   winnerCard: {
     backgroundColor: '#FFFFFF',
@@ -314,6 +317,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 10,
     letterSpacing: 0.5,
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   savingsPill: {
     backgroundColor: '#FEF3C7',
@@ -328,6 +334,9 @@ const styles = StyleSheet.create({
     color: '#B45309',
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11,
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   winnerContentRow: {
     flexDirection: 'row',
@@ -398,6 +407,9 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#4B5563',
     maxWidth: 90,
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   bulletSeparator: {
     fontSize: 10,
@@ -407,6 +419,9 @@ const styles = StyleSheet.create({
     ...AppTypography.cardMetaStrong,
     fontSize: 11,
     color: '#059669',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   pricingRow: {
     flexDirection: 'row',
@@ -444,6 +459,9 @@ const styles = StyleSheet.create({
     ...AppTypography.badgeText,
     fontSize: 9.5,
     color: '#15803D',
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   actionColumn: {
     justifyContent: 'center',
@@ -465,6 +483,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
     color: '#059669',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   qtyContainer: {
     flexDirection: 'row',
@@ -484,6 +505,9 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     minWidth: 16,
     textAlign: 'center',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   competitorsContainer: {
     marginTop: 10,
@@ -564,6 +588,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 10.5,
     color: '#374151',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   compQtyBox: {
     flexDirection: 'row',
@@ -580,5 +607,8 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11,
     color: '#111827',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

@@ -489,6 +489,9 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontFamily: 'PlusJakartaSans-Medium',
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   logoutBackdrop: {
     flex: 1,
@@ -550,6 +553,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: 'PlusJakartaSans-Medium',
     color: '#0F172A',
+    lineHeight: 19,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   logoutConfirmBtn: {
     flex: 1,
@@ -563,5 +569,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: 'PlusJakartaSans-Medium',
     color: '#FFFFFF',
+    lineHeight: 19,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

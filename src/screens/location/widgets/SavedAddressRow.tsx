@@ -257,6 +257,9 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     color: '#047A36',
     letterSpacing: 0.4,
+    lineHeight: 13,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   addressText: {
     fontFamily: 'PlusJakartaSans-Regular',
@@ -317,6 +320,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13.5,
     color: '#0F172A',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   menuDivider: {
     height: 1,

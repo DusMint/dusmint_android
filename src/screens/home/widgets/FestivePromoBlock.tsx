@@ -97,6 +97,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 8,
     color: InstamartColors.offerStripText,
+    lineHeight: 10,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });
 

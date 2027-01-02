@@ -119,7 +119,9 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   pill: {
-    height: 32,
+    minHeight: 32,
+    paddingVertical: 6,
+    flexShrink: 0,
     borderRadius: 16,
     paddingHorizontal: 14,
     alignItems: 'center',
@@ -136,6 +138,9 @@ const styles = StyleSheet.create({
   pillText: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   activePillText: {
     color: '#FFFFFF',
@@ -177,6 +182,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     color: InstamartColors.accentBlue,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   bodyText: {
     fontFamily: 'PlusJakartaSans-Regular',

@@ -559,6 +559,9 @@ const styles = StyleSheet.create({
   statusText: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11,
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   slotDeliveryRow: {
     flexDirection: 'row',
@@ -573,6 +576,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Regular',
     fontSize: 11.5,
     color: '#475569',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   bold: {
     fontFamily: 'PlusJakartaSans-Medium',
@@ -601,6 +607,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 10.5,
     color: '#16A34A',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   itemRow: {
     flexDirection: 'row',
@@ -730,6 +739,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11.5,
     color: '#334155',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   paidBadge: {
     flexDirection: 'row',
@@ -740,6 +752,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11,
     color: '#16A34A',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   addressRow: {
     flexDirection: 'row',
@@ -775,17 +790,26 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Regular',
     fontSize: 11,
     color: '#64748B',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   otpCode: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     color: InstamartColors.ink,
     letterSpacing: 1,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   verifiedText: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11,
     color: '#16A34A',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   downloadInvoiceBtn: {
     flexDirection: 'row',
@@ -803,6 +827,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     color: '#0066FF',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   helpLinkBox: {
     alignItems: 'center',

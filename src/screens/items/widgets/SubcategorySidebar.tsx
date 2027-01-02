@@ -86,6 +86,7 @@ const styles = StyleSheet.create({
     color: '#444444',
     textAlign: 'center',
     lineHeight: 12,
+    includeFontPadding: false,
   },
   selectedLabel: {
     fontFamily: 'PlusJakartaSans-Medium',

@@ -269,17 +269,26 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     marginLeft: 6,
     marginRight: 4,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   detailValue: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11.5,
     color: '#1E293B',
     flex: 1,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   detailValueBold: {
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
     color: '#10B981',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   trackBtn: {
     width: '100%',
@@ -299,6 +308,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#FFFFFF',
     letterSpacing: 0.3,
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });
 

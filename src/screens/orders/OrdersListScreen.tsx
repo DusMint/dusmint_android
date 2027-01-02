@@ -661,6 +661,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#15803D',
     marginLeft: 4,
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   scrollContent: {
     paddingHorizontal: 16,
@@ -746,6 +749,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 11,
     color: '#047A36',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   topRightOtpBadge: {
     flexDirection: 'row',
@@ -755,12 +761,18 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
     color: '#64748B',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   topRightOtpDigits: {
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 13.5,
     color: '#0F172A',
     letterSpacing: 1,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   itemsPreviewRowCompact: {
     flexDirection: 'row',
@@ -803,6 +815,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 12,
     color: '#475569',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   itemCountPriceBig: {
     fontFamily: 'PlusJakartaSans-Bold',
@@ -857,6 +872,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 9,
     color: '#FFFFFF',
+    lineHeight: 11,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   itemNamesCol: {
     flex: 1,
@@ -915,6 +933,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 12.5,
     color: '#0F172A',
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   controlPillTextActive: {
     color: '#047A36',
@@ -941,6 +962,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 12,
     color: '#334155',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   chipOptionTextActive: {
     color: '#FFFFFF',
@@ -959,6 +983,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 13,
     color: '#FFFFFF',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   pastCard: {
     backgroundColor: '#FFFFFF',
@@ -1016,6 +1043,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 10.5,
     color: '#059669',
+    lineHeight: 14,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   pastItemsBox: {
     backgroundColor: '#F9FAFB',
@@ -1096,6 +1126,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11.5,
     color: '#374151',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   reorderBtn: {
     flexDirection: 'row',
@@ -1109,6 +1142,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 11.5,
     color: '#FFFFFF',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   emptySection: {
     marginTop: 20,
@@ -1145,5 +1181,8 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     color: '#FFFFFF',
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

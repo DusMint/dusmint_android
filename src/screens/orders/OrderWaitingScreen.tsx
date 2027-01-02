@@ -190,6 +190,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   centerContent: {
     flex: 1,
@@ -238,6 +241,9 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     color: '#047A36',
     textTransform: 'capitalize',
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   partsCard: {
     width: '100%',
@@ -271,6 +277,9 @@ const styles = StyleSheet.create({
   partStatusText: {
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 13,
+    lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   trackBtn: {
     backgroundColor: '#047A36',
@@ -282,5 +291,8 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 15,
     color: '#FFFFFF',
+    lineHeight: 19,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

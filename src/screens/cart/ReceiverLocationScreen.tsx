@@ -705,6 +705,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 12.5,
     color: '#047A36',
+    lineHeight: 16,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   searchResultRow: {
     flexDirection: 'row',
@@ -778,6 +781,8 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     color: '#166534',
     lineHeight: 17,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   rowInputs: {
     flexDirection: 'row',
@@ -793,6 +798,9 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-SemiBold',
     fontSize: 12,
     color: '#0F172A',
+    lineHeight: 15,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   input: {
     height: 48,
@@ -827,6 +835,8 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: '#0F172A',
     includeFontPadding: false,
+    lineHeight: 17,
+    textAlignVertical: 'center',
   },
   prefixDivider: {
     width: 1,
@@ -856,5 +866,8 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 14.5,
     color: '#FFFFFF',
+    lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });
